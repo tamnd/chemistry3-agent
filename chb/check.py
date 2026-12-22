@@ -323,18 +323,23 @@ def _pictures(book: Book, code: str, diags: Diags):
     picture whose record has the legacy hash of mhb 0.2.16 (all the helpers of the folder): it is current, but each
     run of `chb figs` writes it again, so a writer of one volume finds pictures of another volume in the diff. A
     picture (in English or in a language) whose record has other labels than the figure blocks of the text is a
-    fault too: it was drawn before its block had a label, and the next run of `chb figs` changes it."""
-    from . import figs
+    fault too: it was drawn before its block had a label, and the next run of `chb figs` changes it.
+
+    F010 (a warning): the hash of a picture is old, but its program draws the same picture now (chb/redraw.py)."""
+    from . import figs, redraw
 
     bare, legacy = [], []
     used = figs.uses(book.root, code)
-    for p in figs.programs(book.root, code):
-        why = figs.stale(book.root, p)
+    progs = figs.programs(book.root, code)
+    why_of = {p.name: figs.stale(book.root, p) for p in progs}
+    again = redraw.look(book.root, [(p, "") for p in progs if why_of[p.name]])
+    for p in progs:
+        why = why_of[p.name]
         rel = os.path.relpath(p.path, book.root).replace(os.sep, "/")
         if "no record" in why:
             bare.append(rel)
         elif why:
-            diags.fault(rel, p.line, 1, "F003", why, f"run chb figs --volume {code}, and commit the picture")
+            _old_picture(diags, rel, p.line, why, again.get((p.name, "")), code)
         drift = figs.label_drift(p, used)
         if drift:
             path, old, new = drift[0]
@@ -355,6 +360,23 @@ def _pictures(book: Book, code: str, diags: Diags):
         what = "1 picture of figs/{c}/ has" if n == 1 else f"{n} pictures of figs/{{c}}/ have"
         diags.warn(bare[0], 1, 1, "F003", what.format(c=code) + " no record of the program",
                    f"run chb figs --volume {code}, and commit the pictures")
+
+
+def _old_picture(diags: Diags, rel: str, line: int, why: str, found, code: str, lang: str = "", name: str = "") -> None:
+    """F010 for a picture with an old record and the right drawing, F003 for every other old picture. `found` is what
+    redraw.look() says of it, or None when there is no picture to compare."""
+    who = f"figure {name}: " if name else ""
+    if found is not None and found.same:
+        path = "/".join(found.path.replace(os.sep, "/").split("/")[-3:])     # figs/<code>/<name>.svg
+        diags.warn(rel, line, 1 if line else 0, "F010", f"{who}the record of the picture {path} is old, but the "
+                   "drawing is right: the program draws the same picture now",
+                   f"chb figs --renew --volume {code} writes the new record; the daily job on main does it too")
+        return
+    if found is not None:
+        why += f". Drawn again now, the picture is another one: {found.other}" if found.other else \
+            f". chb could not draw it again to compare: {found.unknown}"
+    diags.fault(rel, line, 1 if line else 0, "F003", who + why, f"run chb figs --volume {code}"
+                + (f" --lang {lang}" if lang else "") + ", and commit the picture")
 
 
 def _label_sizes(book: Book, code: str, diags: Diags, lang=None):
@@ -830,28 +852,33 @@ def counts(diags: Diags) -> tuple[int, int]:
     return sum(d.level == FAULT for d in diags), sum(d.level == WARNING for d in diags)
 
 
-def figure_labels(book: Book, v, diags: Diags) -> None:
+def figure_labels(book: Book, v, diags: Diags) -> bool:
     """I006 (a warning): the labels of the figures of a translated volume that its sidecars do not translate, and
     the entries of a sidecar that are no label of its figures (chb/figlib/i18n.py). F003 (a fault): a picture of the
     language beside the program (figs/<code>/<name>.<folder>.svg) that is missing, or drawn from another version of
     its program or of its sidecar (by the hashes in its record, not the file times). A picture whose record has no
-    hash of its sidecar (phb 0.1.6 and before) gives one F003 warning for the volume."""
-    from . import figs
+    hash of its sidecar (phb 0.1.6 and before) gives one F003 warning for the volume. F010 (a warning): the hashes
+    are old and the drawing is right. False when a picture could not be drawn again here (no tectonic, no time):
+    then another computer, or the next run, can say something else."""
+    from . import figs, redraw
 
     lang = book.lang
     unsealed: list[str] = []
-    for p, rel, missing, extra in figs.label_report(book.root, lang.tag, v.code):
+    report = figs.label_report(book.root, lang.tag, v.code)
+    suffix = f".{lang.folder}"
+    again = redraw.look(book.root, [(p, suffix) for p, rel, _, _ in report
+                                    if os.path.exists(os.path.join(book.root, rel))])
+    for p, rel, missing, extra in report:
         if missing:
             shown = ", ".join(f"“{x}”" for x in missing[:8]) + (", ..." if len(missing) > 8 else "")
             n = len(missing)
             diags.warn(rel, 0, 0, "I006", f"figure {p.name}: {n} label{'s' if n != 1 else ''} with no {lang.tag} "
                        f"entry: {shown}", f"map each English label to its translation in {rel}")
         if os.path.exists(os.path.join(book.root, rel)):
-            why = figs.stale(book.root, p, f".{lang.folder}")
+            why = figs.stale(book.root, p, suffix)
             if why:
-                diags.fault(rel, 0, 0, "F003", f"figure {p.name}: {why}",
-                            f"run chb figs --volume {p.code} --lang {lang.tag}, and commit the picture")
-            elif figs.unsealed(book.root, p, f".{lang.folder}"):
+                _old_picture(diags, rel, 0, why, again.get((p.name, suffix)), p.code, lang.tag, p.name)
+            elif figs.unsealed(book.root, p, suffix):
                 unsealed.append(rel)            # the sidecar: the check of a language keeps the diagnostics of i18n/
         for w in extra:
             diags.warn(rel, _line_of_key(book.root, rel, w), 1, "I006",
@@ -864,6 +891,7 @@ def figure_labels(book: Book, v, diags: Diags) -> None:
                    "hash of the sidecar in the record, so chb cannot tell whether the pictures follow their sidecars",
                    f"run chb figs --rehash --volume {v.code} when the pictures follow their sidecars, else chb "
                    f"figs --volume {v.code} --lang {lang.tag}, and commit the pictures")
+    return not any(f.unknown for f in again.values())
 
 
 _OTHER_FIGS = re.compile(r"""["']\.\.["']\s*,\s*["']([A-Z]\d+)["']""")
@@ -911,8 +939,11 @@ def figure_labels_stored(book: Book, v, diags: Diags) -> None:
         _touch_file(f)
     except (OSError, ValueError, KeyError, TypeError):
         mine = Diags()
-        figure_labels(book, v, mine)
+        keep = figure_labels(book, v, mine)
         found = list(mine)
+        if not keep:
+            diags.extend(found)
+            return
         with contextlib.suppress(OSError):
             os.makedirs(os.path.dirname(f), exist_ok=True)
             tmp = f"{f}.{os.getpid()}.tmp"

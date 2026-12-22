@@ -1110,27 +1110,34 @@ def rehash(root: str, code: str = "all") -> list[str]:
     changed = []
     for p in programs(root, code):
         for path, rec, now in _old_pictures(root, p):
-            try:
-                old, new = Record(**rec).json(), Record(**now).json()
-            except TypeError:                                    # a key that this chb does not know
-                continue
-            data = open(path, "rb").read()
-            if path.endswith(".svg"):
-                esc = {"&": "&amp;", "<": "&lt;", ">": "&gt;"}
-                old, new = ("".join(esc.get(c, c) for c in t) for t in (old, new))
-                data = data.replace(old.encode(), new.encode()) if data.count(old.encode()) == 1 else None
-            else:
-                data = _png_replace(data, old, new)
-            if data is None:
-                continue
-            tmp = path[:-4] + ".rehash" + path[-4:]
-            open(tmp, "wb").write(data)
-            if read_record(tmp) == now:                          # only the record changed
-                os.replace(tmp, path)
+            if write_record(path, rec, now):
                 changed.append(os.path.relpath(path, root).replace(os.sep, "/"))
-            else:
-                os.remove(tmp)
     return changed
+
+
+def write_record(path: str, rec: dict, now: dict) -> bool:
+    """Write the record `now` for `rec` into a picture beside a program, and change nothing else in the file. False
+    when the file does not have the record in the form of this chb; then nothing changes."""
+    try:
+        old, new = Record(**rec).json(), Record(**now).json()
+    except TypeError:                                    # a key that this chb does not know
+        return False
+    data = open(path, "rb").read()
+    if path.endswith(".svg"):
+        esc = {"&": "&amp;", "<": "&lt;", ">": "&gt;"}
+        old, new = ("".join(esc.get(c, c) for c in t) for t in (old, new))
+        data = data.replace(old.encode(), new.encode()) if data.count(old.encode()) == 1 else None
+    else:
+        data = _png_replace(data, old, new)
+    if data is None:
+        return False
+    tmp = path[:-4] + ".rehash" + path[-4:]
+    open(tmp, "wb").write(data)
+    if read_record(tmp) == now:                          # only the record changed
+        os.replace(tmp, path)
+        return True
+    os.remove(tmp)
+    return False
 
 
 def _png_replace(data: bytes, old: str, new: str) -> bytes | None:

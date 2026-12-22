@@ -1,0 +1,2 @@
+- Changed: When the record of a picture has an old hash, `chb check` draws the picture again and compares the two drawings. The same drawing is the new warning F010, which stops nothing. Another drawing, or a program that cannot run, is the fault F003 as before. `chb figs --old` lists these pictures, and `chb figs --renew` writes the new hash where the drawing is right.
+- Fixed: On a computer with no Libertinus fonts in the cache of Tectonic, as each run on GitHub, the first plots of `chb figs` had a font of matplotlib. chb now brings the fonts first.
