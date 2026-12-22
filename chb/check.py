@@ -24,6 +24,7 @@ Each diagnostic has a code of the list of codes, a file, a line and a column. Th
    (F003), and set in the PDF so that its labels print at 8.9 pt or more (F007); and
    the Lean checks of lean.py: each formal statement has a tie or a reason (L001), each tie has a proof at the
    levels that need one (L003, L004), and the Lean boxes agree with the ties (L006); and
+   each photograph of photos/ has its record, with its source, author, licence and scale (F009); and
    the checks of the science blocks of blocks.py (K001 to K005, K010 to K014): the evidence of a law, the source of an
    experiment, the program of a simulation, the link of a misconception, the date and the sources of a state, and the
    records and the steps of the reactions, mechanisms and substances; and
@@ -285,6 +286,14 @@ def _molecules(book: Book, diags: Diags):
         for rel in registry.files(book.root, top):
             for msg in molecule.read_record(os.path.join(book.root, rel), check)[1]:
                 diags.fault(rel, 1, 1, code, msg)
+
+
+def _photos(book: Book, diags: Diags):
+    """F009: each photograph of photos/ has a record with its source, author, licence and scale."""
+    from .figlib import photo
+
+    for rel, msg in photo.all_faults(book.root):
+        diags.fault(rel, 1, 1, "F009", msg)
 
 
 def _pictures(book: Book, code: str, diags: Diags):
@@ -671,6 +680,7 @@ def run_checks(book: Book, codes: list[str] | None = None, web_pages: bool = Tru
     _moving(book, book.diags)
     safety.check_files(book, book.diags)
     _molecules(book, book.diags)
+    _photos(book, book.diags)
     _encoding(book, book.diags)
     if codes is None:
         substances.check(book.root, book.diags)
