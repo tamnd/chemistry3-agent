@@ -7,13 +7,13 @@ adult:
   heat: [nước nóng, nước sôi, đun sôi, đun, bếp ga, bếp điện, bếp lò, bếp nấu, lò nướng, ấm đun, nến, que diêm, diêm, bật lửa, ngọn lửa, lửa, bàn là, mỏ hàn, máy sấy tóc, súng bắn keo]
   sharp tool: [dao, con dao, cái kéo, kéo cắt, dao rọc giấy, lưỡi dao, dao cạo, cây kim, kim khâu, đinh ghim, cưa, máy khoan, mũi khoan, mảnh kính vỡ]
   small parts: [viên bi, hòn bi, hạt cườm, pin cúc áo, pin cúc, nam châm nhỏ, bóng bay, nắp chai]
-  glass: [lọ thủy tinh, chai thủy tinh, cốc thủy tinh, ly thủy tinh, bình thủy tinh, ống nghiệm]
+  glass: [lọ thuỷ tinh, chai thuỷ tinh, cốc thuỷ tinh, ly thuỷ tinh, bình thuỷ tinh, ống nghiệm]
 
 # H002: nước và điện trong cùng một bài thực hành.
 water: [nước, ướt, bát nước, chậu nước, bồn rửa]
 electricity: [pin, dây điện, dây dẫn, bóng đèn, mạch điện, đèn LED, LED, USB, bộ sạc, phích cắm]
 
-# H003: những thứ một bài thực hành không bao giờ dùng. Khóa là tên tiếng Anh của thứ đó, như thông báo ghi.
+# H003: những thứ một bài thực hành không bao giờ dùng. Khoá là tên tiếng Anh của thứ đó, như thông báo ghi.
 never:
   mains electricity: [điện lưới, ổ cắm điện, ổ cắm trên tường, phích cắm điện lưới, 230 V, 220 V, 120 V, 110 V]
   high voltage: [điện cao thế, cuộn cảm ứng, bô bin đánh lửa, biến áp đèn neon, biến áp lò vi sóng, máy Van de Graaff]
@@ -22,15 +22,15 @@ never:
   chlorine bleach: [nước tẩy, thuốc tẩy, nước Javel, nước Gia-ven, natri hypoclorit, bột clo]
   a cleaning product: [nước tẩy bồn cầu, nước lau kính, nước rửa nhà tắm, chất tẩy rỉ sét, chất tẩy cặn vôi, nước amoniac]
   an organic solvent: [axeton, aceton, acetone, nước rửa móng tay, xăng thơm, dầu thông, dung môi pha sơn, metanol, methanol, toluen, benzen, clorofom, hexan]
-  a poisonous metal: [thủy ngân, nhiệt kế thủy ngân, natri kim loại, kali kim loại]
-  a flame beyond a candle: [đèn khò, bếp ga mini, đèn Bunsen, đèn cồn, xăng, dầu hỏa, cồn đốt, pháo hoa, pháo]
+  a poisonous metal: [thuỷ ngân, nhiệt kế thuỷ ngân, natri kim loại, kali kim loại]
+  a flame beyond a candle: [đèn khò, bếp ga mini, đèn Bunsen, đèn cồn, xăng, dầu hoả, dầu hỏa, cồn đốt, pháo hoa, pháo]
   a pressure vessel: [nồi áp suất, bình áp suất, bình ga, bình khí nén, bình xịt soda]
-  a radioactive source: [nguồn phóng xạ, americi, thủy tinh urani, radi, măng sông thori]
+  a radioactive source: [nguồn phóng xạ, americi, thuỷ tinh urani, thủy tinh urani, radi, măng sông thori]
   the inside of a smoke detector or a microwave oven: [mở đầu báo khói, bên trong đầu báo khói, mở lò vi sóng, bên trong lò vi sóng]
   a lithium cell opened, shorted or charged outside its charger: [mở pin, cắt pin, làm chập pin, đoản mạch pin, chọc thủng pin]
   the Sun through optics or with the eye: [nhìn Mặt Trời, nhìn thẳng vào Mặt Trời, nhìn Mặt Trời qua kính]
 
-# H003: hai thứ mà một bài thực hành không bao giờ dùng cùng nhau. Khóa là lý do bằng tiếng Anh, như thông báo ghi.
+# H003: hai thứ mà một bài thực hành không bao giờ dùng cùng nhau. Khoá là lý do bằng tiếng Anh, như thông báo ghi.
 together:
   the vapour of rubbing alcohol burns:
     - [cồn, cồn xoa bóp, cồn sát trùng, cồn y tế, etanol, isopropanol]

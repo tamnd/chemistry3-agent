@@ -67,9 +67,26 @@ class Words:
     box: dict[str, list[re.Pattern]]        # what the safety block of a home lab says
 
 
+def _tones() -> dict[str, str]:
+    """The two places of a tone mark in Vietnamese, each form with both as a pattern: "thuỷ" and "thủy" are one word."""
+    out = {}
+    for old, new in (("òa óa ỏa õa ọa", "oà oá oả oã oạ"), ("òe óe ỏe õe ọe", "oè oé oẻ oẽ oẹ"),
+                     ("ùy úy ủy ũy ụy", "uỳ uý uỷ uỹ uỵ")):
+        for a, b in zip(old.split(), new.split(), strict=True):
+            out[a] = out[b] = f"(?:{a}|{b})"
+    return out
+
+
+_TONES = _tones()
+_TONE = re.compile(rf"(?:{'|'.join(_TONES)})(?!\w)")
+
+
 def _pattern(word: str) -> re.Pattern:
-    body = r"\s+".join(re.escape(w) for w in word.split())
-    return re.compile(r"(?<!\w)" + body + r"(?!\w)", 0 if word.isupper() else re.I)
+    flags = 0 if word.isupper() else re.I
+    if flags:
+        word = word.lower()
+    body = r"\s+".join(_TONE.sub(lambda m: _TONES[m[0]], re.escape(w)) for w in word.split())
+    return re.compile(r"(?<!\w)" + body + r"(?!\w)", flags)
 
 
 def _read(p: str) -> dict:

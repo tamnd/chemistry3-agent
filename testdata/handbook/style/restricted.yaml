@@ -6,9 +6,9 @@ explosives:
   words: {en: [explosive, explosives, dynamite], vi: [chất nổ, thuốc nổ]}
 
 chemical-weapons:
-  name: {en: chemical weapons, vi: vũ khí hóa học}
-  words: {en: [chemical weapon, chemical weapons, nerve agent, nerve agents], vi: [vũ khí hóa học, chất độc thần kinh]}
+  name: {en: chemical weapons, vi: vũ khí hoá học}
+  words: {en: [chemical weapon, chemical weapons, nerve agent, nerve agents], vi: [vũ khí hoá học, chất độc thần kinh]}
 
 controlled-drugs:
-  name: {en: controlled drugs, vi: chất ma túy}
-  words: {en: [controlled drug, controlled drugs, opioid, opioids], vi: [ma túy, opioid]}
+  name: {en: controlled drugs, vi: chất ma tuý}
+  words: {en: [controlled drug, controlled drugs, opioid, opioids], vi: [ma tuý, opioid]}

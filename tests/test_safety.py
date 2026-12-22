@@ -477,6 +477,15 @@ def test_h007_a_handbook_with_no_restricted_list(handbook):
     assert [(x.level, x.path) for x in d] == [("warning", "style/restricted.yaml")]
 
 
+@pytest.mark.parametrize("word, text", [
+    ("thuỷ ngân", "một nhiệt kế thủy ngân"), ("thủy ngân", "Thuỷ ngân là một kim loại"), ("hoá học", "HÓA HỌC"),
+    ("sức khỏe", "tốt cho sức khoẻ"), ("ma tuý", "chất ma túy"),
+])
+def test_a_word_has_two_places_for_its_tone(word, text):
+    assert safety._pattern(word).search(text)
+    assert not safety._pattern(word).search("thuy ngan, hoa hoc, suc khoe, ma tuy")
+
+
 @pytest.mark.parametrize("files, msg", [
     ({"style/restricted.yaml": "\nx: {name: {en: x}, words: {en: [x-y]}, how: no}\n"}, "only names and words"),
     ({"style/restricted.yaml": "\nx: {name: {en: x}}\n"}, "the class x has no words"),
