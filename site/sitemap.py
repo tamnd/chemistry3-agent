@@ -88,11 +88,11 @@ def text(found: dict[str, list[tuple[str, str]]], dates: dict[str, str]) -> str:
 
 def faults(public: Path) -> list[str]:
     """What is wrong with sitemap.xml: a page that is missing, or one that the site does not have."""
-    f = public / "sitemap.xml"
+    f, want = public / "sitemap.xml", set(pages(public))
     if not f.is_file():
-        return ["sitemap.xml: the site has no site map"]
+        return ["sitemap.xml: the site has no site map"] if want else []
     body = f.read_text(encoding="utf-8")
-    have, want = {unescape(u) for u in LOC.findall(body)}, set(pages(public))
+    have = {unescape(u) for u in LOC.findall(body)}
     linked = {unescape(u) for u in LINK.findall(body)}
     return ([f"sitemap.xml: the page {u} is missing" for u in sorted(want - have)]
             + [f"sitemap.xml: it lists {u}, which is no page of the site" for u in sorted((have | linked) - want)])

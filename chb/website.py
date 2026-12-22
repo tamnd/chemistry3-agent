@@ -233,7 +233,11 @@ def write_pages(root: str, site: str, volume: str = "all", split: str = "auto", 
             if n:
                 print(f"{n} pages link the home page of a language that has no such page", file=sys.stderr)
         if dates is not None:
-            with open(os.path.join(site, "site", "pages.json"), "w", encoding="utf-8") as f:
+            known = os.path.join(site, "site", "pages.json")
+            if volume != "all" and os.path.isfile(known):      # the other volumes keep their pages
+                with open(known, encoding="utf-8") as f:
+                    dates = {**json.load(f), **dates}
+            with open(known, "w", encoding="utf-8") as f:
                 json.dump(dates, f, indent=0, sort_keys=True)
     except reader.Fault as e:
         print(f"chb: {e}", file=sys.stderr)

@@ -1,0 +1,1 @@
+- Added: `chb site build` writes `sitemap.xml` with every page of the website in each language, the links between the languages and the date of the last change of the text. `check_site.py` compares it with the pages.
