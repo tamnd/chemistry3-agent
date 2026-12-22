@@ -75,6 +75,7 @@ class Program:
     function: str = ""     # the decorated function, in the decorator form
     line: int = 1          # the line of the decorator, or 1
     kind: str = ""         # the kind that the program gives (figlib/kinds.py), or ""
+    real: bool = False     # its colours are those of the things, so dark mode must not turn them
 
     @property
     def folder(self) -> str:
@@ -93,14 +94,25 @@ DECORATOR = re.compile(r"""^@(?:\w+\.)?figure\(\s*["']([A-Za-z0-9][\w-]*)["'][^\
                        r"""def\s+(\w+)""", re.M)
 
 
+# The colours of a figure are "real" when they are part of the result: a solution, a flame, a photograph. The line
+# COLOURS = "real" or COLOURS = "drawn" of a module says it for its figures; else the kind decides.
+COLOURS = re.compile(r"""^COLOURS\s*=\s*["'](real|drawn)["']""", re.M)
+# White hydrogen and dark carbon would change places, so the pictures of atoms are in the list.
+REAL_COLOURS = ("apparatus", "photograph", "three-views", "particles", "molecule-3d", "crystal")
+
+
 def scan(path: str, code: str) -> list[Program]:
     """The figures of one program file, from its text (no Python runs): the decorated functions, or the file."""
     text = open(path, encoding="utf-8").read()
     kinds = _kinds(text) if "kind" in text or "KIND" in text else {}
+    said = COLOURS.search(text)
     found = [Program(code, m.group(1), path, m.group(2), text.count("\n", 0, m.start()) + 1,
                      kinds.get(m.group(2), kinds.get("", "")))
              for m in DECORATOR.finditer(text)]
-    return found or [Program(code, os.path.basename(path)[:-3], path, kind=kinds.get("", ""))]
+    found = found or [Program(code, os.path.basename(path)[:-3], path, kind=kinds.get("", ""))]
+    for p in found:
+        p.real = said.group(1) == "real" if said else p.kind in REAL_COLOURS
+    return found
 
 
 def _kinds(text: str) -> dict[str, str]:
