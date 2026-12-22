@@ -1,0 +1,1 @@
+- Added: The test volume Z0 has a block of each kind in English and in Vietnamese, with a lab at home that lists its materials, a supervised lab with its data set and a state of a research question. A test fails when a kind of block is not in Z0.

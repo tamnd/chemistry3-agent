@@ -1,11 +1,12 @@
-"""Tests of the test volume Z0 in testdata/handbook: it uses each form of the content format, it checks clean, and it
-builds to a PDF.
+"""Tests of the test volume Z0 in testdata/handbook: it has a block of each kind in English and in Vietnamese, it uses
+each form of the content format, it checks clean, and it builds to a PDF.
 
     uv run pytest tests/test_z0.py
 """
 
 from __future__ import annotations
 
+import csv
 import glob
 import os
 import re
@@ -17,26 +18,51 @@ import pytest
 from chb.__main__ import main
 from chb.book import Book
 from chb.check import check
-from chb.md import KINDS, NOTES
+from chb.md import _FENCE, _OPEN, _SPEC, KINDS, NOTES
 
 ROOT = os.path.join(os.path.dirname(__file__), "..", "testdata", "handbook")
 VOL = os.path.join(ROOT, "content", "Z0-even-and-odd")
+VI = os.path.join(ROOT, "i18n", "vi", "Z0-even-and-odd")
 
 
-def text() -> str:
+def text(folder: str = VOL) -> str:
     out = []
-    for p in sorted(glob.glob(os.path.join(VOL, "**", "*.md"), recursive=True)):
+    for p in sorted(glob.glob(os.path.join(folder, "**", "*.md"), recursive=True)):
         with open(p, encoding="utf-8") as f:
             out.append(f.read())
     return "\n".join(out)
 
 
+def kinds(t: str) -> set[str]:
+    """The kinds of the blocks that open in the text, outside its code blocks."""
+    out, code = set(), False
+    for ln in t.splitlines():
+        if _FENCE.match(ln):
+            code = not code
+        elif not code and (m := _OPEN.match(ln)) and (spec := _SPEC.match(m.group(2))):
+            out.add(spec.group(1))
+    return out
+
+
+@pytest.mark.parametrize("folder", [VOL, VI], ids=["en", "vi"])
+def test_z0_has_each_kind_of_block(folder):
+    """A new kind of chb/md.py needs a block in Z0 and its translation: there is no exception."""
+    assert kinds(text(folder)) == set(KINDS)
+
+
+@pytest.mark.parametrize("folder", [VOL, VI], ids=["en", "vi"])
+def test_z0_prints_the_numbers_of_its_data_set(folder):
+    data = os.path.join(ROOT, "data", "Z0", "diacid-melting", "extract", "melting-points.csv")
+    with open(data, encoding="utf-8") as f:
+        rows = {r["acid"]: (r["carbon_atoms"], r["T_K"]) for r in csv.DictReader(f)}
+    t = text(folder)
+    printed = {a: (n, k) for a, n, k in re.findall(r"^\| (\w+ acid) \| (\d+) \| (\d+) \|$", t, re.M)}
+    assert len(printed) == 4 and printed.items() <= rows.items()
+    assert f"{rows['oxalic acid'][1]} K" in t
+
+
 def test_z0_uses_each_form():
     t = text()
-    for kind in KINDS:
-        if kind == "state":     # a state is only for research volumes (K005); test_blocks.py tests it
-            continue
-        assert re.search(rf"^::: {kind}\b", t, re.M), kind
     for who in NOTES:
         assert f"::: note {{for={who}}}" in t, who
     forms = {
@@ -66,6 +92,11 @@ def test_z0_uses_each_form():
         "a macro with an argument": r"\\sq\{",
         "a law with its evidence": r"^::: law law:\S+ \(.+\) \{evidence=xp:\S+,lab:",
         "a home lab with a safety block": r"^::: lab .*kind=home[^\n]*\n(?:(?!^:::$).*\n)*::: safety$",
+        "a home lab with its materials and pictograms":
+            r'^::: lab .*kind=home[^\n]* materials="[a-z-]+ \d[^\n]*\n(?:(?!^:::$).*\n)*::: safety \{ghs=GHS\d\d',
+        "a supervised lab with its data and pictograms":
+            r"^::: lab .*kind=supervised data=[a-z0-9-]+\}\n(?:(?!^:::$).*\n)*::: safety \{ghs=",
+        "a state with its month and a source": r"^::: state state:\S+ \(.+\) \{date=\d{4}-\d\d\}\n.*\[@",
         "an activity with an adult": r"^::: lab .*kind=activity[^}]*adult=true",
         "a simulation": r"^::: simulation sim:\S+ \(.+\) \{sim=[a-z0-9-]+[ }]",
         "a reaction with an equation": r"^::: reaction rxn:\S+ \(.+\)\n\$\$\n\\ce\{.+ -> .+\}\n\$\$",
