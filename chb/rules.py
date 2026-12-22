@@ -66,8 +66,9 @@ RULES = (
     Rule("S010", WARNING, "The tables of the rules in docs/quality.md are the list of chb (`chb rules`)"),
     Rule("S011", FAULT, "No bare bar in the inline math of a row of a pipe table, which GitHub reads as the end of "
          "the cell: write `\\lvert` and `\\rvert`, or `\\mid`"),
-    Rule("S012", FAULT, "Math has no character that KaTeX does not take in math mode with the strict settings of the "
-         "site, as the µ of `\\mathrm{µF}`: write `\\mu`, put words in `\\text{...}` and a unit in `\\qty`"),
+    Rule("S012", FAULT, "Math has no character that KaTeX does not take with the strict settings of the site, as the µ "
+         "of `\\mathrm{µF}` or the arrow of `\\text{A → B}`: write `\\mu` and `\\to`, put words in `\\text{...}` and a "
+         "unit in `\\qty`"),
     Rule("S013", FAULT, "Math uses only commands that both KaTeX and the LaTeX of the PDF know, the macros of chb "
          "(`\\qty`, `\\unit`, `\\const`, `\\ce`) and the macros of the notation registry"),
     Rule("S014", FAULT, "No double-encoded UTF-8: UTF-8 that was read as cp1252 or Latin-1 and written again, as "
@@ -81,8 +82,9 @@ RULES = (
          "`.chb/labels-released.txt`)"),
     Rule("R004", WARNING, "Each figure is referenced in the text before it appears"),
     Rule("R005", "fault, warning", "Each citation key exists in `refs/` (fault); each record is cited (warning)"),
-    Rule("R006", "fault, warning", "Each record of `refs/` parses and has the name of its file (fault), and has a "
-         "title, a year, the authors, a way to find the work and only the fields of the schema (warning)"),
+    Rule("R006", "fault, warning", "Each record of `refs/` parses, has the name of its file and has no `--` and no "
+         "dash in a field that is printed (fault), and has a title, a year, the authors, a way to find the work and "
+         "only the fields of the schema (warning)"),
     Rule("R010", WARNING, "In a draft volume, an `@label` that names no label yet: an open reference"),
     Rule("R011", WARNING, "No kind word right before a reference that prints it again, as \"Theorem @thm:x\""),
 
@@ -212,7 +214,8 @@ RULES = (
          "licence, what was changed, the date when the source was read, and its scale; a changed picture under CC "
          "BY-SA has its own licence"),
 
-    Rule("W001", FAULT, "No em dash, no en dash, no ellipsis character"),
+    Rule("W001", FAULT, "No em dash, no en dash, no ellipsis character, and no `--` in prose, which pandoc prints as "
+         "a dash"),
     Rule("W002", FAULT, "No word of the banned list"),
     Rule("W003", WARNING, "No sentence longer than 35 words"),
     Rule("W004", WARNING, "The passive voice in at most 25 percent of the sentences of a file"),

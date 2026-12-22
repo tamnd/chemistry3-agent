@@ -22,6 +22,10 @@ These fields are allowed and not printed: series (the series of a book), address
 commit (of software), accessed (the date a web page was read) and open (the work is free to read). `chb check` warns
 on any other field (R006).
 
+Pandoc prints two hyphens as an en dash and three as an em dash, and the site has no dash: `chb check` gives a fault
+for them in a field that is printed (R006). A report number as ECN-W--12-040 has one hyphen there. In a doi and a url
+they stay as they are.
+
 A citation in the text is [@axler2024], [@axler2024, Chapter 3] or [@axler2024; @strang2023]. It prints as
 "[Axler 2024, Chapter 3]" and links to the entry in the works cited at the end of the chapter.
 """
@@ -77,6 +81,11 @@ def _last(name: str) -> str:
 FIELDS = frozenset(("key", "type", "authors", "last_names", "title", "edition", "publisher", "school", "year",
                     "venue", "journal", "booktitle", "volume", "number", "pages", "doi", "url", "isbn", "note",
                     "series", "address", "version", "commit", "accessed", "open"))
+
+
+PRINTED = ("authors", "last_names", "title", "edition", "publisher", "school", "year", "venue", "journal", "booktitle",
+           "volume", "number", "pages", "note")
+_DASH = re.compile("-{2,}|[\u2013\u2014]")
 
 
 @dataclass
@@ -149,7 +158,8 @@ class Ref:
             elif d("year"):
                 parts.append(d("year") + ".")
         if d("doi"):
-            parts.append(f"[doi:{d('doi')}](https://doi.org/{d('doi')}).")
+            shown = d("doi").replace("--", "\\-\\-")              # pandoc makes an en dash of two hyphens
+            parts.append(f"[doi:{shown}](https://doi.org/{d('doi')}).")
         elif d("url"):
             parts.append(f"<{d('url')}>.")
         if d("note"):
@@ -194,4 +204,21 @@ class Refs:
             if str(k) not in FIELDS:
                 line = next((n for n, ln in enumerate(lines, 1) if ln.startswith(f"{k}:")), 1)
                 out.append((line, f"{r.key}: the field {k} is not in the schema of refs/, so chb does not print it"))
+        return out
+
+    def dashes(self, r: Ref) -> list[tuple[int, str]]:
+        """The printed fields of a record with two hyphens or a dash, each with its line in the file."""
+        lines = open(r.path, encoding="utf-8").read().split("\n") if r.path else []
+        out = []
+        for k in PRINTED:
+            v = r.data.get(k)
+            text = "\n".join(map(str, v)) if isinstance(v, list) else str(v or "")
+            m = _DASH.search(text)
+            if not m:
+                continue
+            top = next((n for n, ln in enumerate(lines, 1) if ln.startswith(f"{k}:")), 1)
+            rest = range(top + 1, len(lines) + 1)        # up to the next field
+            end = next((n for n in rest if re.match(r"[^\s#-]", lines[n - 1])), len(lines) + 1)
+            line = next((n for n in range(top, end) if m.group(0) in lines[n - 1]), top)
+            out.append((line, f"the field {k} has {m.group(0)!r}, which prints as a dash"))
         return out

@@ -457,7 +457,41 @@ MICRO_F = "$1/(1/3.0 + 1/6.0)\\ \\mathrm{µF}$"
 ])
 def test_a_character_that_katex_does_not_take(text, where):
     from chb.md import unkatex
-    assert unkatex(text) == ([] if where is None else [where])
+    assert unkatex(text) == ([] if where is None else [(*where, False)])
+
+
+@pytest.mark.parametrize("text, where, translated", [
+    ("so $\\text{A → B}$", (0, 13, "→"), None),
+    ("$x\\ \\textrm{at 5 ‰ − 1}$", (0, 18, "‰−"), (0, 18, "‰−")),
+    ("$x = \\text{H₂O {or} D₂O}$", (0, 13, "₂"), (0, 13, "₂")),      # TeX in the words: no plain words on the site
+    ("$7\\ \\text{µm}$, $\\text{một ước số của Å và °}$ and $\\text{\\qty{2}{m → s}}$", None, None),
+])
+def test_a_character_that_katex_does_not_take_in_words(text, where, translated):
+    """The words of \\text{...}. In a translation the site sets words with no TeX in the font of the page."""
+    from chb.md import unkatex
+    assert unkatex(text) == ([] if where is None else [(*where, True)])
+    assert unkatex(text, True) == ([] if translated is None else [(*translated, True)])
+
+
+def test_a_character_in_words_is_a_fault(handbook):
+    """S012 for µ of \\mathrm and for an arrow in \\text{...}, and nothing for \\text{µm}."""
+    root = handbook({PAIRS: page("Pairs", "So $7\\ \\text{µm}$ and $\\text{A → B}$.")})
+    got = [d for d in check(Book(root)) if d.code == "S012"]
+    assert [(d.level, d.line, "'→'" in d.msg, "\\to" in d.hint) for d in got] == [("fault", 5, True, True)]
+
+
+# ------------------------------------------------------------------ hyphens that pandoc prints as a dash (W001)
+def test_two_hyphens_in_prose_are_a_fault(handbook):
+    """An option of a command, a table, a rule, an address, a comment and math keep their hyphens."""
+    from chb.md import hyphen_dashes
+    assert hyphen_dashes("It is hot -- and pages 3--5.\n\nA --- B") == [(0, 11, "--"), (0, 25, "--"), (2, 3, "---")]
+    good = ("`chb figs --volume P2`\n\n---\n\n| a | b |\n|:---|---:|\n\na   b\n--- ---\n\n<!-- a -- b -->\n"
+            "[x](https://a.org/b--c), <https://a.org/b--c>, https://a.org/b--c and $a--b$\n\n```sh\nls --all\n```\n"
+            "[w]{.idx sub=\"a--b\"} and \\-\\-")
+    assert hyphen_dashes(good) == []
+    root = handbook({PAIRS: page("Pairs", "It is hot -- the water is cold.")})
+    got = [d for d in check(Book(root)) if d.code == "W001"]
+    assert [(d.path, d.line, d.col, d.level) for d in got] == [(PAIRS, 5, 11, "fault")]
 
 
 def test_a_character_that_katex_does_not_take_is_a_fault(handbook):
@@ -484,11 +518,11 @@ def test_the_katex_list_is_the_katex_of_the_site():
 
 def test_the_katex_list_is_what_katex_takes(tmp_path):
     """With node and the KaTeX of the site (CHB_NODE_DIR, as build.sh makes it), make the list again: each character
-    past ASCII in "x" + c + "x", with the strict settings of site/tex.mjs."""
+    past ASCII in "x" + c + "x" and in \\text{...}, with the strict settings of site/tex.mjs."""
     import re
     import subprocess
 
-    from chb.md import KATEX_MATH, KATEX_VERSION
+    from chb.md import KATEX_MATH, KATEX_TEXT, KATEX_VERSION
     node_dir = os.environ.get("CHB_NODE_DIR", "")
     if not shutil.which("node") or not os.path.isdir(os.path.join(node_dir, "node_modules", "katex")):
         pytest.skip("no node, or no KaTeX in $CHB_NODE_DIR")
@@ -501,20 +535,28 @@ def test_the_katex_list_is_what_katex_takes(tmp_path):
         'import { createRequire } from "node:module";',
         "const katex = createRequire(process.argv[2] + '/package.json')('katex');",
         *[m.group(0) for m in settings],
-        "const ok = [];",
-        "for (const [a, b] of [[0x80, 0x3000], [0xfb00, 0xfb07], [0x1d400, 0x1d800]]) for (let c = a; c < b; c++) {",
-        "  const ch = String.fromCodePoint(c);",
-        "  if (/\\p{Cc}|\\p{Cs}|\\p{Mn}/u.test(ch)) continue;",
-        "  try { katex.renderToString('x' + ch + 'x', { throwOnError: true, strict, trust: false }); ok.push(c); }",
-        "  catch (e) {}",
-        "}",
-        "console.log(JSON.stringify({ version: katex.version, ok }));",
+        "const list = (make) => {",
+        "  const ok = [], bad = [];",
+        "  for (let c = 0x80; c < 0x1f000; c++) {",
+        "    const ch = String.fromCodePoint(c);",
+        "    if (/[\\p{Cc}\\p{Cs}\\p{Mn}\\p{Cn}\\p{Co}]/u.test(ch)) continue;",
+        "    try { katex.renderToString(make(ch), { throwOnError: true, strict, trust: false }); ok.push(c); }",
+        "    catch (e) { bad.push(c); }",
+        "  }",
+        "  return { ok, bad };",
+        "};",
+        "const math = list((c) => 'x' + c + 'x'), text = list((c) => '\\\\text{x' + c + 'x}');",
+        "console.log(JSON.stringify({ version: katex.version, math, text }));",
     ]))
     out = json.loads(subprocess.run(["node", str(script), os.path.abspath(node_dir)], capture_output=True, text=True,
                                     check=True, timeout=300).stdout)
     assert out["version"] == KATEX_VERSION
     # The site lets µ through for \\text{µm}. In math it stays a fault of S012, because \\mu is the sign there.
-    assert set(out["ok"]) == KATEX_MATH | {0xB5}
+    # KaTeX takes the letters of Chinese, Korean and other scripts in math too; no formula has them outside \\text{...}.
+    math = {c for c in out["math"]["ok"] if c < 0x900 or 0x1d00 <= c < 0x3000 or c > 0x1d3ff}
+    assert math <= KATEX_MATH | {0xB5} and not set(out["math"]["bad"]) & KATEX_MATH
+    assert set(out["text"]["ok"]) <= KATEX_TEXT and not set(out["text"]["bad"]) & KATEX_TEXT
+
 
 # ------------------------------------------------------------------ a command that KaTeX or LaTeX does not know (S013)
 UNITS = ["$\\unit{1/s}$", "$\\unit{N}/(\\unit{m/s})$", "$\\sqrt{2}\\,\\unit{rad/s}$"]   # the forms of M2 ch2

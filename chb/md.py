@@ -365,8 +365,27 @@ a3 a5 a7 a9 ac b0-b3 b6-b7 b9 d7 f0 f7 131 237 2b0 2b2-2b3 2b7-2b8 2e1-2e3 391-3
 2a95-2a96 2aaf-2ab0 2ab5-2aba 2ac5-2ac6 2acb-2acc 2c7c-2c7d 1d400-1d4b5 1d504-1d551 1d55c 1d56c-1d63b
 1d670-1d6a3 1d7ce-1d7d7 1d7e2-1d7ff
 """
-KATEX_MATH = frozenset(c for r in KATEX_MATH_RANGES.split()
-                       for c in range(int(r.split("-")[0], 16), int(r.split("-")[-1], 16) + 1))
+# The characters past ASCII that the site takes in the body of \text{...}: those of KaTeX in text mode, and the ones
+# that site/tex.mjs lets through (FREE there: the micro sign and the letters of Vietnamese). A range may run over code
+# points that Unicode does not assign. The bodies of \textrm and its kin have the same list; \textbf and \textit take
+# 13 characters less, as ¥ and ℂ.
+KATEX_TEXT_RANGES = """
+a3 a5 a9 ae b0 b5 b7 c0-d6 d8-f6 f8-24f 300-304 306-308 30a-30c 327 400-4ff 531-58f 900-10ff 1e02-1e03 1e08-1e0b
+1e10-1e11 1e14-1e17 1e1c-1e23 1e26-1e29 1e2e-1e31 1e3e-1e41 1e44-1e45 1e4c-1e59 1e60-1e61 1e64-1e67 1e6a-1e6b
+1e78-1e7d 1e80-1e87 1e8a-1e91 1e97-1e99 1ea0-1ef9 2013-2014 2018-2019 201c-201d 2026 2102 210d-210e 2115 2119-211a
+211d 2124 22ee 3000-30ff 4e00-9faf ac00-d7a3 ff01-ff60 1d400-1d4b5 1d504-1d550 1d55c 1d56c-1d63b 1d670-1d6a3
+1d7ce-1d7d7 1d7e2-1d7ff
+"""
+
+
+def _points(ranges: str) -> frozenset[int]:
+    """The code points of ranges in hex, as "b0-b3 b7"."""
+    return frozenset(c for r in ranges.split()
+                     for c in range(int(r.split("-")[0], 16), int(r.split("-")[-1], 16) + 1))
+
+
+KATEX_MATH = _points(KATEX_MATH_RANGES)
+KATEX_TEXT = _points(KATEX_TEXT_RANGES)
 # the TeX of a character that KaTeX does not take, for the hint
 KATEX_TEX = {"\u00b5": "\\mu", "\u2126": "\\Omega", "\u212b": "\\text{Å}", "Å": "\\text{Å}", "′": "'", "″": "''",
              "\u2013": "-", "\u2014": "-", "’": "'", "\u00a0": "~", "∶": ":"}
@@ -390,14 +409,18 @@ def _group_end(tex: str, k: int) -> int:
     return len(tex)
 
 
-def _blank_text(tex: str) -> str:
-    """The TeX with the body of each \\text{...} (and \\textrm, \\mbox and their kin), the unit of each
-    \\qty{value}{unit}, and the argument of each \\unit{unit}, \\const{key} and \\ce{formula} as spaces: KaTeX sets a
-    body as text, and chb writes the unit, the constant and the formula as TeX."""
+def _blank(tex: str, spans: list[tuple[int, int]]) -> str:
+    """The TeX with each span as spaces."""
     keep = list(tex)
+    for a, b in spans:
+        keep[a:b] = " " * (b - a)
+    return "".join(keep)
+
+
+def _macro_args(tex: str) -> list[tuple[int, int]]:
+    """The spans of the unit of each \\qty{value}{unit} and of the argument of each \\unit{unit}, \\const{key} and
+    \\ce{formula}, which chb writes as TeX."""
     spans = []
-    for m in _TEXT_ARG.finditer(tex):
-        spans.append((m.end(), _group_end(tex, m.end())))
     for m in _QTY_ARGS.finditer(tex):
         k = _group_end(tex, m.end())
         while k < len(tex) and tex[k].isspace():
@@ -406,9 +429,17 @@ def _blank_text(tex: str) -> str:
             spans.append((k, _group_end(tex, k)))
     for m in _UNIT_ARG.finditer(tex):
         spans.append((m.end(), _group_end(tex, m.end())))
-    for a, b in spans:
-        keep[a:b] = " " * (b - a)
-    return "".join(keep)
+    return spans
+
+
+def _text_args(tex: str) -> list[tuple[int, int]]:
+    """The spans of the body of each \\text{...} (and \\textrm, \\mbox and their kin), which KaTeX sets as text."""
+    return [(m.end(), _group_end(tex, m.end())) for m in _TEXT_ARG.finditer(tex)]
+
+
+def _blank_text(tex: str) -> str:
+    """The TeX with the bodies of text and the arguments that chb writes as TeX as spaces."""
+    return _blank(tex, _text_args(tex) + _macro_args(tex))
 
 
 def _masked(md: str) -> str:
@@ -423,23 +454,47 @@ def _masked(md: str) -> str:
     return re.sub(r"<!--.*?-->", blank, "\n".join(out), flags=re.S)
 
 
+# what pandoc does not read as prose: math, raw HTML and autolinks, link targets, bare addresses and attributes
+_NO_PROSE = re.compile(_MATH.pattern + r"|<[^<>\n]*>|\]\([^)\n]*\)|\bhttps?://\S+|\{[^{}\n]*\}", re.S)
+_RULER = re.compile(r"^[\s|:+=-]*$")       # a rule, or the line under the head of a table
+
+
+def hyphen_dashes(md: str) -> list[tuple[int, int, str]]:
+    """(line from 0, column from 1, hyphens) of each run of two or more hyphens in the prose of a Markdown text, which
+    pandoc prints as an en dash or an em dash."""
+    text = _NO_PROSE.sub(lambda m: re.sub(r"[^\n]", " ", m.group(0)), _masked(md))
+    return [(i, m.start() + 1, m.group(0)) for i, ln in enumerate(text.split("\n")) if not _RULER.match(ln)
+            for m in re.finditer(r"(?<!\\)-{2,}", ln)]
+
+
 def _place(text: str, at: int) -> tuple[int, int]:
     """(line from 0, column from 1) of the index `at` of a text."""
     return text.count("\n", 0, at), at - text.rfind("\n", 0, at)
 
 
-def unkatex(md: str) -> list[tuple[int, int, str]]:
-    """(line from 0, column from 1, characters) of each formula of a Markdown text that has a character past ASCII
-    that KaTeX does not take in math mode with the strict settings of the site, as the µ of $\\mathrm{µF}$. Code,
-    comments, the body of \\text{...}, the unit of \\qty{value}{unit} and the argument of \\unit, \\const and \\ce are
-    left alone."""
+def unkatex(md: str, translated: bool = False) -> list[tuple[int, int, str, bool]]:
+    """(line from 0, column from 1, characters, in the words) of each formula of a Markdown text that has a character
+    past ASCII that KaTeX does not take with the strict settings of the site: in math mode, as the µ of $\\mathrm{µF}$,
+    or in the words of \\text{...}, as the → of $\\text{A → B}$. Code, comments, the unit of \\qty{value}{unit} and the
+    argument of \\unit, \\const and \\ce are left alone. On a page in another language (`translated`), the site sets
+    the words of \\text{...} with no TeX in them in the font of the page (site/tex.mjs), so they may have any
+    character."""
     text = _masked(md)
     found = []
     for m in _MATH.finditer(text):
-        tex = _blank_text(m.group(0))
+        whole = _blank(m.group(0), _macro_args(m.group(0)))
+        words = _text_args(whole)
+        tex = _blank(whole, words)
         bad = [k for k, c in enumerate(tex) if ord(c) > 127 and ord(c) not in KATEX_MATH]
-        if bad:
-            found.append((*_place(text, m.start() + bad[0]), "".join(dict.fromkeys(tex[k] for k in bad))))
+        if translated:
+            words = [(a, b) for a, b in words
+                     if not whole.endswith("\\text", 0, a) or set("{}\\$") & set(whole[a + 1:b - 1])]
+        said = sorted({k for a, b in words for k in range(a, b)
+                       if ord(whole[k]) > 127 and ord(whole[k]) not in KATEX_TEXT})
+        for ks, inside in ((bad, False), (said, True)):
+            if ks:
+                chars = "".join(dict.fromkeys(whole[k] for k in ks))
+                found.append((*_place(text, m.start() + ks[0]), chars, inside))
     return found
 
 
@@ -653,6 +708,10 @@ class Converter:
         self.role = role
         self._link = None
         self._katex(f.body, 0)
+        if not self.collect:
+            for line, col, run in hyphen_dashes(f.body):
+                self.fault(line, "W001", f"{run!r} prints as a dash, and the build of the site stops there",
+                           "write a comma, a colon or \"to\", or put an option of a command in code", col=col)
         return self.text(f.body)
 
     def _katex(self, md: str, i: int):
@@ -666,10 +725,16 @@ class Converter:
                        "(LaTeX), and the build stops there",
                        "use a command of KaTeX that LaTeX also knows, a macro of chb (\\qty, \\unit, \\const, \\ce) "
                        "or a macro of the notation registry", col=col)
-        for line, col, chars in unkatex(md):
+        for line, col, chars, inside in unkatex(md, self.s.lang != "en"):
+            names = ", ".join(repr(c) for c in chars)
+            if inside:
+                self.fault(i + line, "S012", f"KaTeX does not take {names} in the words of \\text{{...}}, and the "
+                           "build of the site stops there",
+                           "end the words before a sign and write the sign as math, as "
+                           "\\text{A} \\to \\text{B} for an arrow", col=col)
+                continue
             fix = ", ".join(f"{c} as {KATEX_TEX[c]}" for c in chars if c in KATEX_TEX)
-            self.fault(i + line, "S012", f"KaTeX does not take {', '.join(repr(c) for c in chars)} in math, and the "
-                       "build of the site stops there",
+            self.fault(i + line, "S012", f"KaTeX does not take {names} in math, and the build of the site stops there",
                        (f"write {fix}; " if fix else "") + "put words in \\text{...} and a unit in \\qty{value}{unit}, "
                        "as \\qty{2.0}{µF}", col=col)
 

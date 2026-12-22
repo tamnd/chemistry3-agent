@@ -511,6 +511,29 @@ def test_a_field_out_of_the_schema_is_a_warning(handbook):
     assert [(d.code, d.level) for d in check(Book(root)) if d.code == "R006"] == [("R006", "fault")]
 
 
+def test_two_hyphens_in_a_record_are_a_fault(handbook):
+    """The case of ferchaud2012: pandoc makes an en dash of the report number, and the build of the site stops. The doi
+    and the url keep their hyphens."""
+    rec = ("key: ferchaud2012\ntype: report\nauthors:\n  - C. Ferchaud\n  - H. Zondag -- J. Veldhuis\n"
+           "title: Sorption (ECN-W--12-040)\npublisher: ECN\nyear: 2012\nurl: https://a.org/b--c\ndoi: 10.1/a--b\n"
+           "note: |\n  One line.\n  Pages 3--5.\n")
+    root = handbook({"refs/ferchaud2012.yaml": rec, PAIRS: page("Pairs", "See [@ferchaud2012].")})
+    got = [d for d in check(Book(root)) if d.code == "R006"]
+    assert [(d.path, d.line, d.level) for d in got] == [("refs/ferchaud2012.yaml", n, "fault") for n in (5, 6, 13)]
+    assert "authors" in got[0].msg and "'--'" in got[1].msg
+
+
+@pytest.mark.skipif(not shutil.which("pandoc"), reason="needs pandoc")
+def test_a_doi_with_two_hyphens_has_no_dash():
+    import subprocess
+
+    from chb.refs import Ref
+    r = Ref("a", {"type": "article", "authors": ["A. B"], "title": "T", "doi": "10.1/a--b", "year": 2000})
+    html = subprocess.run(["pandoc", "-f", "markdown", "-t", "html"], input=r.cite(), capture_output=True, text=True,
+                          check=True).stdout
+    assert html.count("10.1/a--b") == 2 and "\u2013" not in html
+
+
 @pytest.mark.skipif(not shutil.which("pandoc"), reason="needs pandoc")
 def test_a_url_with_a_tilde_stays_as_it_is():
     from chb.latex import brace_scripts, break_names, guard_scripts, pandoc_latex
