@@ -1,0 +1,14 @@
+# A small restricted list for the tests of chb, with classes that docs/plan/52-hazard-policy.md of the handbook names.
+# The real list is style/restricted.yaml of chemistry3-handbook. It has the names of subjects and no detail.
+
+explosives:
+  name: {en: explosives, vi: chất nổ}
+  words: {en: [explosive, explosives, dynamite], vi: [chất nổ, thuốc nổ]}
+
+chemical-weapons:
+  name: {en: chemical weapons, vi: vũ khí hóa học}
+  words: {en: [chemical weapon, chemical weapons, nerve agent, nerve agents], vi: [vũ khí hóa học, chất độc thần kinh]}
+
+controlled-drugs:
+  name: {en: controlled drugs, vi: chất ma túy}
+  words: {en: [controlled drug, controlled drugs, opioid, opioids], vi: [ma túy, opioid]}

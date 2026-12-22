@@ -7,6 +7,7 @@ adult:
   heat: [nước nóng, nước sôi, đun sôi, đun, bếp ga, bếp điện, bếp lò, bếp nấu, lò nướng, ấm đun, nến, que diêm, diêm, bật lửa, ngọn lửa, lửa, bàn là, mỏ hàn, máy sấy tóc, súng bắn keo]
   sharp tool: [dao, con dao, cái kéo, kéo cắt, dao rọc giấy, lưỡi dao, dao cạo, cây kim, kim khâu, đinh ghim, cưa, máy khoan, mũi khoan, mảnh kính vỡ]
   small parts: [viên bi, hòn bi, hạt cườm, pin cúc áo, pin cúc, nam châm nhỏ, bóng bay, nắp chai]
+  glass: [lọ thủy tinh, chai thủy tinh, cốc thủy tinh, ly thủy tinh, bình thủy tinh, ống nghiệm]
 
 # H002: nước và điện trong cùng một bài thực hành.
 water: [nước, ướt, bát nước, chậu nước, bồn rửa]
@@ -18,9 +19,31 @@ never:
   high voltage: [điện cao thế, cuộn cảm ứng, bô bin đánh lửa, biến áp đèn neon, biến áp lò vi sóng, máy Van de Graaff]
   a laser above class 2: [laser loại 3R, laser loại 3B, laser loại 4, laser trên 1 mW, laser công suất cao]
   a strong acid or base: [axit clohiđric, axit clohidric, axit sunfuric, axit nitric, axit ắc quy, xút ăn da, natri hiđroxit, natri hidroxit, kali hiđroxit, nước thông cống]
+  chlorine bleach: [nước tẩy, thuốc tẩy, nước Javel, nước Gia-ven, natri hypoclorit, bột clo]
+  a cleaning product: [nước tẩy bồn cầu, nước lau kính, nước rửa nhà tắm, chất tẩy rỉ sét, chất tẩy cặn vôi, nước amoniac]
+  an organic solvent: [axeton, aceton, acetone, nước rửa móng tay, xăng thơm, dầu thông, dung môi pha sơn, metanol, methanol, toluen, benzen, clorofom, hexan]
+  a poisonous metal: [thủy ngân, nhiệt kế thủy ngân, natri kim loại, kali kim loại]
   a flame beyond a candle: [đèn khò, bếp ga mini, đèn Bunsen, đèn cồn, xăng, dầu hỏa, cồn đốt, pháo hoa, pháo]
   a pressure vessel: [nồi áp suất, bình áp suất, bình ga, bình khí nén, bình xịt soda]
   a radioactive source: [nguồn phóng xạ, americi, thủy tinh urani, radi, măng sông thori]
   the inside of a smoke detector or a microwave oven: [mở đầu báo khói, bên trong đầu báo khói, mở lò vi sóng, bên trong lò vi sóng]
   a lithium cell opened, shorted or charged outside its charger: [mở pin, cắt pin, làm chập pin, đoản mạch pin, chọc thủng pin]
   the Sun through optics or with the eye: [nhìn Mặt Trời, nhìn thẳng vào Mặt Trời, nhìn Mặt Trời qua kính]
+
+# H003: hai thứ mà một bài thực hành không bao giờ dùng cùng nhau. Khóa là lý do bằng tiếng Anh, như thông báo ghi.
+together:
+  the vapour of rubbing alcohol burns:
+    - [cồn, cồn xoa bóp, cồn sát trùng, cồn y tế, etanol, isopropanol]
+    - [ngọn lửa, lửa, nến, bật lửa, que diêm, diêm, bếp ga, bếp điện]
+  electrolysis of salt water gives chlorine:
+    - [điện phân, pin 9 V, pin 1.5 V, cục pin, nối pin, bộ pin]
+    - [nước muối, muối ăn, natri clorua]
+  a gas in a closed vessel can burst it:
+    - [baking soda, muối nở, men nở, viên sủi, oxy già, nước oxy già, soda giặt, đá khô]
+    - [vặn chặt nắp, đậy chặt nắp, đậy kín, chai kín, lọ kín, túi kín, túi zip]
+
+# H005: hộp an toàn của một bài thực hành ở nhà nói những gì. Mỗi dòng cần một từ là đủ.
+box:
+  glasses: [kính bảo hộ, kính an toàn]
+  waste: [vứt, thùng rác, bồn rửa, đổ đi, đổ bỏ, cất lại, để dành cho bài sau]
+  emergency: [trung tâm chống độc, số cấp cứu, gọi cấp cứu, gọi 115]

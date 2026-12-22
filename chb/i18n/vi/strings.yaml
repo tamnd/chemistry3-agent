@@ -37,15 +37,32 @@ kind.state: Tình hình nghiên cứu
 state.title: "Tình hình nghiên cứu, {date}"
 lab.activity: Hoạt động
 lab.home: Thực hành ở nhà
+lab.supervised: Thực hành có giáo viên hướng dẫn
 lab.data: Thực hành với dữ liệu
 lab.reproduction: Tái lập kết quả
 lab.adult: Làm cùng người lớn
 lab.data_set: "Dữ liệu: {name}"
 kit.kitchen: Bộ đồ dùng nhà bếp
-kit.phone: Bộ điện thoại
-kit.maker: Bộ vi điều khiển
-kit.optics: Bộ quang học
-kit.extras: Bộ bổ sung đại học
+kit.pharmacy: Bộ đồ hiệu thuốc
+kit.measuring: Bộ dụng cụ đo
+kit.light: Bộ ánh sáng
+kit.electric: Bộ điện
+kit.models: Bộ mô hình
+lab.materials: "Nguyên liệu: {names}"
+lab.drops: "{n, plural, other {giọt}}"
+lab.tablets: "{n, plural, other {viên}}"
+lab.pieces: "{n, plural, other {cái}}"
+safety.pictograms: "Hình đồ cảnh báo: {names}"
+# Tên hình đồ theo Thông tư 32/2017/TT-BCT, văn bản hợp nhất 27/VBHN-BCT năm 2025.
+ghs.GHS01: bom nổ
+ghs.GHS02: ngọn lửa
+ghs.GHS03: ngọn lửa trên vòng tròn
+ghs.GHS04: bình khí
+ghs.GHS05: ăn mòn
+ghs.GHS06: đầu lâu xương chéo
+ghs.GHS07: dấu chấm than
+ghs.GHS08: nguy hại sức khỏe
+ghs.GHS09: cá và cây
 sim.program: "Chương trình: {path}"
 
 note.parents: Dành cho cha mẹ
