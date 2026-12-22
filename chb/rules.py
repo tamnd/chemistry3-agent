@@ -32,6 +32,7 @@ FAMILIES = (
     ("U", "Units, quantities and constants"),
     ("N", "Computed examples"),
     ("Q", "Formulas and equations"),
+    ("D", "Substance records"),
     ("L", "Lean"),
     ("E", "Exercises"),
     ("F", "Figures"),
@@ -122,6 +123,32 @@ RULES = (
 
     Rule("Q001", FAULT, "Each `\\ce{...}` parses as a formula or an equation (the syntax is in docs/formulas.md of "
          "chemistry3-agent)"),
+
+    Rule("D001", FAULT, "A file of `substances/` has the records of one letter in the order of their ids, and each "
+         "record has the fields and the values of `substances/README.md`"),
+    Rule("D002", FAULT, "The formula of a substance parses, its SMILES parses, and the two have the same atoms and the "
+         "same charge"),
+    Rule("D003", FAULT, "The InChIKey and the CAS number of a substance have the right form and check digit, and no "
+         "two records share one, or a public record or a crystal structure. Two forms of a solid may share an InChIKey "
+         "when their `cod` numbers differ"),
+    Rule("D004", FAULT, "The hazards of a substance have the day of the look and the index number of the entry in "
+         "Annex VI of the CLP Regulation, with a right check digit. The statements exist, and the pictograms and the "
+         "signal word fit them"),
+    Rule("D005", FAULT, "A substance with `restricted: true` has `kit: none`, and a substance whose name is in "
+         "`style/restricted.yaml` has the mark"),
+    Rule("D006", FAULT, "A substance has an English and a Vietnamese name. An element has its Vietnamese name of "
+         "`elements.yaml`, and a compound or an ion has the English name of each element"),
+    Rule("D007", FAULT, "A metal, a network solid and a coordination compound have the number of a crystal structure, "
+         "`cod`"),
+    Rule("D008", FAULT, "`elements.yaml` has the 118 elements, with the numbers, the names and the abridged atomic "
+         "weights that chb computes with"),
+    Rule("D010", FAULT, "The formula, the charge, the molar mass and the InChIKey that RDKit computes from the SMILES "
+         "are those of the record (only in `chb substances --verify`)"),
+    Rule("D011", "fault, listed", "OPSIN reads the systematic name as the structure of the record (only in `chb "
+         "substances --verify --opsin`); a name that OPSIN does not read is listed"),
+    Rule("D012", "fault, warning, listed", "The public records of `sources`, the crystal structure and the entry of "
+         "Annex VI have the values of the record, or `differs` has the reason (only in `chb substances --compare`); a "
+         "CAS number that PubChem does not have is a warning, and a source with no value is listed"),
 
     Rule("L001", "fault, warning", "Each formal statement has a tie in `book.json` or a reason `lean=\"none: ...\"`: "
          "a warning when there is neither, a fault for an empty reason or for a tie and a reason"),

@@ -10,6 +10,7 @@
     chb release vX.Y.Z [--dry-run]                             (a GitHub release, see chb/release.py)
     chb publish [--dry-run] [--release vX.Y.Z|patch]          (all steps from clean clones, see chb/publish.py)
     chb roadmap check|regen|print CMD [--plan DIR]           (the roadmap of the plan, see chb/roadmap.py)
+    chb substances [--verify] [--compare]                    (the substance records, see chb/chem/substances.py)
 
 Each command takes --root DIR, the checkout of the handbook. Without it the root is $CHB_ROOT, else the nearest
 folder above the current folder with an EDITION file, else the current folder. The exit code is 0 for success, 1
@@ -40,6 +41,7 @@ from concurrent.futures import ThreadPoolExecutor
 import yaml
 
 from . import __version__, publish, release, roadmap, rules, website
+from .chem import substances
 from .paths import ASSETS, HERE
 
 
@@ -646,6 +648,7 @@ def main(argv=None) -> int:
     publish.add_parser(sub, common)
     rules.add_parser(sub, common)
     roadmap.add_parser(sub, common)
+    substances.add_parser(sub, common)
     try:
         args = ap.parse_args(argv)
     except SystemExit as e:
@@ -654,7 +657,7 @@ def main(argv=None) -> int:
     cmds = {"check": cmd_check, "build": cmd_build, "figs": cmd_figs, "number": cmd_number, "i18n": cmd_i18n,
             "site": website.cmd_site, "release": release.cmd_release,
             "publish": publish.cmd_publish, "rules": rules.cmd_rules,
-            "roadmap": roadmap.cmd_roadmap}
+            "roadmap": roadmap.cmd_roadmap, "substances": substances.cmd_substances}
     return cmds[args.cmd](args)
 
 
