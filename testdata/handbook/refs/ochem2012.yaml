@@ -1,0 +1,12 @@
+key: ochem2012
+type: article
+authors: [Pascal Ochem, Michaël Rao]
+title: Odd perfect numbers are greater than $10^{1500}$
+journal: Mathematics of Computation
+volume: 81
+number: 279
+pages: 1869-1877
+year: 2012
+doi: 10.1090/S0025-5718-2012-02563-4
+open: false
+note: A proof with a computer that an odd perfect number, if there is one, has more than 1500 digits.

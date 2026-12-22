@@ -100,7 +100,8 @@ div.caption p { text-indent: 0; margin: 0; }
 /* algorithms */
 div.algorithm { background: #F6F6F6; border-top: 1px solid #A9B9E3; border-bottom: 1px solid #A9B9E3; padding: 0.5em 0.7em; margin: 0.6em 0 1em; font-size: 0.92em; }
 div.algorithm p { text-indent: 0; margin: 0.2em 0; }
-div.algline { text-indent: -2.2em; margin: 0.05em 0; border-left: none; }
+div.alghead { margin: 0.9em 0 0; }
+div.algline { margin: 0.05em 0; border-left: none; }
 div.algline span.ln { display: inline-block; width: 2.2em; text-indent: 0; font-family: sans-serif; font-size: 0.7em; color: #8A8F98; }
 span.cm { color: #6B7280; font-size: 0.88em; margin-left: 1.5em; }
 /* the boxes of a chapter */

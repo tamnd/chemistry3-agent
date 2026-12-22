@@ -89,6 +89,7 @@ def test_places_entries_and_appendix(handbook):
     assert r"\chbidxsub{vector}{\chbpages{}{idx-4}}" in app
     assert r"\chbidxletter{E}" in app and app.index(r"\chbidx{Euler path}") < app.index(r"\chbidx{prime factor}")
     assert "factorization [1.1](#idx-5)" in app
+    assert "\n\n&emsp;vector [1.1](#idx-4)\n" in app   # a sub-entry stands to the right of its entry
 
 
 def test_checks_twice_and_early(handbook):

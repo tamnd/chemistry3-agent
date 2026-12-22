@@ -11,7 +11,9 @@
   // The colours of chb/figlib/elements.py: the ball, and the letter on it.
   var COLOURS = { H: ["#FFFFFF", "#1F2328"], C: ["#43474D", "#FFFFFF"], N: ["#0353C9", "#FFFFFF"],
     O: ["#C30503", "#FFFFFF"], F: ["#B9DF8D", "#1F2328"], P: ["#FFA621", "#1F2328"], S: ["#F9E370", "#1F2328"],
-    Cl: ["#5DB77D", "#1F2328"], Br: ["#691310", "#FFFFFF"], I: ["#590674", "#FFFFFF"] };
+    Cl: ["#5DB77D", "#1F2328"], Br: ["#691310", "#FFFFFF"], I: ["#590674", "#FFFFFF"],
+    Be: ["#CBD2DA", "#1F2328"], B: ["#D9CDA9", "#1F2328"], Si: ["#D9CDA9", "#1F2328"], As: ["#D9CDA9", "#1F2328"],
+    Se: ["#E9D3E6", "#1F2328"], Xe: ["#E9D3E6", "#1F2328"] };
   var EYE = 14;                       // the distance of the eye from a molecule, for a little perspective
 
   function radius(symbol) { return symbol === "H" ? 0.25 : 0.36; }
@@ -69,6 +71,31 @@
       out.push({ z: at[i].z, svg: svg });
     });
     return out;
+  }
+
+  // A group of electrons at the point p in the direction of the unit vector d, as a piece: a drop with its two
+  // electrons, or with one and a smaller end. The same as `lobe` of chb/figlib/domains.py.
+  function lobe(p, d, o, f2, electrons) {
+    var one = electrons === 1, width = one ? 0.27 : 0.36, length = 1.15;
+    var at = function (s) { return place([0, 1, 2].map(function (k) { return p[k] + s * d[k]; }), o); };
+    var tip = at(0.1), end = at(length - width), r = o.scale * end.f * width, path;
+    var dx = tip.x - end.x, dy = tip.y - end.y, far = Math.hypot(dx, dy);
+    if (far <= 1.02 * r) {                             // the drop points at the reader or away
+      path = "M" + f2(end.x - r) + " " + f2(end.y) + "a" + f2(r) + " " + f2(r) + " 0 1 0 " + f2(2 * r) + " 0a" +
+        f2(r) + " " + f2(r) + " 0 1 0 " + f2(-2 * r) + " 0Z";
+    } else {
+      var back = Math.atan2(dy, dx), half = Math.acos(r / far);
+      var on = [back + half, back - half].map(function (a) {
+        return f2(end.x + r * Math.cos(a)) + " " + f2(end.y + r * Math.sin(a));
+      });
+      path = "M" + f2(tip.x) + " " + f2(tip.y) + "L" + on[0] + "A" + f2(r) + " " + f2(r) + " 0 1 1 " + on[1] + "Z";
+    }
+    var across = far > 0.3 * r ? [-dy / far, dx / far] : [1, 0];
+    var dots = (one ? [0] : [-1, 1]).map(function (s) {
+      return '<circle class="fill-ink" cx="' + f2(end.x + 0.4 * s * r * across[0]) + '" cy="' +
+        f2(end.y + 0.4 * s * r * across[1]) + '" r="' + f2(Math.max(1.2, 0.1 * r)) + '"/>';
+    });
+    return { z: end.z, svg: '<path class="lobe plus" d="' + path + '"/>' + dots.join("") };
   }
 
   // The mirror image of a molecule in the plane of the page.
@@ -208,6 +235,6 @@
   }
 
   root.chbSpace = { COLOURS: COLOURS, view: view, place: place, paint: paint, line: line, molecule: molecule,
-    mirror: mirror, fit: fit, radial: radial, ANGULAR: ANGULAR, cloud: cloud, reach: reach, ring: ring };
+    lobe: lobe, mirror: mirror, fit: fit, radial: radial, ANGULAR: ANGULAR, cloud: cloud, reach: reach, ring: ring };
   if (typeof module === "object" && module.exports) module.exports = root.chbSpace;
 })(typeof window !== "undefined" ? window : globalThis);

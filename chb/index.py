@@ -354,7 +354,7 @@ def appendix(places: list[Place], case: Counter, s, see: dict[str, str] | None =
         epub.append(f"{e.text} {_epub_refs(e)}".rstrip())
         for sub in sorted(e.subs.values(), key=lambda x: (sort_key(x.text, lang), x.text)):
             pdf.append(f"\\chbidxsub{{{tex(sub.text)}}}{{{_pdf_pages(sub)}}}")
-            epub.append(f" {sub.text} {_epub_refs(sub)}".rstrip())
+            epub.append(f"&emsp;{sub.text} {_epub_refs(sub)}".rstrip())   # pandoc drops a plain space here
     pdf.append("\\end{chbindex}")
     return "\n\n".join([
         f"# {s('index.title')} {{#index}}",

@@ -126,6 +126,7 @@
 % main.tex sets these from the strings of the language
 \newcommand\chbcontentsname{}
 \newcommand\chbfigurename{}
+\newcommand\chbpageword{}     % in front of the page of a link: p.
 \newcommand\chbvolumeline{}
 \newcommand\chbfigmissing{}
 
@@ -225,7 +226,7 @@
 \newenvironment{chbreaction}{\begin{chbreactionbox}\setlength{\parindent}{0pt}\setlength{\parskip}{3pt}}%
   {\end{chbreactionbox}\aftergroup\chbnoindentnext}
 % \chbseeref{label}{text}: a link with the page of its target (an exercise and its solution)
-\newcommand\chbseeref[2]{\hyperref[#1]{#2, p.~\pageref*{#1}}}
+\newcommand\chbseeref[2]{\hyperref[#1]{#2, \chbpageword~\pageref*{#1}}}
 \newcommand\chbsolrefs[1]{\par{\small\sffamily\color{chbmuted}#1}\par}
 % \chbhomeref{A1 §3.2}: the home of a concept, at its first use in a chapter, in the outer margin
 \RequirePackage{marginnote}
@@ -234,6 +235,8 @@
 \newenvironment{chbuntranslated}{\par\addvspace{4pt}\noindent\small\itshape\color{chbmuted}}{\par\addvspace{6pt}}
 \newcommand\chbuntranslatedmark[1]{\marginnote{\raggedright\footnotesize\sffamily\bfseries\upshape\color{chbaccentdark}#1}}
 \newcommand\chbsthead[1]{{\upshape\sffamily\bfseries\color{chbaccentdark}#1}}
+% the head of an algorithm: a line of its own, on the page of the first lines of the box after it
+\newcommand\chbalghead[1]{\chbstskip\noindent #1\par\nobreak}
 % the end of a proof: the square at the right of the last line, or on a new line if it does not fit
 \newcommand\chbqed[1]{\ifhmode\unskip\nobreak\hfil\penalty50\hskip1em\null\nobreak\hfil{\upshape#1}%
   {\parfillskip=0pt\finalhyphendemerits=0\par}\else\hfill{\upshape#1}\par\fi}
@@ -277,8 +280,9 @@
 \chbnewbox{chbmisconception}{chbwarn!45}{chbwarn!5!white}{chbwarn!85!black}
 \chbnewbox{chbstate}{chbslate!40}{chbslate!4!white}{chbslate!90!black}
 % the line under the title of a box: the kind and the kit of a lab, the program of a simulation, the data of a
-% substance
-\newcommand\chbboxmeta[1]{\par{\sffamily\footnotesize\color{chbmuted}#1}\par}
+% substance. The page does not end after it: \color stands in the paragraph, because between two paragraphs it lets the
+% page end there.
+\newcommand\chbboxmeta[1]{\par{\sffamily\footnotesize\leavevmode\color{chbmuted}#1\par}\nobreak}
 
 % ------------------------------------------------------------------ figures
 % \chbfig[width]{file}{number}{caption}{label}: a figure in the flow of the text (not a float), with its number set by

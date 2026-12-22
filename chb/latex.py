@@ -235,6 +235,7 @@ def main_tex(book: Book, vol: Volume, version: str, date: str, draft: bool = Fal
 {LANG_TEX.get(vol.lang, "")}\renewcommand\chbcontentsname{{{tex(s("book.contents"))}}}
 \renewcommand\chbfigurename{{{tex(s("kind.figure"))}}}
 \renewcommand\chbfigmissing{{{tex(s("figure.missing"))}}}
+\renewcommand\chbpageword{{{tex(s("book.page"))}}}
 \renewcommand\chbvolumeline{{{volume}\enspace·\enspace {title}}}
 \hypersetup{{{meta}}}
 \begin{{document}}

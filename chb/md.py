@@ -1295,7 +1295,7 @@ class Converter:
             self._place(index.name_hit(name), o.anchor, i)
         head = f"[{self._head_text(self.s(f'kind.{o.kind}'), num, name, i)}]{{latex-cmd=\"chbsthead\"}}"
         if o.kind == "algorithm":
-            self._emit(f"[]{{#{o.anchor}}}{head}")
+            self._emit(f"[[]{{#{o.anchor}}}{head}]{{latex-cmd=\"chbalghead\"}}")
             self._emit("")
             return
         self._emit(f"{o.close} {{#{o.anchor} .stmt .{o.kind} latex-env=\"{k.env}\"}}")

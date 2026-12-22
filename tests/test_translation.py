@@ -56,6 +56,12 @@ def test_the_translation_of_z0_checks_clean():
     assert [x for x in d if x.level in ("fault", "warning")] == []
 
 
+def test_the_page_of_a_link_has_the_word_of_the_language():
+    for lang, word in (("en", "p."), ("vi", "tr.")):
+        book = Book(ROOT, lang)
+        assert rf"\renewcommand\chbpageword{{{word}}}" in latex.main_tex(book, book.volumes[0], "0.1.0", "2026-12-14")
+
+
 def test_a_translated_book_falls_back_to_english():
     book = Book(ROOT, "vi")
     v = book.volume("Z0")
@@ -65,22 +71,22 @@ def test_a_translated_book_falls_back_to_english():
     home = v.chapters[0].sections[0]
     assert home.rel == HOME and home.source == "content/Z0-even-and-odd/01-parity/01-even-and-odd.md"
     assert not home.fallback
-    sums = v.chapters[0].sections[1]
-    assert sums.fallback and sums.rel.startswith("content/")
-    assert v.translation["draft"] == 9 and v.translation["missing"] == 13 and v.translation["total"] == 22
+    adding = v.chapters[1].sections[1]
+    assert adding.fallback and adding.rel == "content/Z0-even-and-odd/02-odd-sums/02-adding-odd-numbers.md"
+    assert v.translation["draft"] == 15 and v.translation["missing"] == 8 and v.translation["total"] == 23
     assert out_name(v, "1.0.0") == "Z0-even-and-odd-1.0.0-vi"
     assert out_name(Book(ROOT).volume("Z0"), "1.0.0") == "Z0-even-and-odd-1.0.0"
     md = book.markdown(v)[0]
-    assert md.count("Chưa dịch") == 10      # 12 English Markdown files, but the solutions go to the appendix
+    assert md.count("Chưa dịch") == 6       # 7 English Markdown files, but the solutions go to the appendix
     assert "số chẵn" in md and "an số chẵn" not in md
-    assert "an even number" in md                                 # a concept in an English file keeps its English term
+    assert "a [square number](" in md                             # a concept in an English file keeps its English term
 
 
 def test_the_copyright_page_of_a_draft_translation():
     book = Book(ROOT, "vi")
     lines = latex.copyright_text(book, book.volume("Z0"), "1.0.0", "2026-12-15")
     assert "Bản dịch này là bản nháp. Người duyệt chưa đọc lại bản dịch." in lines
-    assert any("13 trong 22 tệp" in ln for ln in lines)
+    assert any("8 trong 23 tệp" in ln for ln in lines)
     english = Book(ROOT)
     assert not any("dịch" in ln or "translat" in ln for ln in latex.copyright_text(
         english, english.volume("Z0"), "1.0.0", "2026-12-15"))

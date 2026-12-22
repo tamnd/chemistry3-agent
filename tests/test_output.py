@@ -6,13 +6,19 @@
 from __future__ import annotations
 
 import os
+import re
+import shutil
+import subprocess
+import zipfile
 
+import pytest
 from PIL import Image
 
 from chb import epub, latex, solutions
 from chb.book import Book
 from chb.cover import cover_png
 from chb.md import Block
+from chb.paths import asset
 from chb.strings import Strings
 
 S = Strings("en")
@@ -82,10 +88,38 @@ def test_no_fixed_word_in_the_style():
         assert f"{{{word}}}" not in sty
 
 
+@pytest.mark.skipif(not shutil.which("pandoc"), reason="needs pandoc")
+def test_a_number_with_a_decimal_comma_is_one_number_in_the_epub(tmp_path):
+    """MathML puts a space after a comma: 3,00 came out as "3, 00" in a Vietnamese EPUB."""
+    md = epub.mathml_safe("$c = 3{,}00 \\times 10^{8}$ and $f(1,2)$")
+    out = subprocess.run(["pandoc", "-f", "markdown", "-t", "html", "--mathml"], input=md, capture_output=True,
+                         text=True, check=True).stdout
+    path = str(tmp_path / "b.epub")
+    with zipfile.ZipFile(path, "w") as z:
+        z.writestr("mimetype", "application/epub+zip")
+        z.writestr("EPUB/text/ch001.xhtml", out)
+    epub.fix_epub(path, {"toc": "Contents", "cover": "Cover"})
+    with zipfile.ZipFile(path) as z:
+        ch = z.read("EPUB/text/ch001.xhtml").decode()
+    assert "<mn>3,00</mn>" in ch and "<mn>1</mn><mo>,</mo><mn>2</mn>" in ch
+
+
+@pytest.mark.skipif(not shutil.which("pandoc"), reason="needs pandoc")
+def test_the_head_and_the_line_numbers_of_an_algorithm_in_the_epub():
+    """The head is a block, not a paragraph with an indent, and each number stands at the left, whatever the depth."""
+    md = ('[[]{#alg-a}[Algorithm 1.1.]{latex-cmd="chbsthead"}]{latex-cmd="chbalghead"}\n\n::: {.algorithm}\n'
+          '[1]{.ln depth="0"}one\n\n[2]{.ln depth="2"}two\n:::\n')
+    out = subprocess.run(["pandoc", "-f", "markdown", "-t", "html", "--wrap=none", "--lua-filter",
+                          asset("filters", "chb.lua")], input=md, capture_output=True, text=True, check=True).stdout
+    head = r'<div class="alghead">\s*<span id="alg-a"></span><strong>Algorithm 1.1.</strong>\s*</div>'
+    assert re.search(head, out), out
+    assert 'style="padding-left: 2.2em; text-indent: -2.2em"' in out and 'style="margin-right: 0em">1<' in out
+    assert 'style="padding-left: 5.0em; text-indent: -5.0em"' in out and 'style="margin-right: 4em">2<' in out
+
+
 def test_fix_epub_makes_the_mathml_valid(tmp_path):
     """epubcheck refuses minsize, maxsize and stretchy on <mi> (RSC-005) and MathML in nav.xhtml that content.opf
     does not declare (OPF-014)."""
-    import zipfile
     path = str(tmp_path / "b.epub")
     slash = '<mi minsize="120%" maxsize="120%" stretchy="true">/</mi>'
     with zipfile.ZipFile(path, "w") as z:
