@@ -1,0 +1,1 @@
+- Added: Change notes as small files in `changes/`, a script that joins them at a release, and a check in CI.
