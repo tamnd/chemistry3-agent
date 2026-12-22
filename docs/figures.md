@@ -70,6 +70,8 @@ Each figure has a kind, which its program gives: `@figure(..., kind="graph")`, o
 | `story` | A comic strip or a picture story |
 | `drawing` | A scene, an object, an analogy or a scheme that no other kind fits |
 
+The site turns the colours of a figure in dark mode, so that a black line on white becomes a light line on black. A figure whose colours are part of the result must not change: dark blue starch and iodine would become pale lavender. The reader leaves the kinds `apparatus`, `photograph` and `three-views` alone and shows them on a light panel. For any other figure whose colours are those of the things, write the line `COLOURS = "real"` at the top level of the module. `COLOURS = "drawn"` lets dark mode turn an apparatus drawing that has only lines. A figure whose colours only tell two curves apart needs no such line.
+
 `chb figs --count` prints the figures of each chapter: how many, for each page, the pages with no figure, the words for each figure, the moving ones, the kinds, and what is under the bar. `--volume P2` takes one volume, and `--format json` gives the same as JSON. It draws nothing.
 
 The bar of each level is the table "The figure bar" of `docs/plan/roadmap/levels.md` in the handbook. This is the part that `chb` counts, for each chapter:

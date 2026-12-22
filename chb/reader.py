@@ -49,6 +49,7 @@ import urllib.request
 
 from . import catalogue, codestyle, interactive, wasm
 from . import cover as covers
+from . import figs as figure_programs
 from .content import Chapter, Volume
 from .md import label_id
 from .paths import asset
@@ -833,7 +834,15 @@ def build_volume(book, v: Volume, prefix: str, split_mode: str, out: str, faults
             f.write(data)
         return f"{vurl}figs/{name}.{ext}"
 
+    real = {p.name for p in figure_programs.programs(book.root, v.code) if p.real}
+
     def fig(m: re.Match) -> str:
+        """The figure, with a mark when its colours are those of the things: dark mode leaves such a figure alone."""
+        out = place(m)
+        name = m.group(2)
+        return out.replace(f' data-fig="{name}"', f' data-fig="{name}" data-colours="real"', 1) if name in real else out
+
+    def place(m: re.Match) -> str:
         name, alt = m.group(2), m.group(3)
         variant = re.search(r"(\.[a-z][a-z-]*)\.(?:svg|pdf|png)$", m.group(1))     # <name>.vi.svg of md.py
         path = figure_file(book, v, name, variant.group(1) if variant and
