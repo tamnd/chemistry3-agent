@@ -138,6 +138,7 @@ index.see: see
 index.see_also: see also
 
 book.contents: Contents
+book.page: p.
 book.cover: Cover
 book.series: Chemistry 3.0
 book.volume: Volume {code}

@@ -10,6 +10,8 @@ Two odd numbers add to an even number, and a sum is odd when it has an odd count
 
 In most molecules the electrons are in pairs. A chain of steps carries one loose electron from atom to atom.
 
+The carbonate ion gives off its gas only with a pair of hydrogen ions. In the acids with three to six carbon atoms, those with an even count melt at a higher temperature than their odd neighbours.
+
 | Symbol | Meaning | Section |
 | --- | --- | --- |
 | $\Z$ | the integers | @sec:even-and-odd |

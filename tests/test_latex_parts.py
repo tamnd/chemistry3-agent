@@ -118,6 +118,51 @@ def test_the_warnings_of_pandoc_come_from_the_store_too(monkeypatch):
     assert latex.pandoc_latex(md, again) == want and again == first
 
 
+TABLE = "| a | b |\n|---|--:|\n| 1 | $x$ |\n"
+
+
+@pytest.mark.skipif(not shutil.which("pandoc"), reason="needs pandoc")
+@pytest.mark.parametrize("div", ['{.lab .box title="A lab" latex-env="chblab"}', '{.proof latex-env="chbproof"}',
+                                 '{.stmt .law latex-env="chblaw"}', '{.stmt .reaction latex-env="chbreaction"}'])
+def test_a_table_in_a_box_is_a_tabular_with_its_last_rule(div):
+    """A longtable in a breakable tcolorbox lost its last rule, and the page ended after it."""
+    out = whole(f"::: {div}\n{TABLE}:::\n")
+    assert "longtable" not in out and "\\endhead" not in out and "\\endlastfoot" not in out
+    assert "\\begin{tabular}{@{}lr@{}}\n\\toprule" in out
+    assert "1 & \\(x\\) \\\\\n\\bottomrule\n\\end{tabular}\n\\end{center}" in out
+
+
+@pytest.mark.skipif(not shutil.which("pandoc"), reason="needs pandoc")
+def test_which_tables_stay_a_longtable():
+    box = '::: {.lab .box title="A lab" latex-env="chblab"}\n%s:::\n'
+    assert "\\begin{longtable}" in whole(TABLE)                                        # not in a box
+    assert "\\begin{longtable}" in whole('::: {.stmt latex-env="chbthm"}\n' + TABLE + ":::\n")
+    assert "\\begin{longtable}" in whole(box % (TABLE + "| 2 | 3 |\n" * 30))            # it can need two pages
+    assert "\\begin{longtable}" in whole(box % TABLE.replace("1", "1^[A note.]"))       # a tabular prints no note
+    wide = whole(box % ("| a | b |\n|----|----|\n| " + "word " * 20 + "| " + "word " * 20 + "|\n\nTable: The words\n"))
+    assert "\\begin{tabular}{@{}\n  >{\\raggedright" in wide and "{The words\\par}" in wide
+
+
+@pytest.mark.skipif(not all(shutil.which(t) for t in ("pandoc", "tectonic", "pdftotext")),
+                    reason="needs pandoc, tectonic and poppler")
+@pytest.mark.parametrize("gap", [500, 510])
+def test_the_lines_under_the_title_of_a_box_stay_with_its_text(gap, tmp_path):
+    """The page ended after the kit of a lab: the title and one grey line stood alone at its foot."""
+    shutil.copy(asset("tex", "chemistry3.sty"), tmp_path)
+    (tmp_path / "chbcode.tex").write_text(codestyle.latex(), encoding="utf-8")
+    (tmp_path / "t.tex").write_text("\\documentclass[10pt,twoside,openany]{book}\n\\RequirePackage{xcolor}\n"
+                                    "\\definecolor{chbaccent}{HTML}{0F766E}\n\\usepackage{chemistry3}\n\\begin{document}\n"
+                                    f"\\noindent Top.\\par\\vspace*{{{gap}pt}}\n"
+                                    "\\begin{chblab}{Lab}\n\\chbboxmeta{Kit}\n\n\\chbboxmeta{Materials}\n\n"
+                                    + "Words of the lab. " * 60 + "\n\\end{chblab}\n\\end{document}\n",
+                                    encoding="utf-8")
+    r = RUN(["tectonic", "t.tex"], cwd=tmp_path, capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr[-2000:]
+    pages = RUN(["pdftotext", "-layout", "t.pdf", "-"], cwd=tmp_path, capture_output=True, text=True).stdout.split("\f")
+    kit = next(p for p in pages if "Kit" in p)
+    assert "Materials" in kit and "Words of the lab" in kit
+
+
 def test_the_runs_at_once_follow_chb_pandoc_jobs(monkeypatch):
     monkeypatch.delenv("CHB_PANDOC_JOBS", raising=False)
     monkeypatch.delenv("CHB_JOBS", raising=False)

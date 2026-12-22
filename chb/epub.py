@@ -98,6 +98,8 @@ _MATHML = [
     # texmath has \big but not the relation sizes \bigm, \Bigm, \biggm, \Biggm (as in P(A \bigm| B))
     (re.compile(r"\\(big|Big|bigg|Bigg)m(?![A-Za-z])\s*(\\\||\\[A-Za-z]+|.)"),
      lambda m: "\\mathrel{\\" + m[1] + m[2] + "}"),
+    # the decimal comma 3{,}00: MathML puts a space after an operator, so fix_epub joins the parts of the number
+    (re.compile(r"(?<=\d)\{,\}(?=\d)"), lambda m: "\\mathord{,}"),
 ]
 
 
@@ -234,14 +236,17 @@ _LANDMARK = re.compile(r'(<a href="[^"]*" epub:type="(toc|cover)">)[^<]*(</a>)')
 # Pandoc writes a stretchy token that is not an operator, as the slash of `\big/`, as <mi minsize=.. stretchy=..>;
 # MathML 3 allows these attributes only on <mo>, and epubcheck refuses them on <mi> (RSC-005).
 _STRETCHY = re.compile(r'<(mi|mn|mtext)((?:\s+(?:minsize|maxsize|stretchy)="[^"]*")+)>([^<]*)</\1>')
+# A number with a decimal comma, which mathml_safe marked: one <mn>, as a number with a point is.
+_COMMA = re.compile(r"<mn>(\d+)</mn><mi>,</mi><mn>(\d+)</mn>")
 # The item of nav.xhtml in content.opf, whose properties must name "mathml" when a heading of the contents has
 # mathematics (OPF-014).
 _NAV_ITEM = re.compile(r'(<item\b[^>]*\bhref="nav\.xhtml"[^>]*\bproperties=")([^"]*)(")')
 
 
 def fix_epub(path: str, landmarks: dict[str, str]) -> None:
-    """Put a thin space around the functions of the MathML, make each stretchy token an <mo>, put the words of the
-    book on the landmarks, and declare the MathML of nav.xhtml in content.opf."""
+    """Put a thin space around the functions of the MathML, make each stretchy token an <mo>, join the numbers
+    with a decimal comma, put the words of the book on the landmarks, and declare the MathML of nav.xhtml in
+    content.opf."""
     tmp = path + ".tmp"
     with zipfile.ZipFile(path) as zin, zipfile.ZipFile(tmp, "w") as zout:
         nav_math = any(n.endswith("nav.xhtml") and b"<math" in zin.read(n) for n in zin.namelist())
@@ -251,6 +256,7 @@ def fix_epub(path: str, landmarks: dict[str, str]) -> None:
                 text = _FN.sub(lambda m: (m.group(1) or "") + _SP + m.group(2) + _SP + (m.group(3) or ""),
                                data.decode())
                 text = _STRETCHY.sub(r"<mo\2>\3</mo>", text)
+                text = _COMMA.sub(r"<mn>\1,\2</mn>", text)
                 if item.filename.endswith("nav.xhtml"):
                     text = _LANDMARK.sub(lambda m: m.group(1) + html.escape(landmarks[m.group(2)]) + m.group(3), text)
                 data = text.encode()

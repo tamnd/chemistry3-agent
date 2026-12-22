@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 
 import pytest
@@ -80,6 +81,8 @@ def test_boxes_have_their_titles(handbook):
 def test_algorithm_lines(handbook):
     md = md_of(handbook())
     assert '[1]{.ln depth="0"}set $n = 0$' in md
+    head = re.search(r"^.*latex-cmd=\"chbalghead\".*$", md, re.M).group()       # a line of its own in the PDF
+    assert head.startswith("[[]{#alg-") and 'latex-cmd="chbsthead"}]{latex-cmd="chbalghead"}' in head
     assert '[3]{.ln depth="1"}add one to $n$ [one more]{.cm latex-cmd="chbalcm"}' in md
 
 
