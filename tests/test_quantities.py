@@ -415,6 +415,46 @@ def test_a_concentration_with_a_wrong_unit(tex, code, amounts):
     assert faults(tex, root=amounts) == [code]
 
 
+P_NUMBERS = AMOUNTS + """
+- {symbol: p, name: pressure, dim: M L^-1 T^-2, unit: Pa, home: Y1}
+- {symbol: 'K_\\mathrm{a}', name: acidity constant, dim: 1, unit: 1, home: Y1}
+- {symbol: 'L_\\mathrm{c}', name: inductance, dim: M L^2 T^-2 I^-2, unit: H, home: Y1}
+"""
+
+
+@pytest.fixture
+def acids(tmp_path):
+    return make(tmp_path, {"quantities.yaml": P_NUMBERS})
+
+
+@pytest.mark.parametrize("tex", [
+    "\\mathrm{pH} = -\\log_{10}[\\ce{H3O+}]",
+    "[\\ce{H3O+}] = 10^{-\\mathrm{pH}}",
+    "\\mathrm{pH} + \\mathrm{pOH} = 14.00",
+    "\\mathrm{p}K_\\mathrm{a} = -\\log_{10} K_\\mathrm{a}",
+    "\\mathrm{pK}_\\mathrm{a} = \\mathrm{pK_a}",
+    "\\mathrm{pH} \\approx \\tfrac{1}{2}\\,(\\mathrm{p}K_\\mathrm{a} - \\log_{10} \\theta)",
+    "\\mathrm{pH} = \\mathrm{p}K_\\mathrm{a} + \\log_{10}\\frac{[\\mathrm{A^-}]}{[\\mathrm{HA}]}",
+    "\\theta = 0.05916\\,\\mathrm{pH}",
+    "\\Delta\\mathrm{pH} = 1",
+    # a pressure and a picohenry
+    "p = \\qty{1}{Pa}",
+    "L_\\mathrm{c} = \\qty{5}{pH}",
+])
+def test_the_p_of_ph_is_an_operator(tex, acids):
+    assert faults(tex, root=acids) == []
+
+
+@pytest.mark.parametrize("tex, code", [
+    ("p = \\mathrm{p}K_\\mathrm{a}", "U003"),
+    ("L_\\mathrm{c} = \\mathrm{pH}", "U003"),
+    ("\\mathrm{pH} = \\qty{7}{mol/L}", "U003"),
+    ("\\mathrm{p}z = 1", "U002"),
+])
+def test_a_p_number_with_a_unit(tex, code, acids):
+    assert code in faults(tex, root=acids)
+
+
 def test_a_symbol_takes_the_entry_of_its_chapter():
     # k is a spring constant in Y1, and a wave number in its first chapter
     assert faults("\\omega = \\sqrt{k/m}", "Y1/02-other") == []

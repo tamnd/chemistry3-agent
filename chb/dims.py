@@ -25,6 +25,9 @@ logarithm, as in `-\\log_{10}[\\ce{H3O+}]`, and in a statement whose sides are t
 `K_\\mathrm{w} = [\\ce{H3O+}][\\ce{OH-}]`. A relation between brackets alone, `[\\ce{A}]^2 = [\\ce{B}]`, stays a
 fault.
 
+The p of `\\mathrm{pH}`, `\\mathrm{pOH}` and `\\mathrm{p}K_\\mathrm{a}` is the operator -log10, so each of these is a
+pure number, not a picohenry or a pressure times K. `\\log` with no base is the logarithm to base 10, as `\\log_{10}`.
+
 `evaluate(tex, ctx)` reads a formula of LaTeX: sums, products, fractions, powers, roots, the functions of analysis,
 derivatives, integrals and sums, with the symbols that `ctx.symbol` resolves. Each value is a `Q`: the set of the
 dimensions it can have (a symbol before a bracket, as `x(t)`, is the value at t or a product) and a number, when the
@@ -489,7 +492,8 @@ def statements(tex: str) -> list[str] | None:
 
 
 _UNIT_WRAPS = (r"\mathrm", r"\text", r"\textrm", r"\mbox")
-_NOT_UNITS = {"d", "at", "as", "in", "e", "i"}
+P_NUMBERS = {"pH", "pOH"}
+_NOT_UNITS = {"d", "at", "as", "in", "e", "i", *P_NUMBERS}  # \mathrm{pH} is not a picohenry, \qty{5}{pH} is
 
 
 def is_unit_text(raw: str, wrap: str) -> bool:
@@ -1206,6 +1210,23 @@ class _Reader:
             return Q(None, prod.val)
         return Q(val.dims | prod.dims, prod.val)
 
+    def _p_k(self) -> list[Tok] | None:
+        """Take \\mathrm{p}K_\\mathrm{a}, \\mathrm{pK}_\\mathrm{a} or \\mathrm{pK_a}, and give the tokens of the K with
+        its subscript. None, with nothing read, for other tokens."""
+        start = self.k
+        self.k += 1
+        inner = self.group_tokens()
+        if inner and inner[0].text == "p":
+            k = self.k
+            if len(inner) == 1 and self.at("K"):
+                self.symbol_only()
+                return self.t[k:self.k]
+            if len(inner) > 1 and inner[1].text == "K" and (len(inner) == 2 or inner[2].text == "_"):
+                self._sub_key()
+                return [*inner[1:], *self.t[k:self.k]]
+        self.k = start
+        return None
+
     def symbol_only(self, marks: bool = True) -> tuple[str, str] | None:
         """For symbol_key: the key of the one symbol of the tokens, and the key of its letter. A dot, a bar, a hat, a
         tilde and a prime are part of the key (`\\dot m`, `\\bar v`, `v'`), unless `marks` is False."""
@@ -1214,6 +1235,9 @@ class _Reader:
             return None
         wrap = ""
         base = ""
+        if t.text == r"\mathrm" and (ktoks := self._p_k()):
+            got = self.sub(ktoks).symbol_only()     # \mathrm{p}K_\mathrm{a}
+            return None if got is None else (f"p{got[0]}", "pK")
         if t.kind == "cmd" and t.text in (r"\mathbf", r"\boldsymbol", r"\bm", r"\vec", r"\mathit", r"\mathrm",
                                           r"\mathcal", r"\mathscr", r"\mathsf", *ACCENTS):
             self.k += 1
@@ -1302,6 +1326,10 @@ class _Reader:
                 n = {"dot": 1, "ddot": 2, "dddot": 3}[name]
                 q = Q(None if q.dims is None else frozenset(d / T**n for d in q.dims), None)
             return self._call(q)
+        if name == "mathrm" and (ktoks := self._p_k()):
+            got = self.sub(ktoks).symbol_only()
+            if got is not None:
+                return self.p_number(f"p{got[0]}", t, ktoks)
         if name == "mathrm" or name == "text" or name == "textrm" or name == "operatorname":
             self.k += 1
             inner = self.group_tokens()
@@ -1316,6 +1344,8 @@ class _Reader:
                 return Q.of(ONE, math.e)
             if word == "i":
                 return Q.of(ONE)
+            if word in P_NUMBERS:
+                return self.p_number(word, t)
             if name == "mathrm" and is_unit_text(word, name):
                 u = parse_unit(word)        # \mathrm{N}\times\mathrm{m} = \mathrm{J}: upright letters are units
                 return Q.of(u.dim, u.factor)
@@ -1577,12 +1607,24 @@ class _Reader:
             arg = self._mul(arg, self.factor())
         return arg
 
+    def p_number(self, key: str, t: Tok, k: list[Tok] | None = None) -> Q:
+        """\\mathrm{pH}, \\mathrm{pOH} and \\mathrm{p}K_\\mathrm{a}: p is the operator -log10, so each is a pure
+        number. The value is the one that the text gives. With no such value, that of pK is -log10 of the value of the
+        constant K, whose tokens are `k`."""
+        if k is None or self.ctx.own(key):
+            q = self.ctx.symbol(key, key, t.text)
+            return Q.of(ONE, None if q is None else q.val)
+        q = self.whole(k)
+        return Q.of(ONE, -math.log10(q.val) if q.val is not None and q.val > 0 else None)
+
     def function(self, name: str) -> Q:
-        """sin x, \\sin^2\\theta, \\exp(-t/\\tau), \\ln(x/x_0), \\log_{10} x: the argument is a pure number."""
+        """sin x, \\sin^2\\theta, \\exp(-t/\\tau), \\ln(x/x_0), \\log_{10} x: the argument is a pure number. A
+        \\log with no base is the logarithm to base 10, as \\lg."""
         power = None
+        base: float | None = 10.0
         if self.at("_"):
             self.k += 1
-            self.group_tokens()
+            base = _base("".join(x.text for x in self.group_tokens()))
         if self.at("^"):
             self.k += 1
             power = self.group_tokens()
@@ -1607,7 +1649,8 @@ class _Reader:
         val = None
         if arg.val is not None and known:
             try:
-                f = {"ln": math.log, "lg": math.log10, "log": math.log, "sgn": lambda x: math.copysign(1, x),
+                f = {"ln": math.log, "lg": math.log10, "log": lambda x: _log(x, base),
+                     "sgn": lambda x: math.copysign(1, x),
                      "sign": lambda x: math.copysign(1, x), "arsinh": math.asinh, "arcosh": math.acosh,
                      "artanh": math.atanh, "arcsin": math.asin, "arccos": math.acos, "arctan": math.atan,
                      "cot": lambda x: 1 / math.tan(x), "sec": lambda x: 1 / math.cos(x),
@@ -1620,6 +1663,22 @@ class _Reader:
         if power is not None:
             q = self.power(q, power)
         return q
+
+
+def _base(tex: str) -> float | None:
+    """The base of \\log_{10}, \\log_2 or \\log_e; None for a base that is not a number, as in \\log_b."""
+    if tex in ("e", r"\mathrm{e}"):
+        return math.e
+    try:
+        return float(tex)
+    except ValueError:
+        return None
+
+
+def _log(x: float, base: float | None) -> float | None:
+    if base is None:
+        return None
+    return math.log10(x) if base == 10 else math.log2(x) if base == 2 else math.log(x, base)
 
 
 def _split_commas(toks: list[Tok]) -> list[list[Tok]]:
