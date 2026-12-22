@@ -21,6 +21,7 @@ the bundle in Node.
 from __future__ import annotations
 
 import html
+import io
 import json
 import os
 import re
@@ -102,13 +103,27 @@ def load(folder: str) -> tuple[Figure | None, list[str]]:
             faults.append(f"{where}: {os.path.basename(p)} is missing")
     if faults:
         return None, faults
+    fig, bad = _load(folder, *(open(p, encoding="utf-8").read() for p in (path, script)))
+    return fig, list(bad)
+
+
+@lru_cache(maxsize=4096)
+def _load(folder: str, text: str, code: str) -> tuple[Figure | None, tuple[str, ...]]:
+    """The figure of a folder from the text of its two files. One run asks for the registry at each page that shows a
+    moving figure, so a figure is read as YAML once and again only when a file of it changes. Nobody changes a Figure
+    after this."""
+    name = os.path.basename(os.path.normpath(folder))
+    where = f"{FOLDER}/{name}"
+    faults: list[str] = []
+    stream = io.StringIO(text)
+    stream.name = os.path.join(folder, "figure.yaml")       # for the message of a YAML error
     try:
-        data = yaml.safe_load(open(path, encoding="utf-8")) or {}
+        data = yaml.safe_load(stream) or {}
     except yaml.YAMLError as e:
-        return None, [f"{where}/figure.yaml: {e}"]
+        return None, (f"{where}/figure.yaml: {e}",)
     if not isinstance(data, dict):
-        return None, [f"{where}/figure.yaml: the file must be a mapping"]
-    if not re.search(r"""chbFigure\(\s*["']""" + re.escape(name) + r"""["']""", open(script, encoding="utf-8").read()):
+        return None, (f"{where}/figure.yaml: the file must be a mapping",)
+    if not re.search(r"""chbFigure\(\s*["']""" + re.escape(name) + r"""["']""", code):
         faults.append(f'{where}/figure.js: it must call chbFigure("{name}", ...)')
     fig = Figure(name, folder)
     for i, x in enumerate(data.get("inputs") or []):
@@ -175,7 +190,7 @@ def load(folder: str) -> tuple[Figure | None, list[str]]:
     unknown = set(data) - {"inputs", "readout", "say", "checks", "sim", "uses"}
     if unknown:
         faults.append(f"{where}/figure.yaml: unknown keys {', '.join(sorted(unknown))}")
-    return (None if faults else fig), faults
+    return (None if faults else fig), tuple(faults)
 
 
 def folders(root: str | None) -> list[str]:

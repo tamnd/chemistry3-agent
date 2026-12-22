@@ -307,3 +307,28 @@ def test_a_page_with_a_moving_figure_loads_whole_from_its_pack():
     pack = website.pack_module()
     assert pack.MOVING.search(b'<figure id="fig-a" class="fig" data-figure="fade">')
     assert not pack.MOVING.search(b'<figure id="fig-a" class="fig">')
+
+
+def test_a_figure_is_read_once_until_a_file_of_it_changes(tmp_path, monkeypatch):
+    folder = tmp_path / "interactive" / "count"
+    folder.mkdir(parents=True)
+    text = ("inputs:\n  - {key: n, label: Number, min: 0, max: 4, step: 1, start: 1}\n"
+            "checks:\n  - {in: {n: 2}, out: {}}\n")
+    (folder / "figure.yaml").write_text(text, encoding="utf-8")
+    (folder / "figure.js").write_text('chbFigure("count", {});\n', encoding="utf-8")
+    reads = []
+    read = interactive.yaml.safe_load
+    monkeypatch.setattr(interactive.yaml, "safe_load", lambda s: reads.append(s.name) or read(s))
+    for _ in range(3):
+        fig, faults = interactive.load(str(folder))
+        assert fig.inputs[0]["max"] == 4 and faults == []
+    assert reads == [str(folder / "figure.yaml")]
+    (folder / "figure.yaml").write_text(text.replace("max: 4", "max: 5"), encoding="utf-8")
+    assert interactive.load(str(folder))[0].inputs[0]["max"] == 5
+    (folder / "figure.yaml").write_text("inputs: [1\n", encoding="utf-8")
+    fig, faults = interactive.load(str(folder))
+    assert fig is None and "interactive/count/figure.yaml:" in faults[0] and str(folder) in faults[0]
+    (folder / "figure.yaml").write_text(text, encoding="utf-8")
+    (folder / "figure.js").write_text('chbFigure("other", {});\n', encoding="utf-8")
+    bad = ['interactive/count/figure.js: it must call chbFigure("count", ...)']
+    assert interactive.load(str(folder)) == (None, bad)
