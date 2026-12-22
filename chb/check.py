@@ -31,8 +31,8 @@ Each diagnostic has a code of the list of codes, a file, a line and a column. Th
    the check of the examples and estimates of examples.py (N001 to N005), the check of the formulas and equations of
    chem/check.py (Q001: each \\ce{} parses, Q002 and Q003: the atoms and
    the charge balance, Q004: the stated oxidation numbers), and the safety check of the labs of
-   safety.py (H001 to H003): a safety block in each home lab, an adult where the lab needs one, and nothing from the
-   never list.
+   safety.py (H001 to H007): a safety block in each home lab, an adult where the lab needs one, nothing from the
+   never list, only the materials of style/materials.yaml, and no subject of style/restricted.yaml without its review.
 5. A dry run of the web reader of reader.py on the same volumes, in English and in each language of the site, as
    the deploy runs it (P001: a figure that the reader cannot use, or an error of the reader). It needs pandoc, and it
    runs again only for a volume that changed after its last dry run that passed.
@@ -71,9 +71,24 @@ import re
 import sys
 from dataclasses import dataclass
 
-from . import blocks, budget, constants, examples, figbar, languages, lean, notation, prose, quantities, safety, style
+from . import (
+    blocks,
+    budget,
+    constants,
+    examples,
+    figbar,
+    languages,
+    lean,
+    notation,
+    prose,
+    quantities,
+    registry,
+    safety,
+    style,
+)
 from .book import Book
 from .chem import check as chem
+from .chem import substances
 from .content import _line_of
 from .diag import FAULT, WARNING, Diag, Diags
 
@@ -254,6 +269,17 @@ def _moving(book: Book, diags: Diags):
             continue        # a fault of a figure that chb ships: the tests of chb catch it
         where = f"{interactive.FOLDER}/{m.group(1)}/figure.yaml" if m else interactive.FOLDER
         diags.fault(where, 1, 1, "K006", msg)
+
+
+def _molecules(book: Book, diags: Diags):
+    """M001: each record of structures/ is a molecule with the formula, the charge and the electrons that it states.
+    M002: the arrows of each record of mechanisms/ give its next state."""
+    from . import mechanism, molecule
+
+    for top, code, check in (("structures", "M001", molecule.record_faults), ("mechanisms", "M002", mechanism.faults)):
+        for rel in registry.files(book.root, top):
+            for msg in molecule.read_record(os.path.join(book.root, rel), check)[1]:
+                diags.fault(rel, 1, 1, code, msg)
 
 
 def _pictures(book: Book, code: str, diags: Diags):
@@ -445,7 +471,7 @@ def allowances(book: Book, diags: Diags, files=None, english=None, unread: tuple
         ls = lines(d.path) if d.line > 1 else []
         m = ALLOW.match(ls[d.line - 2]) if 1 < d.line <= len(ls) + 1 else None
         codes = tuple(c.strip() for c in m.group(1).split(",")) if m else ()
-        if m and d.code in codes and m.group(2):
+        if m and d.code in codes and m.group(2) and d.code not in safety.NOT_ALLOWED:
             a = found.get((d.path, d.line - 1)) or Allowance(d.path, d.line - 1, codes, m.group(2))
             found[(d.path, d.line - 1)] = Allowance(a.path, a.line, a.codes, a.reason, a.used + 1)
             continue
@@ -459,7 +485,12 @@ def allowances(book: Book, diags: Diags, files=None, english=None, unread: tuple
                 keep.fault(rel, i, 1, "S004", "an chb:allow comment needs a code, as <!-- chb:allow W003 reason -->")
             elif not m.group(2):
                 keep.fault(rel, i, 1, "S004", "an chb:allow comment needs a reason after the code")
-            elif (rel, i) in found or rel.startswith(unread):
+            elif (rel, i) in found:
+                continue
+            elif never := [c.strip() for c in m.group(1).split(",") if c.strip() in safety.NOT_ALLOWED]:
+                keep.fault(rel, i, 1, "S004", f"no chb:allow comment allows {', '.join(never)}",
+                           "a material goes in style/materials.yaml, and a safety review in style/reviews.yaml")
+            elif rel.startswith(unread):
                 continue
             elif english is not None and all(c.strip()[0] in ENGLISH_ONLY for c in m.group(1).split(",")):
                 en = english(rel)
@@ -632,8 +663,11 @@ def run_checks(book: Book, codes: list[str] | None = None, web_pages: bool = Tru
     languages.check_strings(book.root, book.diags)
     _blurbs(book, book.diags)
     _moving(book, book.diags)
+    safety.check_files(book, book.diags)
+    _molecules(book, book.diags)
     _encoding(book, book.diags)
     if codes is None:
+        substances.check(book.root, book.diags)
         _uncited(book, cited, book.diags)
         _records(book, book.diags)
         _rules_doc(book, book.diags)
@@ -853,7 +887,7 @@ def _line_of_key(root: str, rel: str, key: str) -> int:
 def check_lang(book: Book, codes: list[str] | None = None, web_pages: bool = True) -> Diags:
     """The checks of a translation (`chb check --lang vi`): the checks of translation.py on the translated files, the
     faults that the converter finds in them (as R002 for a reference to no label), the terms (I002), the science
-    blocks (K001 to K006), the safety of the labs (H001 to H003), and the strings
+    blocks (K001 to K006), the safety check (H001 to H007), and the strings
     of the languages (I003). The diagnostics of the English files are the business of `chb check`."""
     from . import translation
 
@@ -867,7 +901,7 @@ def check_lang(book: Book, codes: list[str] | None = None, web_pages: bool = Tru
         translation.terms(book, v, conv, book.diags)
         chem.check_volume(book, v, book.diags)             # Q001 to Q004 on the translated files
         blocks.check_volume(book, v, conv, book.diags)     # K001 to K005 on the translated files
-        safety.check_volume(book, v, conv, book.diags)     # H001 to H003, with the words of the language
+        safety.check_volume(book, v, conv, book.diags)     # H001 to H007, with the words of the language
         if v.translation.get("total", 0) > v.translation.get("missing", 0):
             figure_labels_stored(book, v, book.diags)
             _label_sizes(book, v.code, book.diags, lang)

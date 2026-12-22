@@ -23,7 +23,7 @@ import re
 from collections import Counter
 from dataclasses import dataclass, field
 
-from . import blocks, index
+from . import blocks, constants, hazards, index
 from .diag import Diags
 from .refs import CITE, Refs
 
@@ -577,6 +577,7 @@ class Converter:
         self._n: Counter = Counter()
         self._path, self._line0 = "", 1
         self._names: dict[str, str] | None = None
+        self._allowed_materials: dict | None = None   # the materials of style/materials.yaml, by slug
 
     # ------------------------------------------------------------------ diagnostics
     def fault(self, i: int, code: str, msg: str, hint: str = "", col: int = 1):
@@ -1315,25 +1316,51 @@ class Converter:
     def _open_lab(self, o: _Open, name: str | None, k: Kind, i: int):
         self._numbered_box(o, name, k, i)
         a = o.attrs
-        kind, kit, adult = a.get("kind", ""), a.get("kit", ""), a.get("adult", "")
+        kind, kits, adult = a.get("kind", ""), blocks.kits(a), a.get("adult", "")
         if kind not in blocks.LAB_KINDS:
             kinds = f"{', '.join(blocks.LAB_KINDS[:-1])} or {blocks.LAB_KINDS[-1]}"
             self.fault(i, "S004", f"a lab needs kind={kinds}" + (f", not {kind}" if kind else ""),
-                       "as {kind=home kit=phone}")
-        if kit and kit not in blocks.KITS:
-            self.fault(i, "S004", f"the kit of a lab is one of {', '.join(blocks.KITS)}, not {kit}")
-        if kind == "data" and not a.get("data"):
-            self.fault(i, "S004", "a data lab names its data set, as {kind=data data=horizons-mars}")
+                       "as {kind=home kit=kitchen materials=none}")
+        for kit in kits:
+            if kit not in blocks.KITS:
+                self.fault(i, "S004", f"the kit of a lab is one of {', '.join(blocks.KITS)}, not {kit}")
+        if kind in blocks.WITH_DATA and not a.get("data"):
+            self.fault(i, "S004", f"a {kind} lab names its data set, as {{kind={kind} data=juice-titration}}",
+                       "" if kind == "data" else "a reader who has no laboratory analyses the data")
         if adult and adult not in blocks.YES + blocks.NO:
             self.fault(i, "S004", f"adult= of a lab is true or false, not {adult}")
+        uses, bad = hazards.uses(a.get("materials", ""))
+        for x in bad if "materials" in a else []:
+            self.fault(i, "S004", f"`{x}` in the materials of a lab does not read as a material with its amount",
+                       'as materials="vinegar 100 mL 5 %, baking-soda 10 g", or materials=none')
         parts = [self.s(f"lab.{kind}")] if kind in blocks.LAB_KINDS else []
-        if kit in blocks.KITS:
-            parts.append(self.s(f"kit.{kit}"))
-        if kind == "data" and a.get("data"):
+        parts += [self.s(f"kit.{kit}") for kit in kits if kit in blocks.KITS]
+        if kind in blocks.WITH_DATA and a.get("data"):
             parts.append(self.s("lab.data_set", name=f"`{a['data']}`"))
         if adult in blocks.YES:
             parts.append(self.s("lab.adult"))
         self._meta(parts)
+        if uses:
+            self._meta([self.s("lab.materials", names=", ".join(map(self._material, uses)))])
+
+    def _material(self, use: hazards.Use) -> str:
+        """A material of a lab as the book prints it: vinegar (100 mL, 5%)."""
+        if self._allowed_materials is None:
+            self._allowed_materials = hazards.materials(self.root).items
+        m = self._allowed_materials.get(use.slug)
+        name = (m.name.get(self.text_lang) or m.name["en"]) if m else use.slug
+        parts = []
+        for q in (use.amount, use.concentration):
+            if q is None:
+                continue
+            number = q.number.replace(".", constants.decimal_of(self.text_lang))
+            if q.kind == "percent":
+                parts.append(f"{number}%")
+            elif q.kind in ("drops", "tablets", "pieces"):
+                parts.append(f"{number} {self.s(f'lab.{q.kind}', n=1 if q.value == 1 else 2)}")
+            else:
+                parts.append(f"{number} {q.unit}")
+        return f"{name} ({', '.join(parts)})" if parts else name
 
     def _open_simulation(self, o: _Open, name: str | None, k: Kind, i: int):
         self._numbered_box(o, name, k, i, self._interactive(o, i))
@@ -1345,6 +1372,12 @@ class Converter:
 
     def _open_safety(self, o: _Open, name: str | None, k: Kind, i: int):
         self._box(o, "safety", self.s("kind.safety"))
+        codes, bad = hazards.pictograms(o.attrs.get("ghs", ""))
+        for x in bad:
+            self.fault(i, "H006", f"`{x}` is not a pictogram of the GHS, which has the codes "
+                       f"{hazards.PICTOGRAMS[0]} to {hazards.PICTOGRAMS[-1]}", "as {ghs=GHS02,GHS07}, or {ghs=none}")
+        if codes:
+            self._meta([self.s("safety.pictograms", names=", ".join(f"{self.s(f'ghs.{c}')} ({c})" for c in codes))])
 
     def _open_state(self, o: _Open, name: str | None, k: Kind, i: int):
         if o.label:

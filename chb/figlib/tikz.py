@@ -50,6 +50,11 @@ def tc(c) -> str:
     return c
 
 
+def pen(c) -> str:
+    """A colour as an option, as in \\draw[...]. TikZ takes a name there, and a hex colour needs its key."""
+    return f"color={tc(c)}" if str(c).startswith("#") else tc(c)
+
+
 def at_least(size: str, least: str) -> str:
     """The size of a label, raised to `least` when it is smaller (a size the table does not know stays)."""
     if size in SIZES and SIZES[size] < SIZES[least]:
@@ -65,7 +70,10 @@ def text_colour(c) -> str:
 
 
 def tint(c: str, k: float = style.REGION) -> str:
-    """A tint of a palette colour as TikZ: k is the share of white (0.85 is light)."""
+    """A tint of a colour as TikZ: k is the share of white (0.85 is light). A hex colour is mixed here, because TikZ
+    cannot mix a colour that has no name."""
+    if str(c).startswith("#"):
+        return tc("#" + "".join(f"{round(int(c[i:i + 2], 16) * (1 - k) + 255 * k):02X}" for i in (1, 3, 5)))
     return f"{tc(c)}!{round(100 * (1 - k))}"
 
 
@@ -109,6 +117,7 @@ class Canvas:
         self.window: tuple[float, float, float, float] | None = None
         self.caption = ""          # the words under a panel, after its letter: "(a) the hole"
         self.pad = 0.06            # inches round the drawing
+        self.fixed = 0.0           # centimetres for one unit, for a drawing with its own print size (0: fit the figure)
         self.size = "small"        # the size of labels (9 pt); the school kit uses normalsize or large
         self._polys3: list[Poly3] = []
         self._segs3: list[Seg3] = []
@@ -438,6 +447,12 @@ class Canvas:
             if self.aspect == "equal":
                 sx2 = sy2 = min(sx2, sy2)
             sx, sy = min(sx, sx2) if self.aspect == "equal" else sx2, min(sy, sy2) if self.aspect == "equal" else sy2
+        if self.fixed:
+            w, h = self.used(width, height, (self.fixed, self.fixed))
+            if w > width + 0.005 or h > height + 0.005:
+                raise ValueError(f"the drawing is {w:.2f} x {h:.2f} in at its print size, and its place is "
+                                 f"{width:.2f} x {height:.2f} in: make the figure larger, or draw less in it")
+            return self.fixed, self.fixed
         return sx, sy
 
     def used(self, width: float, height: float, scale: tuple[float, float] | None = None) -> tuple[float, float]:
@@ -671,7 +686,7 @@ def _write(items, T, clip) -> str:
                 line = (f"\\path[draw={tc(it['color'])},fill=white,line width=0.6pt] {_c(p)} "
                         f"circle ({fmt(it['r'], 2)}pt);")
             else:
-                line = f"\\fill[{tc(it['color'])}] {_c(p)} circle ({fmt(it['r'], 2)}pt);"
+                line = f"\\fill[fill={tc(it['color'])}] {_c(p)} circle ({fmt(it['r'], 2)}pt);"
         elif k == "angle":
             v, a, b = T(it["v"]), T(it["a"]), T(it["b"])
             t0 = math.degrees(math.atan2(*(a - v)[::-1]))
@@ -682,9 +697,9 @@ def _write(items, T, clip) -> str:
             arc = [v + r * np.array([math.cos(math.radians(t)), math.sin(math.radians(t))])
                    for t in np.linspace(t0, t1, 24)]
             if it["fill"]:
-                out.append(f"\\fill[{tint(it['color'], 0.75)}] {_c(v)} -- " + " -- ".join(_c(p) for p in arc)
+                out.append(f"\\fill[fill={tint(it['color'], 0.75)}] {_c(v)} -- " + " -- ".join(_c(p) for p in arc)
                            + " -- cycle;")
-            line = (f"\\draw[{tc(it['color'])},line width={fmt(it['width'], 2)}pt] "
+            line = (f"\\draw[{pen(it['color'])},line width={fmt(it['width'], 2)}pt] "
                     + " -- ".join(_c(p) for p in arc) + ";")
             if it["label"]:
                 mid = math.radians((t0 + t1) / 2)
@@ -699,12 +714,12 @@ def _write(items, T, clip) -> str:
             s = it["s"] * PT
             u = (a - v) / np.linalg.norm(a - v)
             w = (b - v) / np.linalg.norm(b - v)
-            line = (f"\\draw[{tc(it['color'])},line width={fmt(it['width'], 2)}pt] {_c(v + s * u)} -- "
+            line = (f"\\draw[{pen(it['color'])},line width={fmt(it['width'], 2)}pt] {_c(v + s * u)} -- "
                     f"{_c(v + s * u + s * w)} -- {_c(v + s * w)};")
         elif k == "tick":
             p = T(it["p"])
             d = it["d"] / np.linalg.norm(it["d"]) * it["length"] / 2 * PT
-            line = (f"\\draw[{tc(it['color'])},line width={fmt(it['width'], 2)}pt] {_c(p - d)} -- {_c(p + d)};")
+            line = (f"\\draw[{pen(it['color'])},line width={fmt(it['width'], 2)}pt] {_c(p - d)} -- {_c(p + d)};")
         elif k == "hash":
             p, q = T(it["p"]), T(it["q"])
             m, d = (p + q) / 2, (q - p) / np.linalg.norm(q - p)
@@ -713,12 +728,12 @@ def _write(items, T, clip) -> str:
             for i in range(it["n"]):
                 c = m + d * (i - (it["n"] - 1) / 2) * 2.2 * PT
                 parts.append(f"{_c(c - nrm * 3 * PT)} -- {_c(c + nrm * 3 * PT)}")
-            line = f"\\draw[{tc(it['color'])},line width=0.6pt] " + " ".join(parts) + ";"
+            line = f"\\draw[{pen(it['color'])},line width=0.6pt] " + " ".join(parts) + ";"
         elif k == "brace":
             p, q = T(it["p"]), T(it["q"])
             d = q - p
             nrm = np.array([-d[1], d[0]]) / np.linalg.norm(d)
-            line = (f"\\draw[{tc(it['color'])},line width=0.6pt,decorate,decoration={{brace,amplitude="
+            line = (f"\\draw[{pen(it['color'])},line width=0.6pt,decorate,decoration={{brace,amplitude="
                     f"{fmt(it['amp'], 2)}pt}}] {_c(p)} -- {_c(q)};")
             if it["text"]:
                 m = (p + q) / 2 + nrm * (it["amp"] + 2.2) * PT

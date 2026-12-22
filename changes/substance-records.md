@@ -1,0 +1,3 @@
+- Added: `chb check` reads the records of substances and the table of the elements, with the codes D001 to D008.
+- Added: `chb substances --verify` computes each structure again with RDKit and InChI 1.07.5, and reads each systematic name with OPSIN (D010, D011).
+- Added: `chb substances --compare` compares each record with PubChem, ChEBI, Wikidata, the Crystallography Open Database and the CLP Regulation (D012).

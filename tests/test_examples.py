@@ -196,7 +196,7 @@ def test_the_numbers_of_the_solutions_in_the_message_and_the_places(tmp_path, mo
                              "\\qty{274}{km}")]
     example = "::: example ex:a (A)\nIt is $6653 - 6378 = \\qty{274}{km}$ up.\n:::\n"
     assert steps(example) == []                       # an example block has its own check
-    lab = "::: lab lab:a (A lab) {kind=home kit=phone adult=false}\nIt is $6653 - 6378 = \\qty{274}{km}$.\n:::\n"
+    lab = "::: lab lab:a (A lab) {kind=home kit=kitchen adult=false}\nIt is $6653 - 6378 = \\qty{274}{km}$.\n:::\n"
     assert steps(md, every=False) == [] and [x for x, _ in steps(lab, every=False)] == [2]
     assert examples.page_file("content/Y1-counting/01-small-numbers/solutions.md")
     assert examples.page_file("content/E1-electricity-and-magnetism/11-inductance-ac/07-lac-transformer-lab.md")

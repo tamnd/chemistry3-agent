@@ -1,0 +1,56 @@
+# The orbitals of hydrogen as clouds of dots. figure.js draws them with site/figures/space.js.
+uses: space
+inputs:
+  - key: k
+    label: {en: "Orbital, from 1s to 3d", vi: "Orbital, từ 1s đến 3d"}
+    min: 1
+    max: 14
+    step: 1
+    start: 3
+  - key: turn
+    label: {en: "Turn, degrees", vi: "Xoay ngang, độ"}
+    min: -180
+    max: 180
+    step: 5
+    start: 30
+  - key: tilt
+    label: {en: "Tilt, degrees", vi: "Nghiêng, độ"}
+    min: -90
+    max: 90
+    step: 5
+    start: 15
+readout:
+  - key: E
+    label: "<var>E</var>"
+    unit: "eV"
+    digits: 2
+  - key: mean
+    label: {en: "mean distance", vi: "khoảng cách trung bình"}
+    unit: "<var>a</var><sub>0</sub>"
+    digits: 1
+  - key: spheres
+    label: {en: "spheres with no electron", vi: "số mặt cầu không có electron"}
+    digits: 0
+  - key: planes
+    label: {en: "planes or cones with no electron", vi: "số mặt phẳng hoặc mặt nón không có electron"}
+    digits: 0
+say:
+  s:
+    en: "An s orbital looks the same from each side."
+    vi: "Orbital s nhìn từ phía nào cũng như nhau."
+  p:
+    en: "A p orbital has two halves of opposite sign, and a plane through the nucleus between them."
+    vi: "Orbital p có hai nửa trái dấu, và giữa chúng là một mặt phẳng đi qua hạt nhân."
+  d:
+    en: "A d orbital has two surfaces through the nucleus where the electron is never found."
+    vi: "Orbital d có hai mặt đi qua hạt nhân mà ở đó không bao giờ tìm thấy electron."
+# E = -13.605693122990 eV / n^2 (CODATA 2022), and the mean distance is (3 n^2 - l (l + 1)) / 2 Bohr radii.
+checks:
+  - in: {k: 1}
+    out: {E: -13.605693122990, mean: 1.5, spheres: 0, planes: 0, name: 1s, say: s}
+  - in: {k: 2}
+    out: {E: -3.4014232807475, mean: 6, spheres: 1, planes: 0, name: 2s, say: s}
+  - in: {k: 6}
+    out: {mean: 13.5, spheres: 2, planes: 0, name: 3s, say: s}
+  - in: {k: 10}
+    out: {mean: 10.5, spheres: 0, planes: 2, name: 3d, say: d}

@@ -1246,8 +1246,9 @@ def run(book, out: str, layout: str = "", volumes: str = "all", prefix: str = "/
         live = list(dict.fromkeys(interactive.FIGURE_NAME.findall(fields.get("body", ""))))
         moving.update(live)
         sims = list(dict.fromkeys(interactive.FIGURE_SIM.findall(fields.get("body", ""))))
-        page = page.replace("</head>", css_link(code) + interactive.head(prefix, live, publish(sims) if sims else None)
-                            + "</head>", 1)
+        shared = interactive.parts(interactive.registry(book.root)[0], live) if live else []
+        page = page.replace("</head>", css_link(code) + interactive.head(prefix, live, publish(sims) if sims else None,
+                                                                         shared) + "</head>", 1)
         with open(os.path.join(d, "index.html"), "w", encoding="utf-8") as f:
             f.write(page)
 

@@ -55,6 +55,39 @@
     return svg;
   }
 
+  // A picture that turns (drag: {x: key, y: key} of the figure) also follows the pointer: half a degree of the slider
+  // for each pixel. A finger that moves up or down still scrolls the page. The sliders do the same with the keyboard.
+  function drag(svg, inputs, keys, render) {
+    var last = null, held = {};
+    svg.classList.add("fig-drag");
+    function move(key, by) {
+      inputs.forEach(function (input) {
+        if (!by || input.getAttribute("data-key") !== key) return;
+        var low = Number(input.min), high = Number(input.max), x = held[key] + by / 2;
+        // a full circle goes round, and a shorter range stops at its ends
+        if (high - low === 360) x = low + ((x - low) % 360 + 360) % 360;
+        held[key] = Math.min(high, Math.max(low, x));
+        input.value = held[key];
+      });
+    }
+    svg.addEventListener("pointerdown", function (e) {
+      if (e.button) return;
+      last = [e.clientX, e.clientY];
+      inputs.forEach(function (input) { held[input.getAttribute("data-key")] = Number(input.value); });
+      svg.setPointerCapture(e.pointerId);
+    });
+    svg.addEventListener("pointermove", function (e) {
+      if (!last) return;
+      move(keys.x, e.clientX - last[0]);
+      if (e.pointerType !== "touch") move(keys.y, e.clientY - last[1]);
+      last = [e.clientX, e.clientY];
+      render();
+    });
+    ["pointerup", "pointercancel"].forEach(function (name) {
+      svg.addEventListener(name, function () { last = null; });
+    });
+  }
+
   function start(fig) {
     var name = fig.getAttribute("data-figure");
     var spec = figures[name];
@@ -91,6 +124,7 @@
     }
 
     inputs.forEach(function (input) { input.addEventListener("input", render); });
+    if (spec.drag) drag(svg, inputs, spec.drag, render);
     var reset = fig.querySelector(".fig-reset");
     if (reset) {
       reset.addEventListener("click", function () {

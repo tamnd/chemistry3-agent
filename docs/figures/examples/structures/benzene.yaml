@@ -1,0 +1,29 @@
+id: benzene
+name: benzene
+formula: C6H6
+charge: 0
+smiles: "c1ccccc1"
+layout:
+  by: rdkit 2026.09.3
+  xy:
+    - [0.866, -0.5]
+    - [0.866, 0.5]
+    - [0, 1]
+    - [-0.866, 0.5]
+    - [-0.866, -0.5]
+    - [0, -1]
+space:
+  source: "NIST CCCBDB (Standard Reference Database 101), the experimental geometry of C6H6, reference 1966Herzberg: r(CC) 1.397 and r(CH) 1.084 angstroms, angles 120 degrees"
+  xyz:
+    - [1.2098, 0, 0.6985]
+    - [1.2098, 0, -0.6985]
+    - [0, 0, -1.397]
+    - [-1.2098, 0, -0.6985]
+    - [-1.2098, 0, 0.6985]
+    - [0, 0, 1.397]
+    - [2.1486, 0, 1.2405]
+    - [2.1486, 0, -1.2405]
+    - [0, 0, -2.481]
+    - [-2.1486, 0, -1.2405]
+    - [-2.1486, 0, 1.2405]
+    - [0, 0, 2.481]

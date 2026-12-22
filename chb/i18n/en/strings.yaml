@@ -36,15 +36,31 @@ kind.state: State of the question
 state.title: "State of the question, {date}"
 lab.activity: Activity
 lab.home: Home lab
+lab.supervised: Supervised lab
 lab.data: Data lab
 lab.reproduction: Reproduction
 lab.adult: With an adult
 lab.data_set: "Data: {name}"
 kit.kitchen: Kitchen kit
-kit.phone: Phone kit
-kit.maker: Maker kit
-kit.optics: Optics kit
-kit.extras: Undergraduate extras
+kit.pharmacy: Pharmacy kit
+kit.measuring: Measuring kit
+kit.light: Light kit
+kit.electric: Electric kit
+kit.models: Models kit
+lab.materials: "Materials: {names}"
+lab.drops: "{n, plural, one {drop} other {drops}}"
+lab.tablets: "{n, plural, one {tablet} other {tablets}}"
+lab.pieces: "{n, plural, one {piece} other {pieces}}"
+safety.pictograms: "Pictograms: {names}"
+ghs.GHS01: exploding bomb
+ghs.GHS02: flame
+ghs.GHS03: flame over circle
+ghs.GHS04: gas cylinder
+ghs.GHS05: corrosion
+ghs.GHS06: skull and crossbones
+ghs.GHS07: exclamation mark
+ghs.GHS08: health hazard
+ghs.GHS09: environment
 sim.program: "Program: {path}"
 
 note.parents: For parents

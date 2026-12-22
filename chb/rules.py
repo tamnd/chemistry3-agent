@@ -32,6 +32,7 @@ FAMILIES = (
     ("U", "Units, quantities and constants"),
     ("N", "Computed examples"),
     ("Q", "Formulas and equations"),
+    ("D", "Substance records"),
     ("L", "Lean"),
     ("E", "Exercises"),
     ("F", "Figures"),
@@ -42,6 +43,7 @@ FAMILIES = (
     ("X", "Code listings"),
     ("K", "Science blocks"),
     ("H", "Safety"),
+    ("M", "Molecules and mechanisms"),
 )
 
 RULES = (
@@ -128,6 +130,32 @@ RULES = (
          "atomic numbers"),
     Rule("Q004", FAULT, "An oxidation number that a formula states, `\\overset{+7}{Mn}` or `Fe^{III}`, is the one that "
          "the rules give"),
+
+    Rule("D001", FAULT, "A file of `substances/` has the records of one letter in the order of their ids, and each "
+         "record has the fields and the values of `substances/README.md`"),
+    Rule("D002", FAULT, "The formula of a substance parses, its SMILES parses, and the two have the same atoms and the "
+         "same charge"),
+    Rule("D003", FAULT, "The InChIKey and the CAS number of a substance have the right form and check digit, and no "
+         "two records share one, or a public record or a crystal structure. Two forms of a solid may share an InChIKey "
+         "when their `cod` numbers differ"),
+    Rule("D004", FAULT, "The hazards of a substance have the day of the look and the index number of the entry in "
+         "Annex VI of the CLP Regulation, with a right check digit. The statements exist, and the pictograms and the "
+         "signal word fit them"),
+    Rule("D005", FAULT, "A substance with `restricted: true` has `kit: none`, and a substance whose name is in "
+         "`style/restricted.yaml` has the mark"),
+    Rule("D006", FAULT, "A substance has an English and a Vietnamese name. An element has its Vietnamese name of "
+         "`elements.yaml`, and a compound or an ion has the English name of each element"),
+    Rule("D007", FAULT, "A metal, a network solid and a coordination compound have the number of a crystal structure, "
+         "`cod`"),
+    Rule("D008", FAULT, "`elements.yaml` has the 118 elements, with the numbers, the names and the abridged atomic "
+         "weights that chb computes with"),
+    Rule("D010", FAULT, "The formula, the charge, the molar mass and the InChIKey that RDKit computes from the SMILES "
+         "are those of the record (only in `chb substances --verify`)"),
+    Rule("D011", "fault, listed", "OPSIN reads the systematic name as the structure of the record (only in `chb "
+         "substances --verify --opsin`); a name that OPSIN does not read is listed"),
+    Rule("D012", "fault, warning, listed", "The public records of `sources`, the crystal structure and the entry of "
+         "Annex VI have the values of the record, or `differs` has the reason (only in `chb substances --compare`); a "
+         "CAS number that PubChem does not have is a warning, and a source with no value is listed"),
 
     Rule("L001", "fault, warning", "Each formal statement has a tie in `book.json` or a reason `lean=\"none: ...\"`: "
          "a warning when there is neither, a fault for an empty reason or for a tie and a reason"),
@@ -221,11 +249,31 @@ RULES = (
     Rule("K007", PLANNED, "A model lists its assumptions, and a section tests it"),
     Rule("K008", PLANNED, "The test of each simulation passes"),
     Rule("K009", PLANNED, "An experiment names its data source when the reader uses the data"),
-    Rule("H001", FAULT, "A home lab has a `::: safety` block, and a safety block has text"),
+    Rule("H001", FAULT, "A home lab and a supervised lab have a `::: safety` block, and a safety block has text"),
     Rule("H002", FAULT, "In an elementary or a middle volume, an activity or a home lab with heat, a sharp tool, small "
-         "parts, or water and electricity has `adult=true` (With an adult)"),
-    Rule("H003", FAULT, "An activity or a home lab uses nothing from the never list of section 41.6 of "
-         "`docs/plan/41-experiments.md` (mains, high voltage, strong acids, pressure vessels and others)"),
+         "parts, glass, water and electricity, or a material that the allowed list marks `adult: true` has "
+         "`adult=true` (With an adult)"),
+    Rule("H003", FAULT, "An activity or a home lab uses nothing from the never list of "
+         "`docs/plan/41-experiments.md` (mains, strong acids, chlorine bleach, organic solvents, pressure vessels and "
+         "others) and no pair that is dangerous together (alcohol and a flame, electrolysis and salt water, a gas and "
+         "a closed vessel)"),
+    Rule("H004", FAULT, "A home lab names its materials (`materials=`), and each one is on the allowed list "
+         "`style/materials.yaml` at the level of the volume, in the amount, the concentration and the kit of the "
+         "list; the text names no other material of the list and no larger quantity; the kits and a supervised lab "
+         "keep to their levels. No `chb:allow` comment allows it"),
+    Rule("H005", FAULT, "The safety block of a home lab says how to throw things away and names the poison centre or "
+         "the emergency number, and from middle school on it asks for safety glasses"),
+    Rule("H006", FAULT, "A safety block shows the pictograms of the materials of its lab (`ghs=GHS02,GHS07`); a home "
+         "lab shows none that is not for a home; a supervised lab gives its pictograms or `ghs=none`"),
+    Rule("H007", "fault, warning", "A file that names a class of `style/restricted.yaml` has a safety review of this "
+         "version in `style/reviews.yaml` (fault); a handbook has a restricted list (warning). No `chb:allow` comment "
+         "allows the fault"),
+
+    Rule("M001", FAULT, "Each record of `structures/` is a molecule that chb can draw: the SMILES has the formula and "
+         "the charge of the record, the lines and the dots have all the valence electrons, each formal charge is "
+         "right, and the places of the atoms show the hands and the sides of the SMILES"),
+    Rule("M002", FAULT, "The arrows of each state of a record of `mechanisms/` start at electrons and give the next "
+         "state: the same atoms, bonds, lone pairs and charges"),
 )
 
 DOC = "docs/quality.md"

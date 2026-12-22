@@ -7,6 +7,7 @@ adult:
   heat: [hot water, boiling water, boil, stove, oven, hob, hot plate, kettle, candle, matchstick, matchsticks, box of matches, cigarette lighter, gas lighter, flame, clothes iron, soldering iron, hair dryer, glue gun]
   sharp tool: [knife, knives, scissors, cutter, craft knife, blade, razor, needle, drawing pin, safety pin, handsaw, hacksaw, drill, broken glass]
   small parts: [marble, marbles, bead, beads, button cell, coin cell, small magnet, small magnets, balloon, balloons, bottle cap, bottle caps]
+  glass: [glass jar, glass jars, glass bottle, glass bottles, glass cup, glass cups, drinking glass, beaker, beakers, test tube, test tubes]
 
 # H002: water and electricity in the same lab.
 water: [water, wet, bowl of water, bath, sink]
@@ -18,9 +19,31 @@ never:
   high voltage: [high voltage, induction coil, ignition coil, neon sign transformer, microwave transformer, Van de Graaff]
   a laser above class 2: [class 3R, class 3B, class 4 laser, laser above 1 mW, high-power laser, burning laser]
   a strong acid or base: [hydrochloric acid, sulfuric acid, sulphuric acid, nitric acid, battery acid, caustic soda, sodium hydroxide, potassium hydroxide, lye, drain cleaner]
+  chlorine bleach: [bleach, chlorine bleach, sodium hypochlorite, pool chlorine]
+  a cleaning product: [toilet cleaner, bathroom cleaner, oven cleaner, window cleaner, rust remover, limescale remover, household ammonia]
+  an organic solvent: [acetone, nail polish remover, white spirit, turpentine, paint thinner, methanol, toluene, benzene, chloroform, dichloromethane, diethyl ether, hexane]
+  a poisonous metal: [mercury, mercury thermometer, metallic sodium, metallic potassium]
   a flame beyond a candle: [blowtorch, blow torch, gas burner, Bunsen burner, camping stove, petrol, gasoline, lighter fluid, methylated spirit, spirit burner, fireworks]
   a pressure vessel: [pressure cooker, pressure vessel, gas cylinder, gas canister, compressed air tank, soda siphon]
   a radioactive source: [radioactive source, americium, uranium glass, radium, thorium mantle]
   the inside of a smoke detector or a microwave oven: [open the smoke detector, open a smoke detector, inside the smoke detector, open the microwave, open a microwave, inside the microwave]
   a lithium cell opened, shorted or charged outside its charger: [open the battery, open a lithium, cut the battery, short the battery, short-circuit the battery, puncture the battery]
   the Sun through optics or with the eye: [look at the Sun, stare at the Sun, Sun through the telescope, Sun through binoculars]
+
+# H003: two things that a lab never uses together. The key is the reason, as the message gives it.
+together:
+  the vapour of rubbing alcohol burns:
+    - [rubbing alcohol, isopropyl alcohol, isopropanol, ethanol, alcohol]
+    - [flame, flames, candle, candles, lighter, matchstick, matches, stove, hob, hot plate]
+  electrolysis of salt water gives chlorine:
+    - [electrolysis, electrolyse, electrolyze, battery, batteries]
+    - [salt water, salty water, brine, table salt, sodium chloride]
+  a gas in a closed vessel can burst it:
+    - [baking soda, yeast, effervescent tablet, effervescent tablets, hydrogen peroxide, washing soda, dry ice]
+    - [screw the cap, screw on the cap, screw the lid, close the bottle, closed bottle, sealed bottle, sealed jar, closed jar, tight lid, sealed bag, zip bag, zip-lock bag, film canister]
+
+# H005: what the safety block of a home lab says. One word of each line is enough.
+box:
+  glasses: [safety glasses, goggles, safety goggles, eye protection]
+  waste: [throw away, throw it away, throw them away, throw everything away, pour away, waste bin, rubbish bin, trash, rubbish, down the sink, in the sink, down the drain, back in the drawer, keep for the next lab]
+  emergency: [poison centre, poison center, poison control, emergency number, emergency services]

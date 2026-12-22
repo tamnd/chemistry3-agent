@@ -1,0 +1,16 @@
+id: water
+name: water
+formula: H2O
+charge: 0
+smiles: "O"
+pairs: [2]
+layout:
+  by: rdkit 2026.09.3
+  xy:
+    - [0, 0]
+space:
+  source: "NIST CCCBDB (Standard Reference Database 101), the experimental geometry of H2O, reference 1979Hoy/Bun: r(OH) 0.958 angstroms, angle 104.4776 degrees"
+  xyz:
+    - [0, 0.1173, 0]
+    - [-0.7572, -0.4692, 0]
+    - [0.7572, -0.4692, 0]

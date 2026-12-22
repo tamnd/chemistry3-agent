@@ -22,6 +22,9 @@ from chb.check import check
 from chb.content import source_hash
 
 FALL = "content/Y1-counting/01-small-numbers/03-falling.md"
+HOME = "{kind=home kit=kitchen materials=none adult=true}"     # the attributes of the lab of FALL_TEXT
+END = "Throw away the tape. If something goes wrong, call the emergency number."     # the end of its safety block
+VI_END = "Vứt băng dính vào thùng rác. Nếu có chuyện gì, hãy gọi cấp cứu."
 FALL_TEXT = """
     ---
     title: Falling
@@ -49,11 +52,11 @@ FALL_TEXT = """
     Balls roll down a slope [@euclid300].
     :::
 
-    ::: lab lab:ramp (A ball on a ramp) {kind=home kit=phone adult=true}
+    ::: lab lab:ramp (A ball on a ramp) {kind=home kit=kitchen materials=none adult=true}
     Film a ball on a ramp with the phone.
 
     ::: safety
-    Keep the ramp low.
+    Keep the ramp low. Throw away the tape. If something goes wrong, call the emergency number.
     :::
     :::
 
@@ -121,7 +124,7 @@ def test_numbers_and_heads(handbook):
     assert "[Derivation 1.7 (Odd steps).]" in md and "[Estimate 1.8 (One second).]" in md
     assert "[Experiment 1.9 (The inclined plane).]" in md
     assert '::: {#lab-ramp .box .lab latex-env="chblab" title="Lab 1.10 (A ball on a ramp)"}' in md
-    assert '[Home lab · Phone kit · With an adult]{.boxmeta latex-cmd="chbboxmeta"}' in md
+    assert '[Home lab · Kitchen kit · With an adult]{.boxmeta latex-cmd="chbboxmeta"}' in md
     assert '::: {.box .safety latex-env="chbsafety" title="Safety"}' in md
     assert '::: {#sim-fall .box .simulation latex-env="chbsim" title="Simulation 1.11 (A falling stone)"}' in md
     assert "[Program: `sims/Y1/fall`]{.boxmeta" in md
@@ -138,37 +141,43 @@ def test_the_vietnamese_words(handbook):
     assert "[Suy dẫn 1.7 (Odd steps).]" in md and "[Ước lượng 1.8 (One second).]" in md
     assert "[Thí nghiệm 1.9 (The inclined plane).]" in md
     assert 'title="Thực hành 1.10 (A ball on a ramp)"' in md and 'title="An toàn"' in md
-    assert "[Thực hành ở nhà · Bộ điện thoại · Làm cùng người lớn]" in md
+    assert "[Thực hành ở nhà · Bộ đồ dùng nhà bếp · Làm cùng người lớn]" in md
     assert 'title="Mô phỏng 1.11 (A falling stone)"' in md and "[Chương trình: `sims/Y1/fall`]" in md
     assert 'title="Quan niệm sai (Heavy things fall faster)"' in md
 
 
 def test_the_other_kinds_and_kits_of_a_lab(handbook):
-    text = FALL_TEXT.replace("{kind=home kit=phone adult=true}", "{kind=data data=horizons-mars}")
+    text = FALL_TEXT.replace(HOME, "{kind=data data=horizons-mars}")
     md = md_of(handbook({**PHYS, FALL: text}))
     assert "[Data lab · Data: `horizons-mars`]{.boxmeta" in md
     for kind, word in (("activity", "Activity"), ("reproduction", "Reproduction")):
-        for kit, name in (("kitchen", "Kitchen kit"), ("maker", "Maker kit"), ("optics", "Optics kit"),
-                          ("extras", "Undergraduate extras")):
-            text = FALL_TEXT.replace("{kind=home kit=phone adult=true}", f"{{kind={kind} kit={kit}}}")
+        for kit, name in (("kitchen", "Kitchen kit"), ("pharmacy", "Pharmacy kit"), ("measuring", "Measuring kit"),
+                          ("light", "Light kit"), ("electric", "Electric kit"), ("models", "Models kit"),
+                          ("kitchen,pharmacy", "Kitchen kit · Pharmacy kit")):
+            text = FALL_TEXT.replace(HOME, f"{{kind={kind} kit={kit}}}")
             assert f"[{word} · {name}]{{.boxmeta" in md_of(handbook({**PHYS, FALL: text}))
 
 
 @pytest.mark.parametrize("attrs, msg", [
-    ("", "a lab needs kind=activity, home, data or reproduction"),
-    ("{kind=garden}", "a lab needs kind=activity, home, data or reproduction, not garden"),
-    ("{kind=home kit=garage}", "the kit of a lab is one of kitchen, phone, maker, optics, extras, not garage"),
+    ("", "a lab needs kind=activity, home, supervised, data or reproduction"),
+    ("{kind=garden}", "a lab needs kind=activity, home, supervised, data or reproduction, not garden"),
+    ("{kind=home kit=garage}",
+     "the kit of a lab is one of kitchen, pharmacy, measuring, light, electric, models, not garage"),
+    ("{kind=home kit=kitchen,garage}", "light, electric, models, not garage"),
     ("{kind=data}", "a data lab names its data set"),
+    ("{kind=supervised}", "a supervised lab names its data set, as {kind=supervised data="),
+    ('{kind=home materials="vinegar 100"}', "`vinegar 100` in the materials of a lab does not read as a material"),
+    ('{kind=home materials="100 mL vinegar"}', "`100 mL vinegar` in the materials of a lab does not read"),
     ("{kind=home adult=maybe}", "adult= of a lab is true or false, not maybe"),
 ])
 def test_s004_the_attributes_of_a_lab(handbook, attrs, msg):
-    root = handbook({**PHYS, FALL: FALL_TEXT.replace("{kind=home kit=phone adult=true}", attrs)})
+    root = handbook({**PHYS, FALL: FALL_TEXT.replace(HOME, attrs)})
     d = [x for x in check(Book(root)) if x.code == "S004"]
     assert [(x.path, x.line) for x in d] == [(FALL, 27)] and msg in d[0].msg
 
 
 def test_s004_a_safety_block_outside_a_lab(handbook):
-    inner = "\n\n    ::: safety\n    Keep the ramp low.\n    :::\n"
+    inner = f"\n\n    ::: safety\n    Keep the ramp low. {END}\n    :::\n"
     outer = "\n    ::: safety\n    Keep away.\n    :::\n"
     text = FALL_TEXT.replace("with the phone." + inner, "with the phone.\n") + outer
     root = handbook({**PHYS, FALL: text})
@@ -226,7 +235,8 @@ def test_k004_a_misconception_refers_to_a_section_or_a_lab(handbook):
 
 
 def test_k005_a_state_of_a_question(handbook):
-    root = handbook({**PHYS, OPEN: STATE, "content/Y1-counting/volume.yaml": RESEARCH})
+    fall = FALL_TEXT.replace(END, "Wear safety glasses. " + END)      # H005 asks for them above the elementary level
+    root = handbook({**PHYS, FALL: fall, OPEN: STATE, "content/Y1-counting/volume.yaml": RESEARCH})
     assert found(root) == []
     md = md_of(root)
     assert ('::: {#state-dark-matter .box .state latex-env="chbstate" '
@@ -310,7 +320,7 @@ def vietnamese(root: str, body: str) -> str:
 def test_the_checks_of_a_translation(handbook):
     """chb check --lang vi runs K001 to K006 on the translated files."""
     body = textwrap.dedent(FALL_TEXT).split("---\n", 2)[2]
-    root = vietnamese(handbook(PHYS), body.replace("Balls roll down a slope", "Bi lăn xuống dốc"))
+    root = vietnamese(handbook(PHYS), body.replace("Balls roll down a slope", "Bi lăn xuống dốc").replace(END, VI_END))
     d = [x for x in check(Book(root, "vi")) if x.level in ("fault", "warning")]
     assert d == []
     root = vietnamese(root, body.replace(" [@euclid300]", "").replace("They do not, as @lab:ramp shows.", "Không."))
@@ -351,7 +361,7 @@ def test_the_latex_of_the_blocks(handbook):
     assert body.index("\\begin{chblab}") < body.index("\\begin{chbsafety}") < body.index("\\end{chbsafety}") \
         < body.index("\\end{chblab}")
     assert "\\begin{chblab}{Lab 1.10 (A ball on a ramp)}" in body
-    assert "\\chbboxmeta{Home lab · Phone kit · With an adult}" in body
+    assert "\\chbboxmeta{Home lab · Kitchen kit · With an adult}" in body
     assert "\\chbsthead{Law 1.5 (The law of fall).}" in body
     sty = open(os.path.join(os.path.dirname(__file__), "..", "tex", "chemistry3.sty"), encoding="utf-8").read()
     for env in ("chblaw", "chblab", "chbsafety", "chbsim", "chbmisconception", "chbstate"):
@@ -392,7 +402,7 @@ def test_the_web_page_of_the_blocks(handbook):
     assert '<div id="law-fall" class="stmt law">' in html
     assert '<span class="head">Law 1.5 (The law of fall).</span>' in html
     assert re.search(r'<div id="lab-ramp" class="box lab">\s*<p><span class="box-title">Lab 1.10 \(A ball on a '
-                     r'ramp\)</span></p>\s*<p><span class="boxmeta">Home lab · Phone kit · With an adult</span></p>',
+                     r'ramp\)</span></p>\s*<p><span class="boxmeta">Home lab · Kitchen kit · With an adult</span></p>',
                      html)
     assert re.search(r'<div class="box safety">\s*<p><span class="box-title">Safety</span></p>', html)
     assert '<div id="mis-heavy" class="box misconception">' in html
