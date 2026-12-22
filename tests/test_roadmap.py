@@ -135,6 +135,17 @@ def test_the_faults_of_the_catalogue(tmp_path, capsys, edit, fault):
     assert chb(capsys, "print", "check", "--plan", plan) == want
 
 
+def test_a_budget_from_the_drafts(tmp_path, capsys):
+    """A volume with a budget from its built drafts may leave the range of its level, and only then has the entry."""
+    def edit(pages: str):
+        change = data_line("S1", setf(4, pages))
+        return lambda text: change(text) + '\nPAGES_FROM_DRAFTS = {"S1": "the drafts have this size"}\n'
+    outside = chb(capsys, "print", "check", "--plan", make(tmp_path / "a", edit=edit("900")))
+    assert outside[1] == 0 and "S1:" not in outside[0]
+    inside = chb(capsys, "print", "check", "--plan", make(tmp_path / "b", edit=edit("150")))
+    assert inside[1] == 1 and "S1: no budget from drafts needed" in inside[0].split("\n")
+
+
 def test_a_later_year(tmp_path, capsys):
     """A volume of year 1 cannot need a volume of a later year."""
     late = next(v["code"] for v in roadmap.Plan(make(tmp_path / "a")).vols if v.get("year") == 3)
