@@ -1534,7 +1534,7 @@ In Vietnamese:
 ```python
 @figure("fig-table-steps", size=(FULL, 1.3), kind="drawing",
         alt="Two matrices with an arrow between them. In the first one the second row is 2, 4 and 10. The step takes "
-            "two times the first row from it, and the second matrix has the row 0, 1 and 4 there. The zero has a frame.")
+            "two times the first row from it, and the second matrix has the row 0, 1 and 4 there. The 0 has a frame.")
 def elimination(c):
     first, second = [1, 1.5, 3], [2, 4, 10]
     new = [b - 2 * a for a, b in zip(first, second, strict=True)]

@@ -26,8 +26,8 @@ ALIGN = ("left", "center", "right")
 class Table:
     """The cells `rows` with their upper left corner at `at`. `head` names the columns and `left` names the rows.
     `widths` are the widths of the columns, else each is as wide as its longest text and at least `least`. `align` is
-    one word or one for each column. `lines` draws a line under the head and under the last row, and `brackets` draws the
-    brackets of a matrix. `pad` is the space beside the text of a cell."""
+    one word or one for each column. `lines` draws a line under the head and under the last row, and `brackets` draws
+    the brackets of a matrix. `pad` is the space beside the text of a cell."""
 
     def __init__(self, c: Canvas, rows: Sequence[Sequence[str]], head: Sequence[str] | None = None,
                  left: Sequence[str] | None = None, widths: Sequence[float] | None = None, height: float = 0.55,
