@@ -1248,7 +1248,7 @@ def run(book, out: str, layout: str = "", volumes: str = "all", prefix: str = "/
             bundles.update((c, "") for c in new if c not in names)
         return {k: v for k, v in bundles.items() if v and (k in codes or k == wasm.EXEC)}
 
-    def write(url: str, fields: dict[str, str], code: str = ""):
+    def write(url: str, fields: dict[str, str], code: str = "", untranslated: bool = False):
         rel = url[len(prefix):]
         d = os.path.join(out, rel)
         os.makedirs(d, exist_ok=True)
@@ -1267,6 +1267,8 @@ def run(book, out: str, layout: str = "", volumes: str = "all", prefix: str = "/
         shared = interactive.parts(interactive.registry(book.root)[0], live) if live else []
         page = page.replace("</head>", css_link(code) + interactive.head(prefix, live, publish(sims) if sims else None,
                                                                          shared) + "</head>", 1)
+        if untranslated:       # the site map leaves this page out (site/sitemap.py)
+            page = page.replace("</head>", '<meta name="chemistry3-text" content="en">\n</head>', 1)
         with open(os.path.join(d, "index.html"), "w", encoding="utf-8") as f:
             f.write(page)
 
@@ -1292,7 +1294,7 @@ def run(book, out: str, layout: str = "", volumes: str = "all", prefix: str = "/
                 "breadcrumbs": crumbs(trail), "toc": toc(w, pg, s), "toc_label": html.escape(s("site.contents")),
                 "body": note + pg.html + "\n" + src,
                 "pager": pager(seq[i], seq[i + 2] if i + 2 < len(seq) else None, s),
-            }, v.code)
+            }, v.code, untranslated=bool(pg.parts) and all(x.english for x in pg.parts))
         # the page of the volume: the cover, what the volume teaches, its state, the downloads and the contents
         dl = []
         for ext in ("pdf", "epub"):

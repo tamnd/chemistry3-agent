@@ -227,6 +227,20 @@ def cmd_figs(args) -> int:
         for path in figs.rehash(root, args.volume):
             print(path)
         return 0
+    if args.old:
+        from . import redraw
+        for path in redraw.olds(root, args.volume):
+            print(path)
+        return 0
+    if args.renew:
+        from . import redraw
+        new, left = redraw.renew(root, args.volume)
+        for path in new:
+            print(path)
+        for path, why in left:
+            print(f"not renewed: {path}: {why}", file=sys.stderr)
+        print(f"{len(new)} records renewed, {len(left)} pictures need chb figs", file=sys.stderr)
+        return 0
     drawn, failed = figs.run(root, args.volume, only=args.only, force=args.force)
     print(f"{drawn} figures drawn, {len(failed)} failed", file=sys.stderr)
     for tag in figs.picture_langs(root) if args.lang == "" else [] if args.lang == "en" else [args.lang]:
@@ -635,6 +649,10 @@ def main(argv=None) -> int:
     f.add_argument("--volume", default="all")
     f.add_argument("--only", default="", help="draw only the figures whose names contain this text")
     f.add_argument("--force", action="store_true", help="draw again even when the cache is current")
+    f.add_argument("--old", action="store_true", help="print the pictures that have an old hash in their record, and "
+                   "draw nothing")
+    f.add_argument("--renew", action="store_true", help="write the new hash into the record of each picture that has "
+                   "an old hash and the right drawing (F010 of chb check), and change nothing else")
     f.add_argument("--rehash", action="store_true", help="write the hash of the program, the helpers it imports and "
                    "the data files they read into the records of the pictures that have the hash of mhb 0.2.16 or "
                    "0.1.6, and the hash of the sidecar into the records of the pictures of a language with none, and "

@@ -6,9 +6,11 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import subprocess
 import sys
+from types import SimpleNamespace
 
 import pytest
 
@@ -18,7 +20,7 @@ from chb.__main__ import main
 
 def test_the_tools_are_there():
     for name in ("build.sh", "deploy.sh", "publish.sh", "gen.py", "check_site.py", "tex.mjs", "package.json",
-                 "package-lock.json"):
+                 "package-lock.json", "sitemap.py"):
         assert os.path.isfile(website.tool(name)), name
 
 
@@ -224,3 +226,93 @@ def test_the_csp_check_keeps_what_each_page_loads(tmp_path):
     (pub / "_headers").write_text("/*\n  Content-Security-Policy: default-src 'self' https://example.org\n",
                                   encoding="utf-8")
     assert csp.check_tree(str(pub), cache=cache) == []
+
+
+HOST = "https://chemistry3.example"
+
+
+def _site(public, urls: dict[str, tuple[list[str], str]]):
+    """Write pages with a canonical link, links to languages and more lines of the head."""
+    for url, (langs, more) in urls.items():
+        d = public / url.strip("/")
+        d.mkdir(parents=True, exist_ok=True)
+        alt = "".join(f'<link rel="alternate" hreflang="{x}" href="{HOST}{u}">' for x, u in
+                      (("vi" if u.startswith("/vi/") else "en", u) for u in langs))
+        own = "" if "canonical" in more else f'<link rel="canonical" href="{HOST}{url}">'
+        (d / "index.html").write_text(f'<!doctype html><html lang="en"><head><title>T</title>{own}{alt}{more}</head>'
+                                      '<body><main>x</main></body></html>', encoding="utf-8")
+
+
+def _sitemap(*args) -> str:
+    r = subprocess.run([sys.executable, website.tool("sitemap.py"), *map(str, args)], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    return r.stdout
+
+
+def test_the_site_map_lists_each_page_of_each_language_with_its_date(tmp_path):
+    """The hand-written map had six pages and no page of the reader."""
+    public, both = tmp_path / "public", ["/read/s1/", "/vi/read/s1/"]
+    english = ["/read/s1/a/", "/vi/read/s1/a/"]
+    _site(public, {"/read/s1/": (both, ""), "/vi/read/s1/": (both, ""), "/read/s1/a/": (english, ""),
+                   "/vi/read/s1/a/": (english, '<meta name="chemistry3-text" content="en">'),
+                   "/draft/": ([], '<meta name="robots" content="noindex">'),
+                   "/copy/": ([], f'<link rel="canonical" href="{HOST}/read/s1/">')})
+    (public / "404.html").write_text("<html></html>", encoding="utf-8")
+    (tmp_path / "site").mkdir()
+    (tmp_path / "site" / "pages.json").write_text(json.dumps({"/read/s1/": "2026-12-01"}), encoding="utf-8")
+    assert "3 pages, 1 with a date" in _sitemap(public, "--site", tmp_path)
+    links = (f'<xhtml:link rel="alternate" hreflang="en" href="{HOST}/read/s1/"/>'
+             f'<xhtml:link rel="alternate" hreflang="vi" href="{HOST}/vi/read/s1/"/>')
+    rows = (public / "sitemap.xml").read_text(encoding="utf-8").splitlines()[2:-1]
+    assert rows == [f"<url><loc>{HOST}/read/s1/a/</loc></url>",
+                    f"<url><loc>{HOST}/read/s1/</loc><lastmod>2026-12-01</lastmod>{links}</url>",
+                    f"<url><loc>{HOST}/vi/read/s1/</loc>{links}</url>"]
+
+
+def test_the_check_of_the_site_compares_the_site_map_with_the_pages(tmp_path):
+    import shutil
+    check = [sys.executable, website.tool("check_site.py"), str(tmp_path)]
+    _site(tmp_path, {"/one/": ([], ""), "/two/": ([], "")})
+    out = subprocess.run(check, capture_output=True, text=True)
+    assert out.returncode == 1 and "sitemap.xml: the site has no site map" in out.stdout
+    _sitemap(tmp_path)
+    out = subprocess.run(check, capture_output=True, text=True)
+    assert out.returncode == 0, out.stdout
+    shutil.rmtree(tmp_path / "two")
+    _site(tmp_path, {"/three/": ([], "")})
+    out = subprocess.run(check, capture_output=True, text=True)
+    assert out.returncode == 1 and f"sitemap.xml: the page {HOST}/three/ is missing" in out.stdout
+    assert f"sitemap.xml: it lists {HOST}/two/, which is no page of the site" in out.stdout
+
+
+def test_the_dates_of_the_pages_come_from_the_history_of_their_text(tmp_path):
+    """A page has the date of the newest of its files, and a volume that of its newest page. A shallow clone knows no
+    dates, because its one commit would date each file."""
+    book, env = tmp_path / "book", dict(os.environ)
+
+    def git(*args, cwd=book, day="2026-12-01"):
+        env.update(GIT_AUTHOR_DATE=f"{day}T12:00:00Z", GIT_COMMITTER_DATE=f"{day}T12:00:00Z")
+        subprocess.run(["git", "-c", "user.name=T", "-c", "user.email=t@example.org", *args], cwd=cwd, env=env,
+                       check=True, capture_output=True)
+
+    a, b, vi = "content/S1/a.md", "content/S1/b.md", "i18n/vi/content/S1/a.md"
+    for f in (a, b, vi):
+        (book / f).parent.mkdir(parents=True, exist_ok=True)
+        (book / f).write_text("one\n", encoding="utf-8")
+    git("init", "-q")
+    git("add", ".")
+    git("commit", "-qm", "one")
+    (book / b).write_text("two\n", encoding="utf-8")
+    git("commit", "-qam", "two", day="2026-12-05")
+    dates = website.text_dates(str(book))
+    assert dates == {a: "2026-12-01", b: "2026-12-05", vi: "2026-12-01"}
+
+    def page(url, *files):
+        return SimpleNamespace(url=url, parts=[SimpleNamespace(source=f) for f in files])
+    web = SimpleNamespace(url="/read/s1/", pages=[page("/read/s1/a/", a), page("/read/s1/ab/", a, b),
+                                                  page("/read/s1/answers/")])
+    assert website.page_dates([web], dates, "/read/") == {
+        "/read/": "2026-12-05", "/read/s1/": "2026-12-05", "/read/s1/a/": "2026-12-01", "/read/s1/ab/": "2026-12-05"}
+    git("clone", "-q", "--depth", "1", f"file://{book}", str(tmp_path / "shallow"), cwd=tmp_path)
+    assert website.text_dates(str(tmp_path / "shallow")) == {}
+    assert website.text_dates(str(tmp_path)) == {}

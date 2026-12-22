@@ -16,7 +16,7 @@ import sys
 
 import pytest
 
-from chb import figs, languages, notation, reader
+from chb import figs, languages, notation, reader, redraw
 from chb.__main__ import main
 from chb.book import Book
 from chb.check import check
@@ -119,6 +119,16 @@ def test_i006_an_entry_of_a_single_letter_is_a_label(copy):
     assert report["z0-pairs"] == ([], ["q"])      # h and S match their labels; q matches none
 
 
+@pytest.fixture
+def no_redraw(monkeypatch):
+    """A picture with an old record is another picture, with no drawing (tests/test_redraw.py has the drawings)."""
+    def look(root, items):
+        was = {(p.name, s): redraw.old(root, p, s) for p, s in items}
+        return {k: redraw.Found(*o, other="it is not drawn here") for k, o in was.items() if o}
+
+    monkeypatch.setattr(redraw, "look", look)
+
+
 def f003(root: str) -> list[str]:
     return [f"{d.level} {d.path}:{d.line} {d.msg}" for d in check(Book(root, "vi")) if d.code == "F003"]
 
@@ -129,15 +139,16 @@ def test_f003_a_picture_of_the_language_that_is_missing(copy):
                           "is missing"] and i006(copy) == []
 
 
-def test_f003_a_picture_of_the_language_follows_its_sidecar(copy):
+def test_f003_a_picture_of_the_language_follows_its_sidecar(copy, no_redraw):
     """The record of a picture of a language has the sha256 of its sidecar: an edit of the sidecar with no new
     drawing is a fault. A record with no hash of the sidecar (phb 0.1.6 and before) is one warning for the
     volume."""
     assert f003(copy) == []
     write(copy, SIDE, '"left over": "dư một"\n')
-    assert f003(copy) == [f"fault {SIDE}:0 figure z0-pairs: the picture figs/Z0/z0-pairs.vi.svg was drawn from "
-                          "another version of its sidecar: the sidecar hash in its record is not the hash of the "
-                          "sidecar"]
+    [fault] = f003(copy)
+    assert fault.startswith(f"fault {SIDE}:0 figure z0-pairs: the picture figs/Z0/z0-pairs.vi.svg was drawn from "
+                            "another version of its sidecar: the sidecar hash in its record is not the hash of the "
+                            "sidecar")
     shown = os.path.join(copy, "figs", "Z0", "z0-pairs.vi.svg")
     text = open(shown, encoding="utf-8").read()
     write(copy, "figs/Z0/z0-pairs.vi.svg", re.sub(r', "sidecar": "[0-9a-f]+"', "", text))
@@ -153,7 +164,7 @@ def test_f003_a_picture_of_the_language_follows_its_sidecar(copy):
     assert figs.record(copy, p, {}).sidecar == "" and '"sidecar"' not in figs.record(copy, p, {}).json()
 
 
-def test_i006_runs_the_programs_of_a_volume_only_when_its_figures_or_sidecars_changed(copy, monkeypatch):
+def test_i006_runs_the_programs_of_a_volume_only_when_its_figures_or_sidecars_changed(copy, no_redraw, monkeypatch):
     """The labels of the figures of a translated volume come from check_store()/figlabels/ while nothing of
     figs/<code>/, of its sidecars or of chb changed: an edit of a chapter runs no figure program."""
     from chb import check as checkmod
@@ -188,7 +199,7 @@ def test_i006_runs_the_programs_of_a_volume_only_when_its_figures_or_sidecars_ch
     assert os.listdir(os.path.join(checkmod.check_store(), "figlabels"))
 
 
-def test_the_stored_labels_follow_the_data_that_the_programs_read(copy, monkeypatch):
+def test_the_stored_labels_follow_the_data_that_the_programs_read(copy, no_redraw, monkeypatch):
     """A check of a branch with a new file of data/ stored F003 for a picture of P2. The check of another branch, with
     the same figs/ and without that file, took the stored fault, although its picture was current."""
     monkeypatch.setenv("CHB_NO_CHECK_CACHE", "1")
