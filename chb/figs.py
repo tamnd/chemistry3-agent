@@ -281,7 +281,7 @@ def _parse_imports(path: str) -> frozenset[str]:
 def helpers(p: Program, every: bool = False) -> list[str]:
     """The other Python files of the folder that the picture depends on: each module of the folder that the program
     imports (_s6.py or header.py, say), and the modules those import in turn. A new helper changes only the hashes
-    of the figures that import it. With `every`, all the helpers _*.py of the folder too, as chb 0.2.16 and before
+    of the figures that import it. With `every`, all the helpers _*.py of the folder too, as mhb 0.2.16 and before
     did (see legacy_hash)."""
     out = set(glob.glob(os.path.join(p.folder, "_*.py"))) if every else set()
     todo = [p.path, *out]
@@ -375,7 +375,7 @@ def _file_hash(path: str) -> bytes:
 def source_hash(p: Program, every: bool = False, data: bool = True) -> str:
     """The sha256 of the program file, of the helpers that it imports (see helpers()) and of the files of data/ and
     sims/ that they read (see data_files()): what the picture beside it is from. A new table of data or a new output
-    of a simulation makes the picture stale, as a change of the program does. data=False gives the hash of chb 0.1.6
+    of a simulation makes the picture stale, as a change of the program does. data=False gives the hash of phb 0.1.6
     and before, with no data files (see rehash())."""
     h = hashlib.sha256(open(p.path, "rb").read())
     for f in helpers(p, every):
@@ -387,7 +387,7 @@ def source_hash(p: Program, every: bool = False, data: bool = True) -> str:
 
 
 def legacy_hash(p: Program) -> str:
-    """The source_hash of chb 0.2.16 and before, with all the helpers _*.py of the folder. The record of a picture
+    """The source_hash of mhb 0.2.16 and before, with all the helpers _*.py of the folder. The record of a picture
     with this hash is still current, so the pictures need no new commit; `chb figs` writes the new hash."""
     return source_hash(p, every=True)
 
@@ -664,7 +664,7 @@ class Allowed:
 
 
 def small_list(root: str, code: str) -> dict[str, Allowed]:
-    """The pictures of figs/<code>/ that printed their labels under 8.9 pt when F007 came (chb 0.1.7), from
+    """The pictures of figs/<code>/ that printed their labels under 8.9 pt when F007 came (phb 0.1.7), from
     figs/<code>/small-labels.yaml: one line `<name>[.<folder>]: <sha256 of the record, 12 hex or more> <size in pt>`.
     The entry holds while the record of the picture has that hash, so it ends when the program changes and the
     figure is drawn again. chb writes no entry: a new figure is drawn at the width of its place."""
@@ -884,7 +884,7 @@ def beside(root: str, p: Program, rec: Record, suffix: str = "") -> bool:
 
 def stale(root: str, p: Program, suffix: str = "") -> str:
     """Why the picture beside the program is not current, or "" when it is. With a suffix such as ".vi", the picture
-    of a language: its record has the hash of the sidecar too, when chb 0.1.7 or later drew it (unsealed())."""
+    of a language: its record has the hash of the sidecar too, when phb 0.1.7 or later drew it (unsealed())."""
     out = os.path.join(p.folder, p.name + suffix)
     path = next((out + e for e in (".svg", ".png") if os.path.exists(out + e)), "")
     rel = os.path.relpath(out, root).replace(os.sep, "/")
@@ -904,7 +904,7 @@ def stale(root: str, p: Program, suffix: str = "") -> str:
 
 
 def unsealed(root: str, p: Program, suffix: str) -> str:
-    """The picture of a language beside the program (from the root) whose record has no hash of its sidecar, as chb
+    """The picture of a language beside the program (from the root) whose record has no hash of its sidecar, as phb
     0.1.6 and before drew it, or "". stale() cannot tell whether such a picture follows its sidecar."""
     for e in (".svg", ".png"):
         path = os.path.join(p.folder, p.name + suffix + e)
@@ -937,7 +937,7 @@ def label_drift(p: Program, used: dict[str, list[Use]]) -> list[tuple[str, list[
 
 
 def legacy_pictures(p: Program) -> list[tuple[str, dict, str, str]]:
-    """The pictures of a program (in each language) whose record still has the legacy_hash of chb 0.2.16, where that
+    """The pictures of a program (in each language) whose record still has the legacy_hash of mhb 0.2.16, where that
     hash is not the source_hash: (path, record, old hash, new hash) for each."""
     old, new = legacy_hash(p), source_hash(p)
     if old == new:
@@ -952,9 +952,9 @@ def legacy_pictures(p: Program) -> list[tuple[str, dict, str, str]]:
 
 def _old_pictures(root: str, p: Program) -> list[tuple[str, dict, dict]]:
     """The pictures of a program (in each language) whose record is of an older chb, and the record that chb gives
-    them now: (path, record, new record). The record has the legacy_hash of chb 0.2.16 or the hash of chb 0.1.6 with
+    them now: (path, record, new record). The record has the legacy_hash of mhb 0.2.16 or the hash of phb 0.1.6 with
     no data files (it gets the source_hash), or it is of a picture of a language and has no hash of its sidecar, as
-    chb 0.1.6 drew it (it gets the sidecar hash)."""
+    phb 0.1.6 drew it (it gets the sidecar hash)."""
     new = source_hash(p)
     olds = {legacy_hash(p), source_hash(p, data=False), source_hash(p, every=True, data=False)} - {new}
     out = []
@@ -972,10 +972,10 @@ def _old_pictures(root: str, p: Program) -> list[tuple[str, dict, dict]]:
 
 def rehash(root: str, code: str = "all") -> list[str]:
     """Write the record of chb now into each picture beside a program (in each language) whose record is of an older
-    chb (see _old_pictures), and change nothing else in the file: the source_hash for the legacy_hash of chb 0.2.16
-    or the hash of chb 0.1.6 with no data files, and the hash of the sidecar for a picture of a language with none.
+    chb (see _old_pictures), and change nothing else in the file: the source_hash for the legacy_hash of mhb 0.2.16
+    or the hash of phb 0.1.6 with no data files, and the hash of the sidecar for a picture of a language with none.
     Give back the paths changed. After this, a new helper changes only the pictures of the figures that import it. A
-    record of chb 0.1.6 is a fault (F003) for chb check: its picture can be from an older table of data. Rehash it
+    record of phb 0.1.6 is a fault (F003) for chb check: its picture can be from an older table of data. Rehash it
     only when the data files did not change after the picture was drawn, and the pictures of a language only when
     they follow their sidecars; else run chb figs."""
     changed = []

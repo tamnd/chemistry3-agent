@@ -255,7 +255,7 @@ def _moving(book: Book, diags: Diags):
 def _pictures(book: Book, code: str, diags: Diags):
     """F003: the picture beside each figure program exists and has the sha256 of the program and its helpers. A
     picture with no record (drawn before chb wrote records) gives one warning for the volume, not a fault. So does a
-    picture whose record has the legacy hash of chb 0.2.16 (all the helpers of the folder): it is current, but each
+    picture whose record has the legacy hash of mhb 0.2.16 (all the helpers of the folder): it is current, but each
     run of `chb figs` writes it again, so a writer of one volume finds pictures of another volume in the diff. A
     picture (in English or in a language) whose record has other labels than the figure blocks of the text is a
     fault too: it was drawn before its block had a label, and the next run of `chb figs` changes it."""
@@ -283,7 +283,7 @@ def _pictures(book: Book, code: str, diags: Diags):
     if legacy:
         n = len(legacy)
         what = "1 picture of figs/{c}/ has" if n == 1 else f"{n} pictures of figs/{{c}}/ have"
-        diags.warn(legacy[0], 1, 1, "F003", what.format(c=code) + " the hash of chb 0.2.16 in the record, and each run "
+        diags.warn(legacy[0], 1, 1, "F003", what.format(c=code) + " the hash of mhb 0.2.16 in the record, and each run "
                    "of chb figs writes it again", f"run chb figs --rehash --volume {code}, and commit the pictures")
     if bare:
         n = len(bare)
@@ -749,7 +749,7 @@ def figure_labels(book: Book, v, diags: Diags) -> None:
     the entries of a sidecar that are no label of its figures (chb/figlib/i18n.py). F003 (a fault): a picture of the
     language beside the program (figs/<code>/<name>.<folder>.svg) that is missing, or drawn from another version of
     its program or of its sidecar (by the hashes in its record, not the file times). A picture whose record has no
-    hash of its sidecar (chb 0.1.6 and before) gives one F003 warning for the volume."""
+    hash of its sidecar (phb 0.1.6 and before) gives one F003 warning for the volume."""
     from . import figs
 
     lang = book.lang

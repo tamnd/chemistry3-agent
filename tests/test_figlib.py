@@ -590,7 +590,7 @@ def test_a_change_of_a_data_file_makes_the_picture_stale(tmp_path):
     assert figs.run(root, "T6") == (1, []) and not figs.stale(root, plot)
     write(root, {"sims/T6/fall/out/summary.json": '{"t": 2}\n'})
     assert figs.stale(root, plot) and figs.run(root, "T6") == (1, [])
-    # a record of chb 0.1.6 has no data files in its hash: a fault, and chb figs --rehash writes the new hash
+    # a record of phb 0.1.6 has no data files in its hash: a fault, and chb figs --rehash writes the new hash
     svg = os.path.join(root, "figs", "T6", "t6-plot.svg")
     text = open(svg, encoding="utf-8").read()
     old, new = figs.source_hash(plot, data=False), figs.source_hash(plot)
@@ -602,7 +602,7 @@ def test_a_change_of_a_data_file_makes_the_picture_stale(tmp_path):
 
 
 def test_a_record_with_the_hash_of_all_the_helpers_is_current(tmp_path):
-    """chb 0.2.16 and before hashed all the helpers _*.py of the folder. Those records stay current, so no picture
+    """mhb 0.2.16 and before hashed all the helpers _*.py of the folder. Those records stay current, so no picture
     needs a new commit; `chb figs` writes the new hash."""
     root = str(tmp_path)
     write(root, {
@@ -631,7 +631,7 @@ def test_a_record_with_the_hash_of_all_the_helpers_is_current(tmp_path):
         assert not [x for x in d if x.level == "fault"]
         return [f"{x.code} {x.path}: {x.msg} ({x.hint})" for x in d]
 
-    assert warnings() == ["F003 figs/T5/t5-line.svg: 1 picture of figs/T5/ has the hash of chb 0.2.16 in the record, "
+    assert warnings() == ["F003 figs/T5/t5-line.svg: 1 picture of figs/T5/ has the hash of mhb 0.2.16 in the record, "
                           "and each run of chb figs writes it again (run chb figs --rehash --volume T5, and commit the "
                           "pictures)"]
     assert figs.rehash(root, "T5") == ["figs/T5/t5-line.svg"]          # chb figs --rehash

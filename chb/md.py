@@ -97,7 +97,7 @@ LEVELS = (1, 2, 3)
 # E005 for a problem with no answer: a warning while the writers add the answers, a fault from chb v0.2.0 on
 ANSWER_IS_FAULT = False
 # K006 for interactive= with a name that is not in the registry yet: a warning while the moving figures of M1 are
-# written (the page shows the still picture), a fault when M1 is released (chb v0.5.0)
+# written (the page shows the still picture), a fault when the pilot P2 is released (chb v0.5.0)
 PLANNED_MOVING_IS_FAULT = False
 CAPTURED = OUT_OF_TEXT + ("algorithm", "quantities")         # blocks whose body the converter reads as a whole
 

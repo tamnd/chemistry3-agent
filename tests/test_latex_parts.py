@@ -57,7 +57,7 @@ RUN = subprocess.run          # the tests below count the runs of subprocess.run
 
 
 def whole(md: str) -> str:
-    """The LaTeX of one run of pandoc on all of `md`, as chb 0.1.0 made it."""
+    """The LaTeX of one run of pandoc on all of `md`, as phb 0.1.0 made it."""
     cmd = ["pandoc", *latex.PANDOC_LATEX, "--lua-filter", asset("filters", "chb.lua"),
            "--syntax-highlighting=" + codestyle.theme()]
     return RUN(cmd, input=md, capture_output=True, text=True, check=True).stdout

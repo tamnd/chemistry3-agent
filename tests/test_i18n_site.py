@@ -131,7 +131,7 @@ def test_f003_a_picture_of_the_language_that_is_missing(copy):
 
 def test_f003_a_picture_of_the_language_follows_its_sidecar(copy):
     """The record of a picture of a language has the sha256 of its sidecar: an edit of the sidecar with no new
-    drawing is a fault. A record with no hash of the sidecar (chb 0.1.6 and before) is one warning for the
+    drawing is a fault. A record with no hash of the sidecar (phb 0.1.6 and before) is one warning for the
     volume."""
     assert f003(copy) == []
     write(copy, SIDE, '"left over": "dư một"\n')

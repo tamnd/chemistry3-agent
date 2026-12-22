@@ -1108,7 +1108,7 @@ def prune_caches(state: str, rid: str) -> int:
     with contextlib.suppress(ValueError):      # the books: least recently used first, under a size cap
         freed += bookstore.prune(before=cutoff, keep_after=datetime.datetime.strptime(
             rid, "%Y%m%d-%H%M%S").timestamp())
-    for d in glob.glob(os.path.join(state, "handbook", ".cache", "build", "*")):   # chb 0.2.20 and before
+    for d in glob.glob(os.path.join(state, "handbook", ".cache", "build", "*")):   # mhb 0.2.20 and before
         if os.path.isdir(d) and os.path.getmtime(d) < cutoff:
             freed += sum(os.path.getsize(f) for f in glob.glob(os.path.join(d, "**"), recursive=True)
                          if os.path.isfile(f))
