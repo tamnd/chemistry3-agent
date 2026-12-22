@@ -19,7 +19,7 @@ chb = "chb.__main__:main"
 dev = ["pytest>=9.2", "ruff>=0.17"]
 
 [build-system]
-requires = ["hatchling>=1.27"]
+requires = ["hatchling>=1.33.0"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
