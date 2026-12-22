@@ -349,6 +349,25 @@ A picture that has fewer than 180 pixels for one inch of the page is an error, a
 
 Atoms have the numbers of the record, from 1, and the hydrogens that the SMILES does not write come after them. The bonds of a record are measured. A lobe is not: it sits where equal charges on a sphere push each other least beside the measured bonds, and its size says only that a pair takes room. Say so in the text, and do not draw it as the surface of a density. For a moving figure `chbSpace.lobe` gives the same drop.
 
+## Boxes for electrons
+
+`from chb.figlib import boxes` draws one box for each orbital and one arrow for each electron. A figure gives a configuration as text, and the arrows follow: one electron in each box of a subshell first, and then the pairs.
+
+```python
+boxes.draw(c, "[He] 2s2 2p4", of="O", mark={"2p": (4,)}, counts=True)
+```
+
+| Function | What it does |
+| --- | --- |
+| `draw(c, configuration, of="Fe^2+", at=(0, 0), by="row")` | One row of boxes as written. `by="energy"` puts each subshell on a floor of its own, in the order of n + l; the floors have equal distances, so say "not to scale". `of` is the atom or the ion that the electrons are counted against: give it in each figure of a real atom |
+| `draw(..., arrows={"2p": "ud - -"}, excited=True)` | Your own arrows for a subshell, box by box. `excited=True` is for an atom that took up energy, and `wrong=True` for the picture of a wrong answer, which gets a cross |
+| `draw(..., empty=("3d",), only=("3s", "3p"), title="S", counts=True)` | Subshells with no electron, a part of the subshells, words at the left, and labels with the count |
+| `ground(26)` | The configuration by the rule of n + l |
+| `broken(configuration, arrows)` | The rules that a picture breaks: `pauli`, `hund`, `order` |
+| `spin(c, x, y, "ud")` | The arrows with no box, for a level of another diagram |
+
+The helper stops when a subshell has too many electrons, when the electrons do not fit the atom, and when a box has two equal arrows. It does not know which configuration was measured. The rule of n + l gives a wrong answer for some atoms, as Cr and Cu, so take the configuration of an atom from `elements.yaml` of the handbook. The result has `.box("2p", 4)` and `.top("2p", 4)` for arrows of your own.
+
 ## Pictures beside the programs
 
 `chb figs` compiles the TikZ figures of a volume in one Tectonic run, cuts the pages apart and converts each to SVG. The PDF and the SVG for the build stay in `.cache/figs/<code>/`, which is not committed. The picture for readers of the repository is `figs/<code>/<name>.svg`, beside the program; a figure of the decorator form gives one SVG for each figure. The SVG is small (numbers rounded to 1/100 pt, no blank space) and the same at each run, so a commit shows only real changes. A `draw(base)` program that makes only a PNG gets `figs/<code>/<name>.png` beside it.
