@@ -1,0 +1,135 @@
+# Real equations for tests/test_chem_formula.py and tests/test_chem_balance.py: each is balanced in atoms and in charge.
+# combustion and gases
+2H2 + O2 -> 2H2O
+H2(g) + 1/2 O2(g) -> H2O(l)
+CH4(g) + 2O2(g) -> CO2(g) + 2H2O(l)
+CH4 + 2O2 = CO2 + 2H2O + \qty{890}{kJ}
+C(s, \text{graphite}) + O2(g) -> CO2(g)
+2CO + O2 -> 2CO2
+C3H8 + 5O2 -> 3CO2 + 4H2O
+2C8H18 + 25O2 -> 16CO2 + 18H2O
+C_nH_{2n+2} + (3n+1)/2 O2 -> n CO2 + (n+1) H2O
+C2H5OH + 3O2 -> 2CO2 + 3H2O
+C6H12O6 + 6O2 -> 6CO2 + 6H2O
+P4 + 5O2 -> P4O10
+S8 + 8O2 -> 8SO2
+4NH3 + 5O2 ->[\text{Pt}, \qty{850}{°C}] 4NO + 6H2O
+2SO2 + O2 <=>[V2O5] 2SO3
+N2(g) + 3H2(g) <=>[\text{Fe}, \qty{450}{°C}][\qty{200}{bar}] 2NH3(g)
+2NO2 <=> N2O4
+2N2O5(g) -> 4NO2(g) + O2(g)
+3O2 <=>[h\nu] 2O3
+O3 + NO -> O2 + NO2
+Cl^. + O3 -> ClO^. + O2
+^.OH + CO -> CO2 + H^.
+H2 + Cl2 ->[h\nu] 2HCl
+2H2O2 ->[MnO2] 2H2O + O2 ^
+CO + H2O <=> CO2 + H2
+CH4 + H2O <=>[Ni] CO + 3H2
+C + H2O ->[\Delta] CO + H2
+2HI <=>[k_1][k_{-1}] H2 + I2
+# metals
+4Fe + 3O2 -> 2Fe2O3
+4Al + 3O2 -> 2Al2O3
+2Mg + O2 -> 2MgO
+2Na + 2H2O -> 2NaOH + H2 ^
+2Na(s) + Cl2(g) -> 2NaCl(s)
+Zn + 2HCl -> ZnCl2 + H2
+Zn(s) + Cu^2+(aq) -> Zn^2+(aq) + Cu(s)
+Cu + 2AgNO3 -> Cu(NO3)2 + 2Ag
+Cu(s) + 2Ag+(aq) -> Cu^2+(aq) + 2Ag(s)
+Fe2O3 + 3CO -> 2Fe + 3CO2
+Fe2O3 + 2Al -> 2Fe + Al2O3
+Fe3O4 + 4CO -> 3Fe + 4CO2
+2Al2O3 + 3C ->[\text{electrolysis}] 4Al + 3CO2
+2NaCl ->[\text{electrolysis}] 2Na + Cl2 ^
+TiCl4 + 2Mg -> Ti + 2MgCl2
+SiO2 + 2C -> Si + 2CO
+2PbS + 3O2 -> 2PbO + 2SO2
+4Au + 8CN- + O2 + 2H2O -> 4[Au(CN)2]- + 4OH-
+Ni + 4CO <=> Ni(CO)4
+2Al + 2OH- + 6H2O -> 2[Al(OH)4]- + 3H2
+3Cu + 8HNO3 -> 3Cu(NO3)2 + 2NO + 4H2O
+Cu + 4HNO3 -> Cu(NO3)2 + 2NO2 ^ + 2H2O
+# acids, bases, salts
+HCl + NaOH -> NaCl + H2O
+H+ + OH- -> H2O
+H3O+(aq) + OH-(aq) -> 2H2O(l)
+2H2O <=> H3O+ + OH-
+H2SO4 + 2NaOH -> Na2SO4 + 2H2O
+H3PO4 + 3NaOH -> Na3PO4 + 3H2O
+CH3COOH + H2O <=> CH3COO- + H3O+
+AcOH + NH3 <=> AcO- + NH4+
+NH3 + H2O <=> NH4+ + OH-
+NH3(g) + HCl(g) -> NH4Cl(s)
+CO2 + H2O <=> H2CO3 <=> H+ + HCO3- <=> 2H+ + CO3^2-
+CaCO3 ->[\Delta] CaO + CO2 ^
+CaO + H2O -> Ca(OH)2
+Ca(OH)2 + CO2 -> CaCO3 v + H2O
+CaCO3 + 2HCl -> CaCl2 + CO2 + H2O
+CaCO3 + CO2 + H2O <=> Ca^2+ + 2HCO3-
+2NaHCO3 ->[\Delta] Na2CO3 + CO2 + H2O
+Ag+ + Cl- -> AgCl v
+AgNO3 + NaCl -> AgCl v + NaNO3
+Ba^2+(aq) + SO4^2-(aq) -> BaSO4(s)
+Pb(NO3)2 + 2KI -> PbI2 v + 2KNO3
+AgCl + 2NH3 <=> [Ag(NH3)2]+ + Cl-
+[Cu(H2O)6]^2+ + 4NH3 <=> [Cu(NH3)4(H2O)2]^2+ + 4H2O
+Al(OH)3 + OH- -> [Al(OH)4]-
+CuSO4.5H2O ->[\Delta] CuSO4 + 5H2O ^
+2CaSO4.1/2H2O + 3H2O -> 2CaSO4.2H2O
+SO3 + H2O -> H2SO4
+P4O10 + 6H2O -> 4H3PO4
+Ca3(PO4)2 + 2H2SO4 -> Ca(H2PO4)2 + 2CaSO4
+Ca5(PO4)3OH + 4H3O+ -> 5Ca^2+ + 3HPO4^2- + 5H2O
+2NH4Cl + Ca(OH)2 -> CaCl2 + 2NH3 ^ + 2H2O
+NH4NO3 ->[\Delta] N2O + 2H2O
+2KClO3 ->[MnO2][\Delta] 2KCl + 3O2
+(NH4)2Cr2O7 -> Cr2O3 + N2 + 4H2O
+Cr2O7^2- + H2O <=> 2CrO4^2- + 2H+
+# oxidation and reduction
+MnO4- + 5Fe^2+ + 8H+ -> Mn^2+ + 5Fe^3+ + 4H2O
+2MnO4- + 5H2C2O4 + 6H+ -> 2Mn^2+ + 10CO2 + 8H2O
+2KMnO4 + 16HCl -> 2KCl + 2MnCl2 + 5Cl2 + 8H2O
+\overset{+7}{Mn}O4^- + 8H+ + 5e- -> \overset{+2}{Mn}^2+ + 4H2O
+Cr2O7^2- + 14H+ + 6e- -> 2Cr^3+ + 7H2O
+Cr2O7^2- + 6Fe^2+ + 14H+ -> 2Cr^3+ + 6Fe^3+ + 7H2O
+I2 + 2S2O3^2- -> 2I- + S4O6^2-
+IO3- + 5I- + 6H+ -> 3I2 + 3H2O
+Cl2 + 2OH- -> Cl- + ClO- + H2O
+3Cl2 + 6OH- -> 5Cl- + ClO3- + 3H2O
+2Fe^3+ + 2I- -> 2Fe^2+ + I2
+O2 + 4H+ + 4e- -> 2H2O
+2H2O + 2e- -> H2 + 2OH-
+Pb + PbO2 + 2H2SO4 -> 2PbSO4 + 2H2O
+Zn + 2MnO2 + 2NH4+ -> Zn^2+ + Mn2O3 + 2NH3 + H2O
+Ce^4+ + Fe^2+ -> Ce^3+ + Fe^3+
+Hg2^2+ + 2e- <=> 2Hg
+# organic chemistry and life
+CH2=CH2 + H2O ->[H+] CH3CH2OH
+CH2=CH2 + Br2 -> CH2Br-CH2Br
+CH4 + Cl2 ->[h\nu] CH3Cl + HCl
+CH3COOH + C2H5OH <=>[H2SO4] CH3COOC2H5 + H2O
+RCOOH + R'OH <=>[H+] RCOOR' + H2O
+CH3Br + OH- -> CH3OH + Br-
+(CH3)3CBr -> (CH3)3C+ + Br-
+C6H6 + HNO3 ->[H2SO4] C6H5NO2 + H2O
+ArH + HNO3 -> ArNO2 + H2O
+CH3MgBr + CH3CHO ->[\text{1. }Et2O\text{, 2. }H3O+] (CH3)2CHOMgBr
+RX + Mg ->[Et2O] RMgX
+nBuLi + H2O -> C4H10 + LiOH
+C6H12O6 ->[\text{yeast}] 2C2H5OH + 2CO2
+6CO2 + 6H2O ->[h\nu] C6H12O6 + 6O2
+C12H22O11 + H2O -> 2C6H12O6
+n CH2=CH2 -> (CH2CH2)_n
+CO(NH2)2 + H2O ->[\text{urease}] 2NH3 + CO2
+# complexes, isotopes and other notation
+[Co(NH3)5Cl]^2+ + H2O -> [Co(NH3)5(H2O)]^3+ + Cl-
+[Ni(H2O)6]^2+ + 3en <=> [Ni(en)3]^2+ + 6H2O
+K4[Fe(CN)6].3H2O ->[\Delta] K4[Fe(CN)6] + 3H2O
+4Fe^3+ + 3[Fe(CN)6]^4- -> Fe4[Fe(CN)6]3 v
+H2O + D2O <=> 2HDO
+CH3CO^{18}OCH3 + H2O -> CH3COOH + CH3^{18}OH
+O + O2 + M -> O3 + M
+O=O-O <-> O-O=O
+CH3COOH &<=> CH3COO- + H+

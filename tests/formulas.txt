@@ -1,0 +1,264 @@
+# Real formulas for tests/test_chem_formula.py: name | text of \ce{} | the formula in the order of Hill, typed by hand | charge
+# elements and small molecules
+water | H2O | H2O | 0
+hydrogen | H2 | H2 | 0
+oxygen | O2 | O2 | 0
+ozone | O3 | O3 | 0
+nitrogen | N2 | N2 | 0
+chlorine | Cl2 | Cl2 | 0
+white phosphorus | P4 | P4 | 0
+octasulfur | S8 | S8 | 0
+buckminsterfullerene | C60 | C60 | 0
+graphite | C(s, \text{graphite}) | C | 0
+carbon monoxide | CO | CO | 0
+carbon dioxide | CO2(g) | CO2 | 0
+carbon dioxide | O=C=O | CO2 | 0
+carbonyl sulfide | OCS | COS | 0
+carbon disulfide | CS2 | CS2 | 0
+nitric oxide | NO | NO | 0
+nitrogen dioxide | NO2 | NO2 | 0
+nitrous oxide | N2O | N2O | 0
+dinitrogen tetroxide | N2O4 | N2O4 | 0
+dinitrogen pentoxide | N2O5 | N2O5 | 0
+ammonia | NH3 | H3N | 0
+hydrazine | N2H4 | H4N2 | 0
+hydroxylamine | NH2OH | H3NO | 0
+hydrogen azide | HN3 | HN3 | 0
+hydrogen peroxide | H2O2 | H2O2 | 0
+hydrogen fluoride | HF | FH | 0
+hydrogen chloride | HCl | ClH | 0
+hydrogen sulfide | H2S | H2S | 0
+hydrogen cyanide | HC#N | CHN | 0
+sulfur dioxide | SO2 | O2S | 0
+sulfur trioxide | SO3 | O3S | 0
+sulfur hexafluoride | SF6 | F6S | 0
+phosphine | PH3 | H3P | 0
+phosphorus trichloride | PCl3 | Cl3P | 0
+phosphorus pentachloride | PCl5 | Cl5P | 0
+phosphoryl chloride | POCl3 | Cl3OP | 0
+phosphorus pentoxide | P4O10 | O10P4 | 0
+diborane | B2H6 | B2H6 | 0
+boron trifluoride | BF3 | BF3 | 0
+borane ammonia | H3B-NH3 | BH6N | 0
+silane | SiH4 | H4Si | 0
+silicon tetrachloride | SiCl4 | Cl4Si | 0
+xenon tetrafluoride | XeF4 | F4Xe | 0
+xenon trioxide | XeO3 | O3Xe | 0
+iodine heptafluoride | IF7 | F7I | 0
+argon fluorohydride | HArF | ArFH | 0
+# acids
+sulfuric acid | H2SO4 | H2O4S | 0
+sulfurous acid | H2SO3 | H2O3S | 0
+nitric acid | HNO3 | HNO3 | 0
+nitrous acid | HNO2 | HNO2 | 0
+phosphoric acid | H3PO4 | H3O4P | 0
+carbonic acid | H2CO3 | CH2O3 | 0
+boric acid | B(OH)3 | BH3O3 | 0
+perchloric acid | HClO4 | ClHO4 | 0
+hypochlorous acid | HClO | ClHO | 0
+oxalic acid | H2C2O4 | C2H2O4 | 0
+oxalic acid dihydrate | H2C2O4.2H2O | C2H6O6 | 0
+peroxydisulfuric acid | H2S2O8 | H2O8S2 | 0
+# ions
+hydron | H+ | H | 1
+hydronium | H3O+ | H3O | 1
+hydroxide | OH- | HO | -1
+chloride | Cl^- | Cl | -1
+oxide | O^2- | O | -2
+sodium ion | Na+ | Na | 1
+copper(1+) | Cu+ | Cu | 1
+copper(2+) | Cu^{2+} | Cu | 2
+iron(3+) | Fe^3+(aq) | Fe | 3
+aluminum(3+) | Al^3+ | Al | 3
+mercury(I) ion | Hg2^2+ | Hg2 | 2
+ammonium | NH4+ | H4N | 1
+sulfate | SO4^2- | O4S | -2
+hydrogen sulfate | HSO4- | HO4S | -1
+sulfite | SO3^{2-} | O3S | -2
+thiosulfate | S2O3^2- | O3S2 | -2
+nitrate | NO3^- | NO3 | -1
+nitrite | NO2- | NO2 | -1
+carbonate | CO3^2- | CO3 | -2
+bicarbonate | HCO3- | CHO3 | -1
+phosphate | PO4^3- | O4P | -3
+hydrogen phosphate | HPO4^2- | HO4P | -2
+dihydrogen phosphate | H2PO4- | H2O4P | -1
+permanganate | MnO4- | MnO4 | -1
+manganate | MnO4^2- | MnO4 | -2
+chromate | CrO4^2- | CrO4 | -2
+dichromate | Cr2O7^2- | Cr2O7 | -2
+hypochlorite | ClO- | ClO | -1
+chlorate | ClO3- | ClO3 | -1
+perchlorate | ClO4- | ClO4 | -1
+bromate | BrO3- | BrO3 | -1
+iodate | IO3- | IO3 | -1
+triiodide | I3- | I3 | -1
+azide | N3- | N3 | -1
+cyanide | CN- | CN | -1
+thiocyanate | SCN- | CNS | -1
+superoxide | O2^- | O2 | -1
+superoxide | O2^{.-} | O2 | -1
+peroxide | O2^2- | O2 | -2
+acetate | CH3COO- | C2H3O2 | -1
+oxalate | C2O4^2- | C2O4 | -2
+uranyl | UO2^2+ | O2U | 2
+nitronium | NO2+ | NO2 | 1
+tetrafluoroborate | BF4- | BF4 | -1
+hexafluorophosphate | [PF6]- | F6P | -1
+hydroxyl radical | ^.OH | HO | 0
+hydroxyl radical | OH^. | HO | 0
+methyl radical | CH3^. | CH3 | 0
+nitric oxide radical | NO^{.} | NO | 0
+trihydrogen cation | H3+ | H3 | 1
+# salts, bases, oxides, minerals
+sodium chloride | NaCl(s) | ClNa | 0
+sodium hydroxide | NaOH | HNaO | 0
+calcium hydroxide | Ca(OH)2 | CaH2O2 | 0
+calcium carbonate | CaCO3 | CCaO3 | 0
+calcium fluoride | CaF2 | CaF2 | 0
+magnesium chloride | MgCl2 | Cl2Mg | 0
+sodium bicarbonate | NaHCO3 | CHNaO3 | 0
+sodium carbonate | Na2CO3 | CNa2O3 | 0
+potassium permanganate | KMnO4 | KMnO4 | 0
+potassium dichromate | K2Cr2O7 | Cr2K2O7 | 0
+potassium nitrate | KNO3 | KNO3 | 0
+ammonium nitrate | NH4NO3 | H4N2O3 | 0
+ammonium sulfate | (NH4)2SO4 | H8N2O4S | 0
+aluminum sulfate | Al2(SO4)3 | Al2O12S3 | 0
+aluminum oxide | Al2O3 | Al2O3 | 0
+iron(III) oxide | Fe2O3 | Fe2O3 | 0
+iron(III) oxide | Fe^{III}2O3 | Fe2O3 | 0
+magnetite | Fe^{II}Fe^{III}2O4 | Fe3O4 | 0
+silicon dioxide | SiO2 | O2Si | 0
+titanium dioxide | TiO2 | O2Ti | 0
+silver chloride | AgCl | AgCl | 0
+silver nitrate | AgNO3 | AgNO3 | 0
+lead(II) iodide | PbI2 | I2Pb | 0
+barium sulfate | BaSO4 | BaO4S | 0
+hydroxyapatite | Ca5(PO4)3(OH) | Ca5HO13P3 | 0
+fluorapatite | Ca5(PO4)3F | Ca5FO12P3 | 0
+malachite | Cu2(OH)2CO3 | CH2Cu2O5 | 0
+dolomite | CaMg(CO3)2 | C2CaMgO6 | 0
+perovskite | CaTiO3 | CaO3Ti | 0
+lithium cobalt oxide | LiCoO2 | CoLiO2 | 0
+sodium thiosulfate | Na2S2O3 | Na2O3S2 | 0
+praseodymium(III) chloride | PrCl3 | Cl3Pr | 0
+actinium oxide | Ac2O3 | Ac2O3 | 0
+wustite | Fe_{0.95}O | Fe0.95O | 0
+prussian blue | Fe4[Fe(CN)6]3 | C18Fe7N18 | 0
+# hydrates
+copper(II) sulfate pentahydrate | CuSO4.5H2O | CuH10O9S | 0
+copper(II) sulfate pentahydrate | CuSO4 * 5 H2O | CuH10O9S | 0
+gypsum | CaSO4 \cdot 2 H2O | CaH4O6S | 0
+plaster of paris | CaSO4.1/2H2O | CaHO4.5S | 0
+sodium carbonate decahydrate | Na2CO3·10H2O | CH20Na2O13 | 0
+magnesium sulfate heptahydrate | MgSO4.7H2O | H14MgO11S | 0
+borax | Na2B4O7.10H2O | B4H20Na2O17 | 0
+borax | Na2[B4O5(OH)4].8H2O | B4H20Na2O17 | 0
+potassium alum | KAl(SO4)2.12H2O | AlH24KO20S2 | 0
+ammonium iron(II) sulfate hexahydrate | (NH4)2Fe(SO4)2.6H2O | FeH20N2O14S2 | 0
+cobalt(II) chloride hexahydrate | CoCl2.6H2O | Cl2CoH12O6 | 0
+iron(III) chloride hexahydrate | FeCl3.6H2O | Cl3FeH12O6 | 0
+kaolinite | Al2O3.2SiO2.2H2O | Al2H4O9Si2 | 0
+# complexes
+potassium ferrocyanide | K4[Fe(CN)6] | C6FeK4N6 | 0
+potassium ferrocyanide trihydrate | K4[Fe(CN)6].3H2O | C6H6FeK4N6O3 | 0
+potassium ferricyanide | K3[Fe(CN)6] | C6FeK3N6 | 0
+ferrocyanide | [Fe(CN)6]^4- | C6FeN6 | -4
+tetraamminecopper(2+) | [Cu(NH3)4]^2+ | CuH12N4 | 2
+hexaaquairon(3+) | [Fe(H2O)6]^{3+} | FeH12O6 | 3
+diamminesilver(1+) | [Ag(NH3)2]+ | AgH6N2 | 1
+tetrahydroxoaluminate | [Al(OH)4]- | AlH4O4 | -1
+hexaamminecobalt(III) chloride | [Co(NH3)6]Cl3 | Cl3CoH18N6 | 0
+pentaamminechlorocobalt(2+) | [CoCl(NH3)5]^2+ | ClCoH15N5 | 2
+tris(ethylenediamine)cobalt(3+) | [Co(en)3]^3+ | C6H24CoN6 | 3
+tris(bipyridine)ruthenium(2+) | [Ru(bpy)3]^2+ | C30H24N6Ru | 2
+ferroin | [Fe(phen)3]^2+ | C36H24FeN6 | 2
+tris(acetylacetonato)iron(III) | Fe(acac)3 | C15H21FeO6 | 0
+ferrioxalate | [Fe(ox)3]^3- | C6FeO12 | -3
+calcium edta | [Ca(edta)]^2- | C10H12CaN2O8 | -2
+cisplatin | cis-[PtCl2(NH3)2] | Cl2H6N2Pt | 0
+transplatin | trans-[PtCl2(NH3)2] | Cl2H6N2Pt | 0
+nickel carbonyl | Ni(CO)4 | C4NiO4 | 0
+iron pentacarbonyl | [Fe(CO)5] | C5FeO5 | 0
+ferrocene | [Fe(\eta^5-C5H5)2] | C10H10Fe | 0
+ferrocene | FeCp2 | C10H10Fe | 0
+zeise anion | [PtCl3(\eta^2-C2H4)]- | C2H4Cl3Pt | -1
+dicobalt octacarbonyl | Co2(\mu-CO)2(CO)6 | C8Co2O8 | 0
+tetrachlorocuprate | [CuCl4]^2- | Cl4Cu | -2
+tetrakis(triphenylphosphine)palladium | Pd(PPh3)4 | C72H60P4Pd | 0
+# organic compounds
+methane | CH4 | CH4 | 0
+ethane | CH3-CH3 | C2H6 | 0
+propene | CH3CH=CH2 | C3H6 | 0
+acetylene | HC#CH | C2H2 | 0
+octane | CH3(CH2)6CH3 | C8H18 | 0
+2,2,4-trimethylpentane | (CH3)3CCH2CH(CH3)2 | C8H18 | 0
+benzene | C6H6 | C6H6 | 0
+toluene | C6H5CH3 | C7H8 | 0
+toluene | PhMe | C7H8 | 0
+phenol | C6H5OH | C6H6O | 0
+aniline | PhNH2 | C6H7N | 0
+nitrobenzene | C6H5NO2 | C6H5NO2 | 0
+methanol | CH3OH | CH4O | 0
+methanol | MeOH | CH4O | 0
+ethanol | C2H5OH | C2H6O | 0
+ethanol | EtOH | C2H6O | 0
+isopropanol | iPrOH | C3H8O | 0
+isopropanol | (CH3)2CHOH | C3H8O | 0
+glycerol | HOCH2CH(OH)CH2OH | C3H8O3 | 0
+diethyl ether | Et2O | C4H10O | 0
+formaldehyde | H2C=O | CH2O | 0
+acetaldehyde | CH3CHO | C2H4O | 0
+acetone | CH3COCH3 | C3H6O | 0
+acetone | (CH3)2C=O | C3H6O | 0
+formic acid | HCOOH | CH2O2 | 0
+acetic acid | CH3COOH | C2H4O2 | 0
+acetic acid | AcOH | C2H4O2 | 0
+acetic anhydride | (CH3CO)2O | C4H6O3 | 0
+acetic anhydride | Ac2O | C4H6O3 | 0
+acetyl chloride | AcCl | C2H3ClO | 0
+actinium trichloride | AcCl3 | AcCl3 | 0
+sodium acetate | NaOAc | C2H3NaO2 | 0
+ethyl acetate | CH3COOCH2CH3 | C4H8O2 | 0
+ethyl acetate | EtOAc | C4H8O2 | 0
+benzoic acid | C6H5COOH | C7H6O2 | 0
+citric acid | C6H8O7 | C6H8O7 | 0
+ascorbic acid | C6H8O6 | C6H8O6 | 0
+aspirin | C9H8O4 | C9H8O4 | 0
+caffeine | C8H10N4O2 | C8H10N4O2 | 0
+glucose | C6H12O6 | C6H12O6 | 0
+sucrose | C12H22O11 | C12H22O11 | 0
+urea | CO(NH2)2 | CH4N2O | 0
+glycine | H2NCH2COOH | C2H5NO2 | 0
+glycine | ^{+}H3NCH2COO^- | C2H5NO2 | 0
+alanine | CH3CH(NH2)COOH | C3H7NO2 | 0
+acetonitrile | CH3CN | C2H3N | 0
+dimethyl sulfoxide | (CH3)2SO | C2H6OS | 0
+chloroform | CHCl3 | CHCl3 | 0
+carbon tetrachloride | CCl4 | CCl4 | 0
+dichlorodifluoromethane | CCl2F2 | CCl2F2 | 0
+trinitrotoluene | C6H2(CH3)(NO2)3 | C7H5N3O6 | 0
+nitroglycerin | C3H5(ONO2)3 | C3H5N3O9 | 0
+tetraethyllead | Pb(C2H5)4 | C8H20Pb | 0
+n-butyllithium | nBuLi | C4H9Li | 0
+tert-butanol | tBuOH | C4H10O | 0
+4-toluenesulfonic acid | TsOH | C7H8O3S | 0
+tosyl chloride | TsCl | C7H7ClO2S | 0
+triflic acid | TfOH | CHF3O3S | 0
+benzyl alcohol | BnOH | C7H8O | 0
+benzoyl chloride | BzCl | C7H5ClO | 0
+tetramethylsilane | SiMe4 | C4H12Si | 0
+chlorophyll a | C55H72MgN4O5 | C55H72MgN4O5 | 0
+cholesterol | C27H46O | C27H46O | 0
+penicillin G | C16H18N2O4S | C16H18N2O4S | 0
+# nuclides, which count as their element
+carbon-14 | ^{14}C | C | 0
+carbon-14 | ^{14}_{6}C | C | 0
+uranium-235 | ^235_92U | U | 0
+technetium-99m | ^{99m}Tc | Tc | 0
+heavy water | D2O | H2O | 0
+heavy water | ^2H2O | H2O | 0
+oxygen-18 water | H2^{18}O | H2O | 0
+tritium | T2 | H2 | 0
+acetic acid with a label | ^{13}CH3COOH | C2H4O2 | 0

@@ -31,6 +31,7 @@ FAMILIES = (
     ("C", "Concepts and notation"),
     ("U", "Units, quantities and constants"),
     ("N", "Computed examples"),
+    ("Q", "Formulas and equations"),
     ("L", "Lean"),
     ("E", "Exercises"),
     ("F", "Figures"),
@@ -66,7 +67,7 @@ RULES = (
     Rule("S012", FAULT, "Math has no character that KaTeX does not take in math mode with the strict settings of the "
          "site, as the µ of `\\mathrm{µF}`: write `\\mu`, put words in `\\text{...}` and a unit in `\\qty`"),
     Rule("S013", FAULT, "Math uses only commands that both KaTeX and the LaTeX of the PDF know, the macros of chb "
-         "(`\\qty`, `\\unit`, `\\const`) and the macros of the notation registry"),
+         "(`\\qty`, `\\unit`, `\\const`, `\\ce`) and the macros of the notation registry"),
     Rule("S014", FAULT, "No double-encoded UTF-8: UTF-8 that was read as cp1252 or Latin-1 and written again, as "
          "the two characters U+00C3 U+00B4 for \"ô\" (a lone U+00C3, a Vietnamese capital letter, is no fault)"),
     Rule("S015", WARNING, "The summary of a chapter has at least one item (a list item or a paragraph) for each "
@@ -118,6 +119,9 @@ RULES = (
     Rule("N005", WARNING, "A printed result of an example that is the computed one is also the value of the numbers of "
          "the page in the same relation, at the printed precision; in the solutions and the labs, a side with only "
          "numbers gives the printed value after it"),
+
+    Rule("Q001", FAULT, "Each `\\ce{...}` parses as a formula or an equation (the syntax is in docs/formulas.md of "
+         "chemistry3-agent)"),
 
     Rule("L001", "fault, warning", "Each formal statement has a tie in `book.json` or a reason `lean=\"none: ...\"`: "
          "a warning when there is neither, a fault for an empty reason or for a tie and a reason"),
