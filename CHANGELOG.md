@@ -8,7 +8,7 @@ The notes of the next release are small files in [changes/](changes/README.md). 
 
 ### Added
 
-- `chb site figures` opens each moving figure of the built website in a headless browser, in English and in Vietnamese, moves each slider to its ends and its middle, turns the figures that turn, and presses each button. It lists errors of the console, NaN, Infinity or undefined in a text, labels outside the picture, and controls that do not change the picture. It needs the new extra `browser` (playwright).
+- `chb site figures` opens each moving figure of the built website in a headless browser, in English and in Vietnamese, moves each slider to its ends and its middle, turns the figures that turn, and presses each button. It lists errors of the console, NaN, Infinity or undefined in a text, labels outside the picture, empty pictures, and controls that do not change the picture. With `--sheet FILE` it writes one page with small pictures of all of them. It needs the new extra `browser` (playwright).
 - `chb site build` writes `sitemap.xml` with every page of the website in each language, the links between the languages and the date of the last change of the text. `check_site.py` compares it with the pages.
 
 ### Changed

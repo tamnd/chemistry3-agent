@@ -327,6 +327,7 @@ def add_parser(sub, common) -> None:
     f.add_argument("--jobs", type=int, default=4, help="pages at the same time (default 4)")
     f.add_argument("--json", default="", help="also write the figures that ran and the faults to this file")
     f.add_argument("--summary", default="", help="add the list as Markdown to this file ($GITHUB_STEP_SUMMARY)")
+    f.add_argument("--sheet", default="", help="write one HTML page with small pictures of each figure to this file")
     f.add_argument("--fail", action="store_true", help="exit with 1 when there is a fault")
     g = acts.add_parser("gen", help="write the computed figures and tables of the pages of shell/")
     g.add_argument("--site", **site)
@@ -364,7 +365,7 @@ def cmd_site(args) -> int:
     site = site_dir(args.site)
     if args.action == "figures":
         return livefigs.command(public_dir(site), args.browser, args.only, args.jobs, args.json, args.summary,
-                                args.fail)
+                                args.sheet, args.fail)
     args.root = getattr(args, "root", "")
     args.cmd_action = args.action
     strict = getattr(args, "strict", False) or in_ci()

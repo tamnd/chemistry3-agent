@@ -41,6 +41,9 @@ CASES = {
     "high": bad('y="20"', 'y="4"'),
     "wide-vi": bad('"độ cao"', '"một nhãn dài hơn nhiều so với cả bức tranh này"'),
     "still": bad("(20 + v.a)", "20"),
+    "blank": "chbFigure(\"%s\", {view: \"0 0 200 100\", model: function (v) { return {y: v.a}; }, "
+             "draw: function (v) { return v.a > 5 ? '<g></g><circle cx=\"900\" cy=\"' + v.a + '\" r=\"5\"/>' : "
+             "'<circle cx=\"' + v.a + '\" cy=\"50\" r=\"5\"/>'; }});",
     "answer": bad("(20 + v.a)", "20").replace("return {y", "return {say: v.a > 5 ? 'big' : 'small', y"),
     "hole": bad("return {y", "return {say: 'hole', y"),
     "throws": bad("return {y", "if (v.a === 10) throw new Error('no such place'); return {y"),
@@ -90,7 +93,8 @@ def results(tmp_path_factory):
     write(public, "vi/read/good.html", page("good", lang="vi"))
     write(public, "read/plain.html", "<p>No figure.</p>")
     out = site / "out.json"
-    code = main(["site", "figures", "--site", str(site), "--json", str(out), "--summary", str(site / "s.md"), "--fail"])
+    code = main(["site", "figures", "--site", str(site), "--json", str(out), "--summary", str(site / "s.md"),
+                 "--sheet", str(site / "sheet.html"), "--fail"])
     return {**json.loads(out.read_text(encoding="utf-8")), "code": code, "site": site}
 
 
@@ -114,6 +118,7 @@ def test_a_good_figure_has_no_fault_and_runs_in_both_languages(results):
     ("high", "label", 'the label "độ cao" is', ["vi"]),
     ("wide-vi", "label", "at the side", ["vi"]),
     ("still", "still", "the slider a", ["en", "vi"]),
+    ("blank", "empty", "nothing in it", ["en", "vi"]),
     ("throws", "console", "no such place", ["en", "vi"]),
     ("silent", "start", "does not start", ["en"]),
     ("fetches", "console", "Connecting to 'https://example.org/x' violates", ["en", "vi"]),
@@ -125,7 +130,7 @@ def test_a_planted_fault_is_found(results, name, kind, words, langs):
 
 @pytest.mark.parametrize("name, kinds", [("words", {"number"}), ("readout", {"number"}), ("wide", {"label"}),
                                          ("high", {"label"}), ("wide-vi", {"label"}), ("still", {"still"}),
-                                         ("silent", {"start"})])
+                                         ("blank", {"empty"}), ("silent", {"start"})])
 def test_a_planted_fault_gives_no_other_kind(results, name, kinds):
     assert {k for k, *_ in faults(results, name)} == kinds
 
@@ -140,6 +145,14 @@ def test_the_exit_code_and_the_summary(results):
     text = (results["site"] / "s.md").read_text(encoding="utf-8")
     assert "| /read/still/#fig-still | still | en, vi | still: the picture does not change" in text
     assert f"{len(CASES) - 1} moving figures (0 with a simulation bundle) ran" in text
+
+
+def test_the_sheet_shows_each_figure_and_the_ones_with_a_fault_first(results):
+    text = (results["site"] / "sheet.html").read_text(encoding="utf-8")
+    order = [part.split('"')[0] for part in text.split('<section id="')[1:]]
+    assert sorted(order) == sorted(CASES) and order.index("still") < order.index("good")
+    good = text.split('<section id="good">')[1].split("</section>")[0]
+    assert good.count("data:image/jpeg;base64,/9j/") == 6 and "all high: a = 10" in good and "<li>" not in good
 
 
 def test_the_pages_and_the_corners(tmp_path):

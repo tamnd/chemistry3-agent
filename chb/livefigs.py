@@ -1,6 +1,7 @@
 """chb site figures: open each moving figure of the built website in a browser, and use it as a reader does.
 
-    chb site figures [--site DIR] [--browser chrome] [--only NAME] [--jobs 4] [--json FILE] [--summary FILE] [--fail]
+    chb site figures [--site DIR] [--browser chrome] [--only NAME] [--jobs 4] [--json FILE] [--summary FILE]
+                     [--sheet FILE] [--fail]
 
 `chb check` runs the models of the moving figures in Node (interactive.py). It does not see the page: a script that the
 Content-Security-Policy stops, a label that the picture cuts off, a slider that moves nothing. This command serves
@@ -19,6 +20,7 @@ After each step it looks at the figure. The faults:
 - console: an error in the console, an exception, or a file that does not load;
 - number: NaN, Infinity or undefined in a visible text or in a value of the picture, or a {key} that nothing filled;
 - label: a label of the picture that lies outside it, so that the reader sees a part of it or nothing;
+- empty: a picture with nothing in it that the reader can see;
 - still: a slider or the pointer that does not change the picture, also with the other sliders in other places;
 - button: a button that does nothing, or a Reset that does not bring the start picture back;
 - control: a slider that the keyboard does not reach.
@@ -27,13 +29,16 @@ Each figure runs in English and in Vietnamese. A figure whose page is not in the
 English page with the language of the page changed, so that its Vietnamese labels are looked at before the page comes.
 
 It needs the package playwright (the extra `browser` of chb) and the browser: `chrome` is the Chrome of the computer,
-and `playwright install --with-deps firefox webkit` brings the two others. With no --fail the faults are a list and the
+and `playwright install --with-deps firefox webkit` brings the two others. --sheet writes one HTML page with small
+pictures of each figure as it is at the start and with all its sliders at the low ends and at the high ends, the figures
+with a fault first, so that a person can look at all of them. With no --fail the faults are a list and the
 exit code is 0.
 """
 
 from __future__ import annotations
 
 import asyncio
+import base64
 import html
 import json
 import os
@@ -50,7 +55,7 @@ from . import csp
 
 LANGS = ("en", "vi")
 AS = "chb-lang"             # ?chb-lang=vi asks the server for a page in another language than its own
-KINDS = ("start", "console", "number", "label", "still", "button", "control")
+KINDS = ("start", "console", "number", "label", "empty", "still", "button", "control")
 HAS_FIGURE = re.compile(r"<figure\b[^>]*\sdata-figure=", re.I)
 BROWSERS = ("chrome", "chromium", "firefox", "webkit")
 
@@ -112,7 +117,7 @@ PROBE = r"""() => {
       b.classList.contains("fig-reset")]),
     look: (n) => {
       const f = figs()[n], svg = f.querySelector("svg.fig-live-svg");
-      const out = { picture: "", state: "", words: [], outside: [], values: {}, say: "" };
+      const out = { picture: "", state: "", words: [], outside: [], values: {}, say: "", empty: false };
       inputs(f).forEach((i) => { out.values[i.getAttribute("data-key")] = Number(i.value); });
       const said = Array.from(f.querySelectorAll(".readout")).map((e) => e.textContent).join(" ");
       out.state = hash(said + JSON.stringify(out.values));
@@ -122,10 +127,16 @@ PROBE = r"""() => {
         const hole = BAD.exec(e.textContent) || /\{[A-Za-z_]\w*\}/.exec(e.textContent);
         if (hole) out.words.push("the readout has " + hole[0].trim() + ": " + short(e.textContent));
       });
-      if (!svg) return out;
+      if (!svg) { out.empty = !f.querySelector("canvas"); return out; }
       out.picture = hash(svg.innerHTML);
       const box = svg.getBoundingClientRect(), view = svg.viewBox.baseVal;
       const unit = view && view.width ? box.width / view.width : 1;
+      out.empty = !Array.from(svg.querySelectorAll("text, path, line, polyline, polygon, rect, circle, ellipse, image"))
+        .some((e) => {
+          const r = e.getBoundingClientRect();
+          return (r.width > 0 || r.height > 0) && r.right > box.left && r.left < box.right && r.bottom > box.top
+            && r.top < box.bottom && !e.closest("defs") && seen(e, svg);
+        });
       svg.querySelectorAll("text").forEach((t) => {
         const text = t.textContent;
         if (!text.trim() || !seen(t, svg)) return;
@@ -168,6 +179,8 @@ class Result:
     ran: list[tuple[str, str, str, bool]] = field(default_factory=list)     # (figure, language, page, has a bundle)
     faults: list[Fault] = field(default_factory=list)
     steps: int = 0
+    # the small pictures for the sheet: (figure, language, page) -> (what it shows, a JPEG)
+    shots: dict[tuple[str, str, str], list[tuple[str, bytes]]] = field(default_factory=dict)
 
     def add(self, kind: str, name: str, what: str, page: str, lang: str, at: str = "") -> None:
         """Take a fault; the same fault at another place of the sliders or in the other language counts once."""
@@ -262,8 +275,9 @@ def corners(n: int) -> list[list[str]]:
 class Visit:
     """One page in the browser: its moving figures, one after the other."""
 
-    def __init__(self, page, base: str, path: str, lang: str, res: Result):
+    def __init__(self, page, base: str, path: str, lang: str, res: Result, sheet: bool = False):
         self.page, self.base, self.path, self.res = page, base, path, res
+        self.sheet = sheet
         self.asked = lang                       # "" for the page as it is, else the language to draw it in
         self.name, self.lang, self.at, self.where = "", lang or ("vi" if path.startswith("/vi/") else "en"), "", path
         page.on("console", self.console)
@@ -290,9 +304,23 @@ class Visit:
         self.at = ", ".join(f"{k} = {v:g}" for k, v in got["values"].items())
         for w in got["words"]:
             self.fault("number", w)
+        if got["empty"]:
+            self.fault("empty", "the picture has nothing in it")
         for text, over, side in got["outside"]:
             self.fault("label", f'the label "{text}" is {over:g} units outside the picture {side}')
         return got
+
+    async def shoot(self, n: int, what: str) -> None:
+        """A small picture of the figure as it is now, for the sheet."""
+        if not self.sheet:
+            return
+        try:
+            data = await self.page.locator("figure[data-figure]").nth(n).screenshot(type="jpeg", quality=55,
+                                                                                    timeout=5000)
+        except Exception as e:                          # the sheet has a gap, and the check goes on
+            print(f"chb: no picture of {self.name} ({what}): {str(e).splitlines()[0]}", file=sys.stderr)
+            return
+        self.res.shots.setdefault((self.name, self.lang, self.where), []).append((what, data))
 
     async def run(self, only: str = "", skip=frozenset()) -> None:
         await self.page.goto(f"{self.base}{self.path}" + (f"?{AS}={self.asked}" if self.asked else ""),
@@ -307,6 +335,7 @@ class Visit:
                 self.fault("start", "the figure does not start")
                 continue
             await self.look(n)
+            await self.shoot(n, "start")
             # a part of a Vietnamese page that is still in English has the figure of the English page: it starts, and
             # that is enough
             if self.path.startswith("/vi/") and self.lang == "en":
@@ -352,6 +381,10 @@ class Visit:
         for where in corners(len(keys)):
             await self.call("all", n, where)
             await self.look(n)
+        for where in ("low", "high") if keys and self.sheet else ():
+            await self.call("all", n, where)
+            await self.look(n)
+            await self.shoot(n, f"all {where}: {self.at}")
         await self.call("all", n, "start")
         start = await self.look(n)
         if centre := await self.call("drags", n):
@@ -377,7 +410,7 @@ class Visit:
                 self.fault("button", f'the button "{text}" does nothing')
 
 
-async def _run(public: str, browser: str, only: str, jobs: int) -> Result:
+async def _run(public: str, browser: str, only: str, jobs: int, sheet: bool) -> Result:
     from playwright.async_api import async_playwright
     res = Result()
     server = serve(public)
@@ -387,7 +420,7 @@ async def _run(public: str, browser: str, only: str, jobs: int) -> Result:
     async def visit(b, path: str, lang: str, skip=frozenset()) -> None:
         context = await b.new_context(viewport={"width": 1280, "height": 900}, reduced_motion="reduce")
         page = await context.new_page()
-        v = Visit(page, base, path, lang, res)
+        v = Visit(page, base, path, lang, res, sheet)
         try:
             await v.run(only, skip)
         except Exception as e:                          # a page that ends the browser is a fault, and the rest goes on
@@ -426,14 +459,14 @@ async def _run(public: str, browser: str, only: str, jobs: int) -> Result:
     return res
 
 
-def run(public: str, browser: str = "chrome", only: str = "", jobs: int = 4) -> Result:
+def run(public: str, browser: str = "chrome", only: str = "", jobs: int = 4, sheet: bool = False) -> Result:
     """Open the moving figures of public/ and use them. Raises SystemExit with no playwright."""
     try:
         import playwright  # noqa: F401
     except ImportError:
         raise SystemExit("chb: chb site figures needs the package playwright: install chb with its extra `browser`, "
                          "as uv pip install 'chb[browser]'") from None
-    return asyncio.run(_run(public, browser, only, jobs))
+    return asyncio.run(_run(public, browser, only, jobs, sheet))
 
 
 def line(f: Fault) -> str:
@@ -464,8 +497,42 @@ def markdown(res: Result, browser: str) -> str:
     return "\n".join(out) + "\n\n"
 
 
-def command(public: str, browser: str, only: str, jobs: int, to_json: str, summary: str, fail: bool) -> int:
-    res = run(public, browser, only, jobs)
+SHEET = """body{font:14px system-ui,sans-serif;margin:1rem;color:#222;background:#fff}
+section{border-top:1px solid #bbb;padding:.5rem 0}h2{font-size:1rem;margin:.2rem 0}ul{color:#a00;margin:.3rem 0}
+.row{display:flex;flex-wrap:wrap;gap:.5rem}
+.row div{width:300px;font-size:12px}.row img{width:300px;border:1px solid #ddd;display:block}"""
+
+
+def sheet_page(res: Result, browser: str) -> str:
+    """One HTML page, complete in itself, with each figure in each language; the figures with a fault come first."""
+    e = html.escape
+    names: dict[str, list[tuple[str, str]]] = {}
+    for name, lang, where in sorted(res.shots):
+        names.setdefault(name, []).append((lang, where))
+    for f in res.faults:
+        if f.name:
+            names.setdefault(f.name, [])
+    bad = {f.name for f in res.faults}
+    out = ["<!doctype html>", '<html lang="en"><head><meta charset="utf-8">'
+           f"<title>The moving figures in {e(browser)}</title><style>{SHEET}</style></head><body>",
+           f"<h1>The moving figures in {e(browser)}</h1><p>{e(counts(res))}.</p>"]
+    for name in sorted(names, key=lambda n: (n not in bad, n)):
+        out.append(f'<section id="{e(name)}"><h2>{e(name)}</h2>')
+        if name in bad:
+            out.append("<ul>" + "".join(f"<li>{e(line(f))}</li>" for f in res.faults if f.name == name) + "</ul>")
+        for lang, where in names[name]:
+            out.append(f"<p>{e(lang)} {e(where)}</p><div class=\"row\">")
+            for what, data in res.shots[name, lang, where]:
+                out.append(f'<div><img loading="lazy" alt="{e(name)}, {e(what)}" src="data:image/jpeg;base64,'
+                           f'{base64.b64encode(data).decode()}">{e(what)}</div>')
+            out.append("</div>")
+        out.append("</section>")
+    return "\n".join(out) + "\n</body></html>\n"
+
+
+def command(public: str, browser: str, only: str, jobs: int, to_json: str, summary: str, sheet: str,
+            fail: bool) -> int:
+    res = run(public, browser, only, jobs, bool(sheet))
     for f in res.faults:
         print(line(f))
     print(counts(res), file=sys.stderr)
@@ -476,6 +543,9 @@ def command(public: str, browser: str, only: str, jobs: int, to_json: str, summa
     if summary:
         with open(summary, "a", encoding="utf-8") as f:
             f.write(markdown(res, browser))
+    if sheet:
+        with open(sheet, "w", encoding="utf-8") as f:
+            f.write(sheet_page(res, browser))
     if not res.ran:
         print("chb: no moving figure ran", file=sys.stderr)
         return 1
