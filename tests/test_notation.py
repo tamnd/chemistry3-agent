@@ -57,6 +57,14 @@ def test_same_meaning_in_other_words():
     assert not notation.same_meaning("the multiplicity of a root", "the index of a subgroup")
 
 
+def test_bases_is_the_plural_of_base_and_of_basis():
+    for one in ("the concentration of the base", "the concentration of the basis"):
+        assert notation.same_meaning("the concentration of the bases", one)
+        assert notation._lax("the bases", one)
+    assert notation.same_meaning("the bases", "the bases of the reaction")
+    assert not notation.same_meaning("the strength of a base", "the size of a basis")
+
+
 def test_meanings_follow_the_symbols_of_a_row():
     row = notation.Row("$c$, $e$", "the focal distance and the eccentricity of a conic", [],
                        symbols=["c", "e"])

@@ -906,7 +906,7 @@ class Converter:
         self.prose.append(index.Prose(self.sec, len(self.index), self._path, line, ws, refs))
         if "**" not in ln and "idx" not in ln:
             return ln
-        found = index.hits(ln)
+        found = index.hits(ln, self.text_lang)
         names = []
         for h in found:
             if h.kind == "term" and self.concepts is not None:
@@ -1298,7 +1298,7 @@ class Converter:
         if k.formal and not self.collect:
             self.formal.append(Formal(o.kind, o.label, o.attrs.get("lean"), self._path, self._line0 + i))
         if name and o.kind in ("theorem", "algorithm"):
-            self._place(index.name_hit(name), o.anchor, i)
+            self._place(index.name_hit(name, self.text_lang), o.anchor, i)
         head = f"[{self._head_text(self.s(f'kind.{o.kind}'), num, name, i)}]{{latex-cmd=\"chbsthead\"}}"
         if o.kind == "algorithm":
             self._emit(f"[[]{{#{o.anchor}}}{head}]{{latex-cmd=\"chbalghead\"}}")

@@ -1,0 +1,3 @@
+- Fixed: The words that bold only stresses are now those of the language of the text. The Vietnamese "no" (saturated) and "an toàn" (safe) are terms in a Vietnamese text, and "không" (not) is not.
+- Fixed: The checks of the notation read "bases" as the plural of "base" and of "basis".
+- Changed: `chb substances --compare` stops when the answer of Cellar is not the CLP text, and names the page that a person can save for `--clp`. It waits 5 seconds before it asks Cellar.

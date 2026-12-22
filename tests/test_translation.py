@@ -222,6 +222,16 @@ def test_s007_curly_quotes_in_the_attributes_of_a_translation(copy):
     assert [(x.code, x.path, x.line) for x in check(Book(copy, "vi")) if x.code == "S007"] == [("S007", HOME, 9)]
 
 
+def test_i002_the_term_no_of_the_registry(copy):
+    """The Vietnamese "no" (saturated) is a term, and not the English word of stress."""
+    edit(copy, "concepts/Z.yaml", "vi: số lẻ}", "vi: no}")
+    edit(copy, HOME, "**số lẻ**", "**no**")
+    book = Book(copy, "vi")
+    assert ("I002", HOME) not in [(x.code, x.path) for x in check(book)]
+    edit(copy, HOME, "**no**", "**no** và **no nê**")
+    assert ("I002", HOME) in warnings(copy)
+
+
 def test_i002_a_home_with_no_bold_term(copy):
     edit(copy, HOME, "**số lẻ**", "số lẻ")
     d = check(Book(copy, "vi"))
