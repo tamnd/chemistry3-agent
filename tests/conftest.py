@@ -331,6 +331,7 @@ def _pages_store(tmp_path_factory, monkeypatch):
     monkeypatch.setenv("CHB_CHECK_DIR", str(tmp_path_factory.mktemp("check")))
     monkeypatch.setenv("CHB_TEX_DIR", str(tmp_path_factory.mktemp("tex")))
     monkeypatch.setenv("CHB_SITE_CHECK_DIR", str(tmp_path_factory.mktemp("sitecheck")))
+    monkeypatch.setenv("CHB_CHECK_JOBS", "1")  # a test that replaces a function counts its calls in one process
     monkeypatch.setenv("CHB_NO_WEB", "1")      # the dry run of the reader (P001) only in the tests that ask for it
     monkeypatch.setenv("CHEMISTRY3_ENV", str(tmp_path_factory.mktemp("env") / "none.env"))   # no call to Cloudflare
     monkeypatch.delenv("CLOUDFLARE_API_TOKEN", raising=False)

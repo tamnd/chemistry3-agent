@@ -1,0 +1,1 @@
+- Changed: `chb check` runs its parts (the text rules, each volume, and the dry run of each volume in each language) in processes side by side, as many as the computer has cores (`$CHB_CHECK_JOBS`; one on a Mac). The diagnostics and their order are the same as with one process.
