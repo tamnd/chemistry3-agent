@@ -163,6 +163,26 @@ def test_the_lines_under_the_title_of_a_box_stay_with_its_text(gap, tmp_path):
     assert "Materials" in kit and "Words of the lab" in kit
 
 
+@pytest.mark.skipif(not all(shutil.which(t) for t in ("tectonic", "pdftotext")), reason="needs tectonic and poppler")
+def test_a_picture_and_its_caption_are_on_one_page(tmp_path):
+    """The page ended after the picture, and the caption stood at the top of the next one (#44)."""
+    shutil.copy(asset("tex", "chemistry3.sty"), tmp_path)
+    (tmp_path / "chbcode.tex").write_text(codestyle.latex(), encoding="utf-8")
+    gaps = range(400, 500, 4)                       # one of them ends the page between the picture and its caption
+    body = "".join(f"\\clearpage\\noindent Top.\\par\\vspace*{{{g}pt}}\n"
+                   f"\\chbfig{{none{g}.pdf}}{{{g}}}{{Caption{g} starts. {'Many more words. ' * 12}}}{{fig:x{g}}}\n\n"
+                   for g in gaps)                   # a missing file prints a box with its name
+    (tmp_path / "t.tex").write_text("\\documentclass[10pt,twoside,openany]{book}\n\\RequirePackage{xcolor}\n"
+                                    "\\definecolor{chbaccent}{HTML}{0F766E}\n\\usepackage{chemistry3}\n"
+                                    "\\begin{document}\n" + body + "\\end{document}\n", encoding="utf-8")
+    r = RUN(["tectonic", "t.tex"], cwd=tmp_path, capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr[-2000:]
+    pages = RUN(["pdftotext", "-layout", "t.pdf", "-"], cwd=tmp_path, capture_output=True, text=True).stdout.split("\f")
+    for g in gaps:
+        page = next(p for p in pages if f"none{g}.pdf" in p)
+        assert f"Caption{g} starts" in page, g
+
+
 def test_the_runs_at_once_follow_chb_pandoc_jobs(monkeypatch):
     monkeypatch.delenv("CHB_PANDOC_JOBS", raising=False)
     monkeypatch.delenv("CHB_JOBS", raising=False)

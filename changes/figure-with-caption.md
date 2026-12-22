@@ -1,0 +1,1 @@
+- Fixed: A picture and the first lines of its caption are on one page of the PDF. The page could end between them.
