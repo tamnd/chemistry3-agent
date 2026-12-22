@@ -2,7 +2,9 @@
 """Check the assembled site in public/ before a deploy.
 
 It fails on:
-  - a local link, image, style sheet or font that does not resolve;
+  - a local link, image, style sheet or font that does not resolve (when the
+    site has no page of the book at all, as in the CI of tamnd/chemistry3, the
+    links into read/ and <lang>/read/ are counted and give no fault);
   - a link to a style sheet or a script without the hash of its file
     (?v=..., set by fingerprint.py at the build);
   - an em dash or an en dash in the text of a page;
@@ -247,7 +249,8 @@ def main() -> int:
     memo: dict = {}
     exists: dict[Path, bool] = {}
     targets: dict = {}
-    read = 0
+    read = unknown = 0
+    book = any(reader_page(p.relative_to(root)) for p in pages)     # the CI of tamnd/chemistry3 has no page of the book
     for page in pages:
         rel = page.relative_to(root)
         data = page.read_bytes()
@@ -267,7 +270,10 @@ def main() -> int:
             target = local_target(root, page, ref, targets)
             if target and target not in exists:
                 exists[target] = target.exists()
-            if target and not exists[target]:
+            if target and not exists[target] and not book and target.is_relative_to(root) \
+                    and reader_page(target.relative_to(root)):
+                unknown += 1
+            elif target and not exists[target]:
                 faults.append(f"{rel}: broken link {ref}")
             elif "#" in ref and len(ref.split("#", 1)[1]) > 0 and (target or ref.startswith("#")):
                 links.append((str(rel), target or page, ref))     # a page of the site: its ids are known
@@ -286,6 +292,8 @@ def main() -> int:
         save_cache(cache, key, new)
     for f in faults:
         print(f)
+    if unknown:
+        print(f"{unknown} links into the book were not checked, the book is not here")
     print(f"checked {len(pages)} pages ({read} read, {len(pages) - read} unchanged since the last check): "
           f"{len(faults)} faults")
     return 1 if faults else 0
