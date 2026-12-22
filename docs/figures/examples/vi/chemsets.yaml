@@ -1,0 +1,14 @@
+# The labels of docs/figures/examples/chemsets.py in Vietnamese.
+"first ionization energy (eV)": "năng lượng ion hoá thứ nhất (eV)"
+"no value": "thiếu số liệu"
+"burette": "buret"
+"conical flask": "bình tam giác"
+"(a)~titration": "(a)~chuẩn độ"
+"thermometer": "nhiệt kế"
+"condenser": "ống sinh hàn"
+"water in": "nước vào"
+"water out": "nước ra"
+"(b)~distillation": "(b)~chưng cất"
+'(a)~$\mathrm{Fe}$, $8$ neighbours, $68\%$': '(a)~$\mathrm{Fe}$, $8$ nguyên tử kề bên, $68\%$'
+'(b)~$\mathrm{Cu}$, $12$ neighbours, $74\%$': '(b)~$\mathrm{Cu}$, $12$ nguyên tử kề bên, $74\%$'
+'(c)~$\mathrm{Mg}$, $12$ neighbours, $74\%$': '(c)~$\mathrm{Mg}$, $12$ nguyên tử kề bên, $74\%$'

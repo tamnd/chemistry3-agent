@@ -140,6 +140,8 @@ def block_slope(c):
 | Acids and bases | `ph(strong, [Weak(c, pka, top)])` (the pH from the charge balance), `Titration(25, 0.1, 0.1, pka=(4.76,))` with `ph(v)`, `equivalence()` and `curve(to)`, `indicator(frame, 8.2, 10.0, "phenolphthalein")` (the band of an indicator). Activities are taken as concentrations |
 | Energy profiles | `profile(c, levels, source="")` draws the path through the levels, and `rise(i, j, label, x)` of its result marks a difference. With no source the figure says "drawn, not measured" and gives no numbers |
 | Spectra | `spectrum` (a frame with the larger number on the left), `Signal(shift, protons, couplings)` with `nmr` and `sample` (the splitting is of the first order), `Diatomic(we, wexe, be, alpha, de)` with `band(T)` and `transmittance` (the lines P and R of a molecule of two atoms). A calculated spectrum must say so in the figure or in its caption |
+| The periodic table | `ptable(c, values, steps, title)` (a property in 2 to 6 steps of one hue; an element with no value is white, and the key says so), `ptable(c, colours={...})` for classes, `only={...}` for a part of the table, `group`, `period` |
+| Glassware | `glass.beaker`, `glass.conical_flask`, `glass.cylinder`, `glass.volumetric_flask`, `glass.round_flask`, `glass.test_tube`, `glass.burette(c, tip, 50, reading=12.5)`, `glass.stand`, `glass.heater`, `glass.thermometer`, `glass.still` (still head, condenser and bend). The units are cm and mL: the size follows from the capacity, and the level from the volume. `piece.port("mouth")` is the place for the next part |
 
 The graphs are drawn in a `Frame` of the physics kit: `f = ph.Frame(...)`, then `f.axes(...)` and `f.curve(titration.curve(40))`.
 
