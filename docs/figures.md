@@ -74,6 +74,7 @@ Other modules:
 - `linalg`: `parallelogram`, `lattice`, `combination`, `unit_square` (the image of the unit square and its area), `planes_meet` (three planes in depth order, cut to a box, each in its own light tint and with its own outline through `edges`, the meeting set in the accent), `row_reduction` and `complex_plane`.
 - `elements`: the colours of the elements, described below.
 - `physics`: the physics kit, described below.
+- `chem`: the chemistry kit, described below.
 - `mpl`: `setup`, `new`, `save` and `accent` for matplotlib, with the fonts of the book and output that is the same at each run.
 
 The old forms of a program still work: a module with a function `tikz()` that gives back the body of a TikZ picture, or with `draw(base)` that writes `base.pdf` and `base.svg` (or `base.png`) itself. `picture(canvas, w, h)` gives the TikZ of a canvas for a `tikz()` function.
@@ -122,6 +123,23 @@ def block_slope(c):
     ph.force(c, b.center, (0, -1.4), "m g")
     ph.force(c, b.center, 1.4 * s.n, "N")
 ```
+
+## The chemistry kit: three views and particles
+
+`from chb.figlib import chem as ch` gives the helpers for chemistry. The numbers come first: a program gives amounts or counts, and the library turns them into whole particles, puts them at random places from a seed, and counts the atoms again. Do not put a particle by hand.
+
+| Group | Helpers |
+| --- | --- |
+| Species | `atoms_of("Ca(OH)2")`, `tex("SO4^2-", "aq")`, `terms` and `equation({"H2": 2, "O2": 1}, {"H2O": 2})` (an equation that is not balanced in atoms and charge is an error). A species is written as on a line of text, and a charge of more than one has a caret |
+| Counts | `gas_amount(p, V, T)` (bar, litre, kelvin), `from_amounts({"Na+": 0.08}, each=0.01)` (an amount that is not a whole number of particles is an error), `react(contents, left, right)` (runs until a reactant is used up), `conserved(before, after)` |
+| Three views | `three_views(see, do, symbols)`: what you see, what the particles do, what the symbols say, always in this order and in one frame of 10 by 9 units |
+| Vessels | `box`, `piston`, `beaker(c, x, y, w, h, volume=50, marks=(50, 100))` (the level follows from the volume); each gives a `Vessel` with the box inside it |
+| Particles | `fill(c, vessel, {"N2": 4, "H2": 9}, state="gas", seed=1, show="mark")` with the states `gas`, `liquid` (the particles touch, and the top follows from their number) and `solid`; `molecule`, `key(..., count=True)`, `not_to_scale` |
+| Crystals | `rock_salt`, `caesium_chloride`, `zinc_blende`, `fcc`, `bcc`, `hcp`, `simple_cubic`, `diamond`, or a `Crystal` with your own basis and cell; `counted` (the atoms of a cell by the shares of its sites, checked against the basis), `neighbours`, `packing`; `crystal(c, lattice, cells=(1, 1, 1))` draws it through the camera of the figure, and `layer` draws its bottom layer from above |
+
+- Each drawing of particles needs a scale bar or the words of `not_to_scale`. For ions in water use `water=True`, since the water molecules are not in the picture.
+- Use `show="symbol"` when a ball has a radius of 7 pt or more, and `show="mark"` with a `key` when it is smaller.
+- The shapes of the common small molecules are in `particles.CENTRED`. They are flat models: only the angle of water is a measured one. Give `shapes={"X": [(symbol, x, y), ...]}` for another molecule.
 
 ## Pictures beside the programs
 

@@ -3,6 +3,9 @@ and the page docs/figures/gallery.md with each picture and its program.
 
     uv run python scripts/gallery.py          # needs tectonic, pdftocairo and pdfseparate
 
+An example file with the labels in Vietnamese, docs/figures/examples/vi/<file>.yaml, also gives each of its pictures in
+that language, <name>.vi.png. The form of the file is the one of chb/figlib/i18n.py.
+
 The PNGs are 8-bit palette images at 150 dpi, each less than 60 KB.
 """
 
@@ -20,7 +23,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
 from chb import figs  # noqa: E402
-from chb.figlib import make  # noqa: E402
+from chb.figlib import i18n, make  # noqa: E402
 
 OUT = os.path.join(ROOT, "docs", "figures")
 DPI = 150
@@ -38,6 +41,12 @@ def png(pdf: str, dest: str):
     im.save(dest, optimize=True)
 
 
+def sidecar(path: str) -> str:
+    """The file with the Vietnamese labels of a file of examples."""
+    folder, name = os.path.split(path)
+    return os.path.join(folder, "vi", name[:-3] + ".yaml")
+
+
 def main() -> int:
     pages = []
     failed = 0
@@ -45,6 +54,14 @@ def main() -> int:
         code = re.search(r'^CODE = "(\w+)"', open(path).read(), re.M).group(1)
         mod, registered = figs._load(path, code)
         items = [(name, make(f)) for name, f in registered.items()]
+        side = sidecar(path)
+        if os.path.exists(side):
+            words = i18n.load(side)
+            for name, tikz in list(items):
+                left = [x for x in i18n.labels(tikz, words) if x not in words]
+                if left:
+                    raise SystemExit(f"{os.path.relpath(side, ROOT)}: no entry for {left} of {name}")
+                items.append((name + ".vi", i18n.decimal_comma(i18n.translate(tikz, words))))
         with tempfile.TemporaryDirectory() as tmp:
             bad = figs.compile_tikz(code, items, tmp)
             failed += len(bad)
@@ -56,7 +73,7 @@ def main() -> int:
     big = [p for p in glob.glob(os.path.join(OUT, "*.png")) if os.path.getsize(p) > LIMIT]
     for p in big:
         print(f"{os.path.relpath(p, ROOT)}: {os.path.getsize(p)} bytes, more than {LIMIT}", file=sys.stderr)
-    n = sum(len(r) for *_, r in pages)
+    n = sum(len(r) for *_, r in pages)       # an example counts once, in one language or in two
     print(f"{n} examples drawn, {failed} failed")
     return 1 if failed or big else 0
 
@@ -69,10 +86,13 @@ def write_page(pages):
     for path, mod, registered in pages:
         out += [f"## {os.path.basename(path)}", "", (mod.__doc__ or "").strip().split("\n")[0], ""]
         for name, f in registered.items():
-            doc = inspect.getdoc(f.fn) or ""
+            doc = re.sub(r"(?<!\n)\n(?!\n)", " ", inspect.getdoc(f.fn) or "")      # one paragraph is one line
             src = inspect.getsource(f.fn)
             src = re.sub(r'\n    """.*?"""\n', "\n", src, count=1, flags=re.S)
-            out += [f"### {name}", "", doc, "", f"![{name}]({name}.png)", "", "```python", src.rstrip(), "```", ""]
+            out += [f"### {name}", "", doc, "", f"![{name}]({name}.png)", ""]
+            if os.path.exists(sidecar(path)):
+                out += ["In Vietnamese:", "", f"![{name} in Vietnamese]({name}.vi.png)", ""]
+            out += ["```python", src.rstrip(), "```", ""]
     open(os.path.join(OUT, "gallery.md"), "w").write("\n".join(out))
 
 
