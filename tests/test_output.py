@@ -65,12 +65,12 @@ def test_the_preamble_names_the_series_and_the_author(handbook):
     assert "\\chbtitlepage{Chemistry 3.0}" in tex and "\\chbcover{cover.png}" in tex
 
 
-def test_the_books_have_the_rust_accent(handbook, tmp_path):
+def test_the_books_have_the_teal_accent(handbook, tmp_path):
     book = Book(handbook())
     tex = latex.main_tex(book, book.volume("Y1"), "0.1.0", "2026-12-14")
-    assert "\\definecolor{chbaccent}{HTML}{A1381B}" in tex
+    assert "\\definecolor{chbaccent}{HTML}{0F6868}" in tex
     css = open(epub.volume_css(book.volume("Y1"), str(tmp_path)), encoding="utf-8").read()
-    assert "#A1381B" in css
+    assert "#0F6868" in css
     for blue in ("#2B59C3", "#20448f", "#1A3FAF", "#F1F4FB"):
         assert blue not in css
 

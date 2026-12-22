@@ -38,13 +38,13 @@ def test_gen_writes_the_marked_parts(tmp_path, capsys):
     def marked(*names):
         return "".join(f"<!-- gen:{n} -->old<!-- /gen:{n} -->\n" for n in names)
     # the parts may be on any page of the shell; a template of the builder is left alone
-    figures = ("orbit", "orbit-readout", "projectile", "projectile-readout")
+    figures = ("fade", "fade-readout", "titration", "titration-readout")
     (shell / "about" / "index.html").write_text(marked(*figures, *(f"{n}-vi" for n in figures[:3])))
     (shell / "map" / "index.html").write_text(marked("shelf-map", "shelf-map-vi"))
-    (shell / "layout" / "page.html").write_text(marked("projectile-readout-vi"))
-    assert main(["site", "gen", "--site", str(tmp_path)]) == 1          # projectile-readout-vi is on no page
+    (shell / "layout" / "page.html").write_text(marked("titration-readout-vi"))
+    assert main(["site", "gen", "--site", str(tmp_path)]) == 1          # titration-readout-vi is on no page
     assert main(["site", "gen", "--check", "--site", str(tmp_path)]) == 1
-    (shell / "index.html").write_text(marked("projectile-readout-vi"))
+    (shell / "index.html").write_text(marked("titration-readout-vi"))
     assert main(["site", "gen", "--check", "--site", str(tmp_path)]) == 1
     assert main(["site", "gen", "--site", str(tmp_path)]) == 0
     assert main(["site", "gen", "--check", "--site", str(tmp_path)]) == 0

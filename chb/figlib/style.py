@@ -1,7 +1,7 @@
 """The look of every figure: the palette, the series colours, the line weights, the sizes and the fonts.
 
 The palette follows the site and the PDF: ink for text, axes and points, muted grey for constructions, a light grey for
-grids, and one accent for the main object of a figure. The accent is the rust red A1381B of the site (--accent of
+grids, and one accent for the main object of a figure. The accent is the teal 0F6868 of the site (--accent of
 chemistry3.css in light mode), the same in every volume; the dark mode of the site inverts the figures. Regions are
 light tints of a colour, never a new colour. A figure that shows several series of data uses the series colours in their
 fixed order instead of the accent; it does not mix the two.
@@ -53,11 +53,11 @@ MAX_HEIGHT = 3.6      # a figure and its caption leave room for text on the page
 
 DPI = 300
 
-# The accent of every figure: the rust red of the site (--accent in light mode). The shelf hue of a volume
+# The accent of every figure: the teal of the site (--accent in light mode). The shelf hue of a volume
 # (chb.util.shelf_hue) colours the headings of its PDF, not its figures. ACCENT_DARK is the accent of the site in dark
 # mode, for a dark variant of a figure; chb draws no dark variant yet.
-ACCENT = "A1381B"
-ACCENT_DARK = "F2A07F"
+ACCENT = "0F6868"
+ACCENT_DARK = "7CCFCB"
 
 # The words of a grey label are a darker grey than grey lines, so that a small grey label stays easy to read.
 MUTED_TEXT = "4B5563"
@@ -89,7 +89,7 @@ def accent() -> str:
 
 
 NAMES = {"ink": INK, "muted": MUTED, "grey": MUTED, "mutedtext": MUTED_TEXT, "light": LIGHT, "white": WHITE,
-         "rust": ACCENT, **{f"series{i + 1}": c for i, c in enumerate(SERIES)}}
+         "teal": ACCENT, **{f"series{i + 1}": c for i, c in enumerate(SERIES)}}
 
 
 def hexof(name: str) -> str:

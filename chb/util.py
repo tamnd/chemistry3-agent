@@ -20,14 +20,14 @@ def tex(s: str) -> str:
     return "".join(out)
 
 
-# The accent of the books (the PDF and the EPUB) of every volume: the rust red of the site (--accent of
+# The accent of the books (the PDF and the EPUB) of every volume: the teal of the site (--accent of
 # chemistry3.tamnd.com) and of the figures (chb.figlib.style.ACCENT). The shelf of a volume shows in the cloth of its
 # cover (chb.cover), not in the colour of its headings.
-BOOK_ACCENT = "A1381B"
+BOOK_ACCENT = "0F6868"
 
 
 def book_accent(code: str = "") -> str:
-    """The accent colour of the headings, rules and boxes of a book, as RRGGBB: the rust red in every volume."""
+    """The accent colour of the headings, rules and boxes of a book, as RRGGBB: the teal in every volume."""
     return BOOK_ACCENT
 
 

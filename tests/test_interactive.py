@@ -13,6 +13,7 @@ import shutil
 import subprocess
 
 import pytest
+import yaml
 
 from chb import interactive, website
 from chb.__main__ import main
@@ -59,10 +60,10 @@ checks:
 def test_the_registry_has_the_figures_of_chb_and_of_the_handbook():
     figs, faults = interactive.registry(ROOT)
     assert faults == []
-    assert {"orbit", "projectile", "gnomons"} <= set(figs)
-    assert figs["orbit"].inputs[0]["key"] == "k100" and figs["orbit"].inputs[0]["start"] == 120
+    assert {"fade", "titration", "gnomons"} <= set(figs)
+    assert figs["fade"].inputs[0]["key"] == "t10" and figs["fade"].inputs[0]["start"] == 10
     assert figs["gnomons"].folder.endswith(os.path.join("interactive", "gnomons"))
-    assert interactive.names(ROOT) >= {"orbit", "projectile", "gnomons"}
+    assert interactive.names(ROOT) >= {"fade", "titration", "gnomons"}
     # the wheel ships the registry with the other tools of the site
     assert os.path.isfile(website.tool(os.path.join("figures", "figures.js")))
 
@@ -75,16 +76,16 @@ def test_a_bad_folder_is_a_fault(tmp_path):
     figure(top, "bad-label", GOOD.replace('"<var>x</var>"', '"<script>x</script>"'))
     figure(top, "wrong-name", GOOD, 'chbFigure("other", {});\n')
     figure(top, "no-check", GOOD.split("checks:")[0])
-    figure(top, "orbit", GOOD.replace("a: 3", "a: 4"))
+    figure(top, "fade", GOOD.replace("a: 3", "a: 4"))
     figs, faults = interactive.registry(str(tmp_path))
     assert "good" in figs and not {"no-js", "bad-range", "bad-label", "wrong-name", "no-check"} & set(figs)
     text = "\n".join(faults)
     for want in ("no-js: figure.js is missing", "bad-range/figure.yaml: input 1 needs min < max",
                  "bad-label/figure.yaml: readout 1 label (en) may hold only", 'wrong-name/figure.js: it must call',
                  "no-check/figure.yaml: a moving figure needs at least one check",
-                 "interactive/orbit: chb ships a moving figure of this name"):
+                 "interactive/fade: chb ships a moving figure of this name"):
         assert want in text, want
-    assert figs["orbit"].folder.startswith(interactive.shipped())
+    assert figs["fade"].folder.startswith(interactive.shipped())
 
 
 @needs_node
@@ -111,45 +112,56 @@ def test_a_model_that_misses_a_check_is_a_fault(tmp_path):
 
 
 @needs_node
-def test_the_figures_draw_what_gen_py_draws():
-    """orbit and projectile of site/figures/ give the readout and the curves of site/gen.py, which draws the
-    pictures of the about page for the reader with JavaScript off."""
+@pytest.mark.parametrize("lang", ["en", "vi"])
+def test_the_figures_draw_what_gen_py_draws(lang):
+    """fade and titration of site/figures/ give the readout and the drawing of site/gen.py, which draws the pictures
+    of the about page for the reader with JavaScript off, at each step of the sliders and in both languages."""
     gen = module("gen_of_the_site", website.tool("gen.py"))
     figs, _ = interactive.registry(None)
     script = """
 const rt = require(process.argv[1]); require(process.argv[2]); require(process.argv[3]);
-const t = {num: (x, d) => rt.num(x, d, false), f2: rt.f2, lang: "en"};
-const out = {orbit: {}, projectile: {}};
-for (let k = 50; k <= 150; k += 5) {
-  const m = rt.figures.orbit.model({k100: k});
-  out.orbit[k] = [m.k, m.e, m.a, m.T, m.say, rt.figures.orbit.draw({k100: k}, m, t)];
+const lang = process.argv[4], t = {num: (x, d) => rt.num(x, d, lang === "vi"), f2: rt.f2, lang: lang};
+const out = {fade: [], titration: []}, f = rt.figures;
+for (let k = 0; k <= 50; k++) {
+  const m = f.fade.model({t10: k});
+  out.fade.push([m.t, m.pct, m.n, m.say, f.fade.draw({t10: k}, m, t)]);
 }
-for (let d = 5; d <= 85; d += 5) {
-  const m = rt.figures.projectile.model({deg: d});
-  out.projectile[d] = [m.R, m.H, m.t, m.alt, m.say, rt.figures.projectile.draw({deg: d}, m, t)];
+for (let k = 0; k <= 80; k++) {
+  const m = f.titration.model({V: k / 2});
+  out.titration.push([m.pH, m.say, f.titration.draw({V: k / 2}, m, t)]);
 }
 process.stdout.write(JSON.stringify(out));
 """
-    r = subprocess.run([NODE, "-e", script, os.path.join(interactive.shipped(), "figures.js"),
-                        figs["orbit"].script, figs["projectile"].script], capture_output=True, text=True, check=True)
+    r = subprocess.run([NODE, "-e", script, os.path.join(interactive.shipped(), "figures.js"), figs["fade"].script,
+                        figs["titration"].script, lang], capture_output=True, text=True, check=True)
     js = json.loads(r.stdout)
-    for k100 in range(50, 155, 5):
-        k, e, a, T, say, svg = js["orbit"][str(k100)]
-        want = gen.orbit_state(k100)
-        if want[2] is None:
-            assert a is None and T is None and [k, e] == pytest.approx(list(want[:2]), abs=1e-12)
-        else:
-            assert [k, e, a, T] == pytest.approx(list(want), abs=1e-12)
-        assert f'd="{gen.orbit_path(k100 / 100)}"' in svg and gen.orbit_arrow(k100 / 100) in svg
-        assert gen.orbit_readout("en", k100).count(gen.ORBIT_SAY["en"][say]) == 2      # the text and data-say-
-    for deg in range(5, 90, 5):
-        r_, h, t, alt, say, svg = js["projectile"][str(deg)]
-        assert [r_, h, t] == pytest.approx(list(gen.projectile_state(deg)), abs=1e-12) and alt == 90 - deg
-        for line in gen.projectile_body(deg).split("\n"):
-            assert line in svg
-        assert say == ("best" if deg == 45 else "same")
-    # the controls of the registry are those of the about page
-    assert figs["orbit"].inputs[0]["start"] == gen.OK and figs["projectile"].inputs[0]["start"] == gen.PA
+    assert len(js["fade"]) == 51 and len(js["titration"]) == 81
+    for t10, (t, pct, n, say, svg) in enumerate(js["fade"]):
+        assert [t, pct, n] == pytest.approx(list(gen.fade_state(t10)), abs=1e-12) and say == gen.fade_say(t10)
+        for part in (gen.fade_frame(lang), gen.fade_body(t10), gen.FADE_GLASS):
+            assert part.replace("\n", "") in svg
+    for k, (ph, say, svg) in enumerate(js["titration"]):
+        assert ph == pytest.approx(gen.titration_ph(k / 2), abs=1e-12) and say == gen.titration_say(k / 2)
+        for part in (gen.titration_frame(lang), gen.titration_body(k / 2), gen.TITR_GLASS):
+            assert part.replace("\n", "") in svg
+    # the controls and the sentences of the registry are those of the about page
+    assert figs["fade"].inputs[0]["start"] == gen.FT10 and figs["titration"].inputs[0]["start"] == gen.TV
+    for name, texts in (("fade", gen.FADE_SAY), ("titration", gen.TITR_SAY)):
+        with open(os.path.join(interactive.shipped(), name, "figure.yaml"), encoding="utf-8") as f:
+            assert {k: v[lang] for k, v in yaml.safe_load(f)["say"].items()} == texts[lang]
+
+
+def test_the_crowd_follows_the_curve():
+    """The 100 particles of fade are a fair draw: at each time the count is within three standard deviations of the
+    law, and the crowd is not the law itself."""
+    gen = module("gen_of_the_site", website.tool("gen.py"))
+    off = []
+    for t10 in range(51):
+        _, pct, n = gen.fade_state(t10)
+        p = pct / 100
+        assert abs(n - 100 * p) <= 3 * (100 * p * (1 - p)) ** 0.5 + 1e-9
+        off.append(abs(n - pct))
+    assert max(off) > 3
 
 
 @needs_node
@@ -171,22 +183,22 @@ process.stdout.write(JSON.stringify(out));
 
 def test_the_controls_of_a_figure():
     figs, _ = interactive.registry(None)
-    page = ('<figure id="fig-a" class="fig" data-figure="projectile"><svg class="fig-img"></svg>\n'
-            '<figcaption>A ball.</figcaption></figure><figure data-figure="nothing"><figcaption>x</figcaption>'
+    page = ('<figure id="fig-a" class="fig" data-figure="titration"><svg class="fig-img"></svg>\n'
+            '<figcaption>A curve.</figcaption></figure><figure data-figure="nothing"><figcaption>x</figcaption>'
             "</figure>")
     faults: list[str] = []
     out, used = interactive.apply(page, figs, "vi", "Kéo thanh trượt.", "Đặt lại", faults)
-    assert used == ["projectile"] and faults == ["the moving figure nothing is not in the registry"]
-    assert '<label for="fig-a-1-deg">Góc ném, <var>θ</var></label>' in out
-    assert '<input id="fig-a-1-deg" type="range" data-key="deg" min="5" max="85" step="5" value="30">' in out
-    assert '<span class="ro-v" data-key="R" data-digits="1"></span> m</span>' in out
-    assert '<span class="ro-v" data-key="deg" data-digits="0"></span>°</span>' in out
-    assert 'data-say-same="Góc {alt}° cho cùng tầm xa."' in out
-    assert out.index('class="fig-help" hidden>Kéo thanh trượt. <button') < out.index("<figcaption>A ball.")
+    assert used == ["titration"] and faults == ["the moving figure nothing is not in the registry"]
+    assert '<label for="fig-a-1-V">Thể tích base đã thêm, <var>V</var> (mL)</label>' in out
+    assert '<input id="fig-a-1-V" type="range" data-key="V" min="0" max="40" step="0.5" value="12.5">' in out
+    assert '<span class="ro-v" data-key="V" data-digits="1"></span> mL</span>' in out
+    assert '<span class="ro-v" data-key="pH" data-digits="2"></span></span>' in out
+    assert 'data-say-acid="Chỉ có acid yếu và nước."' in out
+    assert out.index('class="fig-help" hidden>Kéo thanh trượt. <button') < out.index("<figcaption>A curve.")
     head = interactive.head("/vi/read/", used)
     assert head.split("\n")[:3] == ['<link rel="stylesheet" href="/vi/read/figures/figures.css">',
                                     '<script src="/vi/read/figures/figures.js" defer></script>',
-                                    '<script src="/vi/read/figures/projectile.js" defer></script>']
+                                    '<script src="/vi/read/figures/titration.js" defer></script>']
     assert interactive.head("/read/", []) == ""
 
 
@@ -235,7 +247,7 @@ def test_the_reader_page_of_a_moving_figure(site):
     assert 'data-say-square="The {n} pieces fill a square of {n} by {n} dots."' in fig
     for f in ("figures.js", "figures.css", "gnomons.js"):
         assert (site / "figures" / f).is_file()
-    assert not (site / "figures" / "orbit.js").exists()         # only the figures of the pages
+    assert not (site / "figures" / "fade.js").exists()         # only the figures of the pages
     # a page with no moving figure loads none of these files
     assert "figures.js" not in (site / "z0" / "parity" / "index.html").read_text(encoding="utf-8")
     check_site = module("check_site", website.tool("check_site.py"))
@@ -264,16 +276,16 @@ def test_check_site_wants_the_scripts_of_a_moving_figure():
     from pathlib import Path
     check_site = module("check_site", website.tool("check_site.py"))
     body = ('<!doctype html><html lang="en"><head><title>t</title>{head}</head><body><main>'
-            '<figure data-figure="orbit"><figcaption>c</figcaption></figure></main></body></html>')
+            '<figure data-figure="fade"><figcaption>c</figcaption></figure></main></body></html>')
     bare = check_site.read_page(Path("a/index.html"), body.format(head=""), [])["faults"]
-    assert "the moving figure 'orbit' has no script figures/orbit.js" in bare
+    assert "the moving figure 'fade' has no script figures/fade.js" in bare
     assert "a page with a moving figure does not load figures/figures.js" in bare
     good = body.format(head='<script src="/figures/figures.js?v=1" defer></script>'
-                            '<script src="/figures/orbit.js?v=2" defer></script>')
+                            '<script src="/figures/fade.js?v=2" defer></script>')
     assert not [f for f in check_site.read_page(Path("a/index.html"), good, [])["faults"] if "moving" in f]
 
 
 def test_a_page_with_a_moving_figure_loads_whole_from_its_pack():
     pack = website.pack_module()
-    assert pack.MOVING.search(b'<figure id="fig-a" class="fig" data-figure="orbit">')
+    assert pack.MOVING.search(b'<figure id="fig-a" class="fig" data-figure="fade">')
     assert not pack.MOVING.search(b'<figure id="fig-a" class="fig">')

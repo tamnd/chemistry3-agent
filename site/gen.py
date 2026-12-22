@@ -12,12 +12,12 @@ below; it is safe to run again (the output is the same).
     python3 gen.py [--check] [DIR]       the same without chb (DIR defaults to $CHEMISTRY3_SITE, else .)
 
 Parts (each NAME also has the Vietnamese part NAME-vi):
-  orbit, orbit-readout             Figure 1: the orbit of a planet for a launch speed
-  projectile, projectile-readout   Figure 2: the path of a ball for a launch angle
-  shelf-map                        Table 1: the volumes planned at each level, by shelf
+  fade, fade-readout             Figure 1: a dye that fades, in three views
+  titration, titration-readout   Figure 2: the pH when a base is added to acetic acid
+  shelf-map                      Table 1: the volumes planned at each level, by shelf
 
 The figures are the states that the page shows when JavaScript is off. The
-moving figures orbit and projectile of site/figures/ (figures.js, chb/interactive.py)
+moving figures fade and titration of site/figures/ (figures.js, chb/interactive.py)
 draw them with the same rules when the reader moves them; the readouts carry
 the keys, the decimals and the sentences that figures.js fills in.
 """
@@ -44,135 +44,168 @@ def num(x: float, digits: int, lang: str) -> str:
     return s.replace(".", ",") if lang == "vi" else s
 
 
-# ---------------------------------------------------------------- orbit
+# ---------------------------------------------------------------- fade
 
-# Figure 1. A planet starts at the distance r0 from the Sun with a speed v at a
-# right angle to the line to the Sun. In units with GM = 1 and r0 = 1, the
-# speed of the circular orbit is 1, and with k = v / v_c the orbit is the conic
-#     r(theta) = k^2 / (1 + (k^2 - 1) cos theta),
-# with eccentricity e = |k^2 - 1|. For k < sqrt(2) it is an ellipse with the
-# semi-major axis a = 1 / (2 - k^2) and the period T = a^(3/2) in units of the
-# period of the circular orbit. For k > sqrt(2) the planet escapes.
-OK = 120  # the launch speed in hundredths of v_c that the page shows without JavaScript
-OSX, OSY = 210, 120  # the Sun in the viewBox
-OU = 40  # pixels of the viewBox for r0
-OW, OH = 300, 240  # the viewBox
-OSTEPS = 360  # samples of the orbit
-OMAX = 12.0  # the orbit is not drawn past this distance
-
-
-def ox(x: float) -> str:
-    return f"{OSX + x * OU:.2f}"
+# Figure 1, the three views of a violet dye that loses its colour in a strong
+# excess of base. The base is in excess, so each dye particle has the same
+# chance to react in each second, and the concentration follows
+#     c / c0 = 2^(-t / T),
+# with the half-life T. The figure shows the same moment three times: the
+# beaker, 100 particles, and the curve. Each particle gets a lifetime from the
+# exponential distribution, -T log2(u), with u from a small random generator
+# with a fixed seed, so the crowd follows the curve and is never exactly on it.
+FT10 = 10  # the time in tenths of a half-life that the page shows without JavaScript
+FW, FH = 360, 186  # the viewBox
+FN = 100  # particles
+FSEED = 2148
+FBX, FBY, FBW, FBH = 112, 36, 92, 116  # the box of the particles
+FX0, FY0, FSX, FSY = 240, 152, 21, 100  # the origin of the graph, pixels for a half-life and for c = c0
 
 
-def oy(y: float) -> str:
-    return f"{OSY - y * OU:.2f}"
+def f2(x: float) -> str:
+    return f"{x:.2f}"
 
 
-def orbit_path(k: float) -> str:
-    """The orbit as an SVG path, broken where the conic leaves the view or goes to infinity."""
-    k2 = k * k
-    out, pen = [], False
-    for i in range(OSTEPS + 1):
-        t = 2 * math.pi * i / OSTEPS
-        d = 1 + (k2 - 1) * math.cos(t)
-        r = k2 / d if d > 1e-9 else math.inf
-        if r > OMAX:
-            pen = False
-            continue
-        out.append(("L" if pen else "M") + f"{ox(r * math.cos(t))},{oy(r * math.sin(t))}")
-        pen = True
-    return " ".join(out)
+def fade_particles() -> list[tuple[float, float, float]]:
+    """The place in the box and the lifetime, in half-lives, of each particle."""
+    x = FSEED
+    u = []
+    for _ in range(3 * FN):
+        x = x * 16807 % 2147483647  # the generator of Park and Miller; its products are exact in JavaScript too
+        u.append(x / 2147483647)
+    out = []
+    for i in range(FN):
+        cx = FBX + FBW * (i % 10 + 0.5 + 0.44 * (u[3 * i] - 0.5)) / 10
+        cy = FBY + FBH * (i // 10 + 0.5 + 0.56 * (u[3 * i + 1] - 0.5)) / 10
+        out.append((cx, cy, -math.log2(u[3 * i + 2])))
+    return out
 
 
-def orbit_arrow(k: float) -> str:
-    """The velocity arrow at the planet, of length proportional to k."""
-    x, y0, y1 = OSX + OU, OSY, OSY - 34 * k
-    head = 6
-    return (
-        f'<line class="vel" x1="{x:.2f}" y1="{y0:.2f}" x2="{x:.2f}" y2="{y1 + head:.2f}"/>'
-        f'<polygon class="vel head" points="{x:.2f},{y1:.2f} '
-        f'{x - 3.5:.2f},{y1 + head + 1:.2f} {x + 3.5:.2f},{y1 + head + 1:.2f}"/>'
-    )
+def fade_state(t10: int) -> tuple[float, float, int]:
+    """The time in half-lives, the part of the dye that is left in per cent, and the number of particles left."""
+    t = t10 / 10
+    return t, 100 * 2.0**-t, sum(1 for p in fade_particles() if p[2] > t)
 
 
-ORBIT_TEXT = {
+def fade_curve() -> str:
+    return " ".join(f"{f2(FX0 + i / 10 * FSX)},{f2(FY0 - FSY * 2.0 ** (-i / 10))}" for i in range(51))
+
+
+def fade_steps(t: float) -> str:
+    """The count of the particles until the time t, as a staircase."""
+    y = FY0 - FSY
+    pts = [f"{f2(FX0)},{f2(y)}"]
+    n = FN
+    for life in sorted(p[2] for p in fade_particles()):
+        if life > t:
+            break
+        x = FX0 + life * FSX
+        n -= 1
+        pts.append(f"{f2(x)},{f2(FY0 - FSY * (n + 1) / FN)}")
+        pts.append(f"{f2(x)},{f2(FY0 - FSY * n / FN)}")
+    pts.append(f"{f2(FX0 + t * FSX)},{f2(FY0 - FSY * n / FN)}")
+    return " ".join(pts)
+
+
+def fade_body(t10: int) -> str:
+    """The parts of the figure that change with the time."""
+    t, pct, _ = fade_state(t10)
+    out = [f'<rect class="dye" x="17" y="66" width="68" height="85" rx="5" fill-opacity="{f2(0.9 * pct / 100)}"/>']
+    for cx, cy, life in fade_particles():
+        kind = "dye" if life > t else "gone"
+        out.append(f'<circle class="{kind}" cx="{f2(cx)}" cy="{f2(cy)}" r="3.2"/>')
+    out.append(f'<polyline class="steps" points="{fade_steps(t)}"/>')
+    out.append(f'<circle class="dot" cx="{f2(FX0 + t * FSX)}" cy="{f2(FY0 - FSY * pct / 100)}" r="3.4"/>')
+    return "\n".join(out)
+
+
+FADE_TEXT = {
     "en": {
-        "title": "Figure 1: the orbit of a planet for one launch speed",
+        "title": "Figure 1: a dye that fades, in three views, after one half-life",
         "desc": (
-            "The Sun is a disc near the right side. The planet starts at a distance r0 from the Sun and moves "
-            "up, at a right angle to the line to the Sun, with a speed 1.2 times the speed of the circular "
-            "orbit. The dashed circle is the circular orbit. The solid curve is the orbit of the planet: an "
-            "ellipse with the Sun at one focus, that reaches to the left, far past the circle."
+            "On the left, a beaker with a violet liquid at half of its first colour. In the middle, a box with one "
+            "hundred particles: about half are violet and the others are empty rings, mixed without a pattern. On "
+            "the right, a curve that starts at 100 per cent and falls to 50, 25 and 12.5 per cent at one, two and "
+            "three half-lives. A staircase, the count of the violet particles, stays close to the curve. A dot marks "
+            "the present time."
         ),
-        "sun": "Sun",
+        "views": ("what you see", "what the particles do", "what we write"),
+        "axis": "half-lives",
     },
     "vi": {
-        "title": "Hình 1: quỹ đạo của một hành tinh với một vận tốc ban đầu",
+        "title": "Hình 1: một chất màu phai dần, dưới ba góc nhìn, sau một chu kỳ bán hủy",
         "desc": (
-            "Mặt Trời là một hình tròn gần bên phải. Hành tinh bắt đầu ở khoảng cách r0 tới Mặt Trời và "
-            "chuyển động lên trên, vuông góc với đường nối tới Mặt Trời, với tốc độ bằng 1,2 lần tốc độ của "
-            "quỹ đạo tròn. Đường tròn nét đứt là quỹ đạo tròn. Đường cong nét liền là quỹ đạo của hành tinh: "
-            "một elip có Mặt Trời ở một tiêu điểm, kéo dài sang trái, xa hơn đường tròn."
+            "Bên trái là một cốc chất lỏng màu tím, còn một nửa độ đậm ban đầu. Ở giữa là một hộp có một trăm hạt: "
+            "khoảng một nửa màu tím, các hạt còn lại là vòng tròn rỗng, xen lẫn không theo quy luật nào. Bên phải là "
+            "một đường cong bắt đầu ở 100 phần trăm và giảm còn 50, 25 và 12,5 phần trăm sau một, hai và ba chu kỳ "
+            "bán hủy. Một đường bậc thang, số hạt màu tím đếm được, luôn ở gần đường cong. Một chấm đánh dấu thời "
+            "điểm hiện tại."
         ),
-        "sun": "Mặt Trời",
+        "views": ("điều ta thấy", "điều các hạt làm", "điều ta viết"),
+        "axis": "chu kỳ bán hủy",
     },
 }
 
 
-def orbit_svg(lang: str = "en", k100: int = OK) -> str:
-    k = k100 / 100
-    t = ORBIT_TEXT[lang]
-    fid = "fig1" if lang == "en" else "fig1vi"
+def fade_frame(lang: str) -> str:
+    """The parts of the figure that stay: the words, the box and the axes."""
+    t = FADE_TEXT[lang]
     out = [
-        f'<svg class="fig-svg fig-orbit" viewBox="0 0 {OW} {OH}" role="img" aria-labelledby="{fid}-title {fid}-desc">',
-        f'<title id="{fid}-title">{t["title"]}</title>',
-        f'<desc id="{fid}-desc">{t["desc"]}</desc>',
-        f'<defs><clipPath id="{fid}-clip"><rect x="0" y="0" width="{OW}" height="{OH}"/></clipPath></defs>',
-        f'<g clip-path="url(#{fid}-clip)">',
-        f'<rect class="bg" x="0" y="0" width="{OW}" height="{OH}"/>',
-        f'<line class="axis" x1="0" y1="{OSY}" x2="{OW}" y2="{OSY}"/>',
-        f'<circle class="ref" cx="{OSX}" cy="{OSY}" r="{OU}"/>',
-        '<g class="draw">',
-        f'<path class="path" d="{orbit_path(k)}"/>',
-        orbit_arrow(k),
-        "</g>",
-        f'<circle class="sun" cx="{OSX}" cy="{OSY}" r="7"/>',
-        f'<circle class="planet" cx="{OSX + OU}" cy="{OSY}" r="3.6"/>',
-        "</g>",
-        '<g class="labels">',
-        f'<text class="lab" x="{OSX}" y="{OSY + 22}" text-anchor="middle">{t["sun"]}</text>',
-        f'<text class="lab vel" x="{OSX + OU + 8}" y="{OSY - 14}" text-anchor="start">'
-        '<tspan class="it">v</tspan></text>',
-        f'<text class="lab" x="{OSX + OU / 2:.0f}" y="{OSY + 14}" text-anchor="middle">'
-        '<tspan class="it">r</tspan><tspan class="sub" dy="0.35em">0</tspan></text>',
-        "</g>",
-        "</svg>",
+        f'<text class="lab" x="{x}" y="18" text-anchor="middle">{w}</text>'
+        for x, w in zip((51, 158, 294), t["views"], strict=True)
     ]
+    out.append(f'<rect class="box" x="{FBX}" y="{FBY}" width="{FBW}" height="{FBH}" rx="3"/>')
+    out.append(f'<line class="axis" x1="{FX0}" y1="{FY0}" x2="{FX0 + 5 * FSX + 6}" y2="{FY0}"/>')
+    out.append(f'<line class="axis" x1="{FX0}" y1="{FY0}" x2="{FX0}" y2="{FY0 - FSY - 10}"/>')
+    for i in range(1, 6):
+        x = FX0 + i * FSX
+        out.append(f'<line class="tick" x1="{x}" y1="{FY0}" x2="{x}" y2="{FY0 + 4}"/>')
+        out.append(f'<text class="num" x="{x}" y="{FY0 + 15}" text-anchor="middle">{i}</text>')
+    for pct in (50, 100):
+        y = FY0 - pct
+        out.append(f'<line class="tick" x1="{FX0 - 4}" y1="{y}" x2="{FX0}" y2="{y}"/>')
+        out.append(f'<text class="num" x="{FX0 - 6}" y="{y + 4}" text-anchor="end">{pct}%</text>')
+    out.append(f'<text class="num" x="{FX0 + 5 * FSX + 6}" y="{FY0 + 28}" text-anchor="end">{t["axis"]}</text>')
+    out.append(f'<polyline class="ref" points="{FX0},{FY0 - 50} {FX0 + FSX},{FY0 - 50} {FX0 + FSX},{FY0}"/>')
+    out.append(f'<polyline class="path" points="{fade_curve()}"/>')
     return "\n".join(out)
 
 
-def orbit_state(k100: int) -> tuple[float, float, float | None, float | None]:
-    """k, e, a and T of the orbit; a and T are None when the planet escapes."""
-    k = k100 / 100
-    k2 = k * k
-    e = abs(k2 - 1)
-    if k2 < 2:
-        a = 1 / (2 - k2)
-        return k, e, a, a**1.5
-    return k, e, None, None
+FADE_GLASS = (
+    '<line class="level" x1="16" y1="66" x2="86" y2="66"/>'
+    '<path class="glass" d="M12,36 Q16,37 16,42 L16,145 Q16,152 23,152 L79,152 Q86,152 86,145 L86,36"/>'
+)
 
 
-ORBIT_SAY = {
+def fade_svg(lang: str = "en", t10: int = FT10) -> str:
+    t = FADE_TEXT[lang]
+    fid = "fig1" if lang == "en" else "fig1vi"
+    return "\n".join(
+        [
+            f'<svg class="fig-svg fig-fade" viewBox="0 0 {FW} {FH}" role="img" '
+            f'aria-labelledby="{fid}-title {fid}-desc">',
+            f'<title id="{fid}-title">{t["title"]}</title>',
+            f'<desc id="{fid}-desc">{t["desc"]}</desc>',
+            fade_frame(lang),
+            fade_body(t10),
+            FADE_GLASS,
+            "</svg>",
+        ]
+    )
+
+
+FADE_SAY = {
     "en": {
-        "circle": "A circle: the speed is the speed of the circular orbit.",
-        "closed": "A closed ellipse: the planet comes back each period.",
-        "open": "An open orbit: the planet escapes and does not come back.",
+        "start": "All the dye is still there.",
+        "one": "After one half-life, half of the dye is left.",
+        "whole": "After {t} half-lives, one part in {d} is left.",
+        "between": "Each half-life takes half of what is left. Nobody can say which particle is next.",
     },
     "vi": {
-        "circle": "Một đường tròn: tốc độ bằng tốc độ của quỹ đạo tròn.",
-        "closed": "Một elip khép kín: hành tinh quay lại sau mỗi chu kỳ.",
-        "open": "Một quỹ đạo hở: hành tinh thoát ra xa và không quay lại.",
+        "start": "Toàn bộ chất màu vẫn còn.",
+        "one": "Sau một chu kỳ bán hủy, còn lại một nửa chất màu.",
+        "whole": "Sau {t} chu kỳ bán hủy, còn lại một phần {d}.",
+        "between": "Mỗi chu kỳ bán hủy lấy đi một nửa phần còn lại. Không ai nói được hạt nào là hạt tiếp theo.",
     },
 }
 
@@ -182,138 +215,182 @@ def says(texts: dict[str, str]) -> str:
     return "".join(f' data-say-{k}="{v}"' for k, v in texts.items())
 
 
-def orbit_readout(lang: str = "en", k100: int = OK) -> str:
-    k, e, a, T = orbit_state(k100)
-    say = ORBIT_SAY[lang]["circle" if e < 1e-9 else "closed" if a is not None else "open"]
-    av = num(a, 2, lang) if a is not None else "∞"
-    tv = num(T, 2, lang) if T is not None else "∞"
+def fade_say(t10: int) -> str:
+    return "start" if t10 == 0 else "one" if t10 == 10 else "whole" if t10 % 10 == 0 else "between"
+
+
+def fade_readout(lang: str = "en", t10: int = FT10) -> str:
+    t, pct, n = fade_state(t10)
+    say = FADE_SAY[lang][fade_say(t10)].format(t=num(t, 1, lang), d=round(2**t))
+    left = "particles left" if lang == "en" else "số hạt còn lại"
     return (
         '<p class="readout" aria-live="polite">'
-        '<span class="ro-eq"><var>v</var>/<var>v</var><sub>c</sub> = '
-        f'<span class="ro-v" data-key="k" data-digits="2">{num(k, 2, lang)}</span></span> '
-        f'<span class="ro-eq"><var>e</var> = <span class="ro-v" data-key="e" data-digits="2">{num(e, 2, lang)}</span>'
-        "</span> "
-        f'<span class="ro-eq"><var>a</var> = <span class="ro-v" data-key="a" data-digits="2">{av}</span> '
-        "<var>r</var><sub>0</sub></span> "
-        f'<span class="ro-eq"><var>T</var> = <span class="ro-v" data-key="T" data-digits="2">{tv}</span> '
-        "<var>T</var><sub>c</sub></span> "
-        f'<span class="ro-say"{says(ORBIT_SAY[lang])}>{say}</span></p>'
+        f'<span class="ro-eq"><var>t</var> = <span class="ro-v" data-key="t" data-digits="1">{num(t, 1, lang)}</span> '
+        "<var>T</var><sub>½</sub></span> "
+        f'<span class="ro-eq"><var>c</var>/<var>c</var><sub>0</sub> = '
+        f'<span class="ro-v" data-key="pct" data-digits="1">{num(pct, 1, lang)}</span>%</span> '
+        f'<span class="ro-eq">{left} = <span class="ro-v" data-key="n" data-digits="0">{n}</span></span> '
+        f'<span class="ro-say"{says(FADE_SAY[lang])}>{say}</span></p>'
     )
 
 
-# ---------------------------------------------------------------- projectile
+# ---------------------------------------------------------------- titration
 
-# Figure 2. A ball leaves the ground at the speed PV, at the angle theta above
-# the ground, with no air drag. Its path is the parabola
-#     x = v t cos theta,  y = v t sin theta - g t^2 / 2,
-# with the range R = v^2 sin(2 theta) / g, the height H = v^2 sin^2(theta) / (2 g)
-# and the time of flight t = 2 v sin(theta) / g. The angle 90 - theta gives the
-# same range, and the figure draws that path dashed.
-PA = 30  # the angle in degrees that the page shows without JavaScript
-PV, PG = 20.0, 9.81  # m/s and m/s^2
-PX0, PY0 = 34, 172  # the launch point in the viewBox
-PS = 6  # pixels of the viewBox for one metre
-PW, PH = 300, 200
-PSTEPS = 60
-
-
-def projectile_path(deg: float) -> str:
-    th = math.radians(deg)
-    tf = 2 * PV * math.sin(th) / PG
-    pts = []
-    for i in range(PSTEPS + 1):
-        t = tf * i / PSTEPS
-        x = PV * t * math.cos(th)
-        y = max(0.0, PV * t * math.sin(th) - PG * t * t / 2)
-        pts.append(f"{PX0 + x * PS:.2f},{PY0 - y * PS:.2f}")
-    return " ".join(pts)
+# Figure 2. A burette adds V millilitres of sodium hydroxide, 0.100 mol/L, to
+# 25.0 mL of acetic acid, 0.100 mol/L. The pH at each volume is the solution of
+# the balance of the charges, with no approximation other than ideal solutions:
+#     [H+] + [Na+] = [OH-] + [A-],   [A-] = C Ka / (Ka + [H+]).
+# The left side minus the right side falls when the pH rises, so bisection
+# always finds the one root.
+TV = 12.5  # the volume in mL that the page shows without JavaScript: half of the way to the equivalence point
+TVA, TC = 25.0, 0.100  # mL of acid, and mol/L of both solutions
+TKA, TKW = 10**-4.76, 1e-14
+TX0, TY0, TSX, TSY = 36, 182, 6.6, 11  # the origin, pixels for 1 mL and for 1 unit of pH
+TW, TH = 320, 218
+TINT = (8.2, 10.0)  # the range in which phenolphthalein turns from colourless to pink
 
 
-def projectile_body(deg: int) -> str:
-    out = [f'<polyline class="path" points="{projectile_path(deg)}"/>']
-    if deg != 45:
-        out.insert(0, f'<polyline class="alt" points="{projectile_path(90 - deg)}"/>')
-    th = math.radians(deg)
-    x, y = PX0 + 30 * math.cos(th), PY0 - 30 * math.sin(th)
-    out.append(f'<line class="vel" x1="{PX0}" y1="{PY0}" x2="{x:.2f}" y2="{y:.2f}"/>')
-    return "\n".join(out)
+def titration_ph(v: float) -> float:
+    ca, cb = TC * TVA / (TVA + v), TC * v / (TVA + v)
+    lo, hi = 0.0, 14.0
+    for _ in range(60):
+        ph = (lo + hi) / 2
+        h = 10**-ph
+        if h + cb - TKW / h - ca * TKA / (TKA + h) > 0:
+            lo = ph
+        else:
+            hi = ph
+    return (lo + hi) / 2
 
 
-PROJ_TEXT = {
+def titration_curve() -> str:
+    """The curve, with more points near the equivalence point, where it is steep."""
+    hundredths = [*range(0, 2400, 25), *range(2400, 2600, 4), *range(2600, 4001, 25)]
+    return " ".join(f"{f2(TX0 + n / 100 * TSX)},{f2(TY0 - titration_ph(n / 100) * TSY)}" for n in hundredths)
+
+
+def pink(ph: float) -> float:
+    """The strength of the pink of phenolphthalein, from 0 to 1."""
+    return min(1.0, max(0.0, (ph - TINT[0]) / (TINT[1] - TINT[0])))
+
+
+def titration_body(v: float) -> str:
+    ph = titration_ph(v)
+    x, y = TX0 + v * TSX, TY0 - ph * TSY
+    return "\n".join(
+        [
+            f'<polyline class="ref" points="{TX0},{f2(y)} {f2(x)},{f2(y)} {f2(x)},{TY0}"/>',
+            f'<circle class="dot" cx="{f2(x)}" cy="{f2(y)}" r="3.8"/>',
+            f'<path class="pink" d="M255,144 L279,144 L290,170 Q291,174 287,174 L247,174 Q243,174 244,170 Z" '
+            f'fill-opacity="{f2(0.8 * pink(ph))}"/>',
+        ]
+    )
+
+
+TITR_TEXT = {
     "en": {
-        "title": "Figure 2: the path of a ball thrown at 30 degrees",
+        "title": "Figure 2: the titration curve of acetic acid with sodium hydroxide",
         "desc": (
-            "A ball leaves the ground at the left at 20 metres per second, at 30 degrees above the ground. "
-            "The solid curve is its path, a parabola that lands about 35 metres away. The dashed curve is the "
-            "path at 60 degrees: it goes higher and lands at the same place."
+            "The pH against the volume of base, from 0 to 40 millilitres. The curve starts near pH 2.9, rises slowly "
+            "through a flat part around pH 4.8, jumps up at 25 millilitres and levels off near pH 12. A dot is at 12.5 "
+            "millilitres and pH 4.76. A pink band marks pH 8.2 to 10, where the indicator changes colour; the jump "
+            "goes through it. A small flask shows the colour of the solution."
         ),
+        "x": "base added (mL)",
     },
     "vi": {
-        "title": "Hình 2: đường đi của một quả bóng ném ở góc 30 độ",
+        "title": "Hình 2: đường chuẩn độ acetic acid bằng sodium hydroxide",
         "desc": (
-            "Một quả bóng rời mặt đất ở bên trái với tốc độ 20 mét trên giây, ở góc 30 độ so với mặt đất. "
-            "Đường cong nét liền là đường đi của nó, một parabol chạm đất cách khoảng 35 mét. Đường cong nét "
-            "đứt là đường đi ở góc 60 độ: nó lên cao hơn và chạm đất ở cùng một chỗ."
+            "Độ pH theo thể tích base, từ 0 đến 40 mililit. Đường cong bắt đầu gần pH 2,9, tăng chậm qua một đoạn "
+            "phẳng quanh pH 4,8, nhảy vọt ở 25 mililit rồi đi ngang gần pH 12. Một chấm ở 12,5 mililit và pH 4,76. Một "
+            "dải màu hồng đánh dấu pH từ 8,2 đến 10, nơi chất chỉ thị đổi màu; bước nhảy đi qua dải này. Một bình nhỏ "
+            "cho thấy màu của dung dịch."
         ),
+        "x": "thể tích base đã thêm (mL)",
     },
 }
 
 
-def projectile_svg(lang: str = "en", deg: int = PA) -> str:
-    t = PROJ_TEXT[lang]
-    fid = "fig2" if lang == "en" else "fig2vi"
+def titration_frame(lang: str) -> str:
+    top, bottom = TY0 - TINT[1] * TSY, TY0 - TINT[0] * TSY
     out = [
-        f'<svg class="fig-svg fig-proj" viewBox="0 0 {PW} {PH}" role="img" aria-labelledby="{fid}-title {fid}-desc">',
-        f'<title id="{fid}-title">{t["title"]}</title>',
-        f'<desc id="{fid}-desc">{t["desc"]}</desc>',
-        f'<line class="axis" x1="{PX0 - 6}" y1="{PY0}" x2="{PW - 6}" y2="{PY0}"/>',
-        f'<line class="axis" x1="{PX0}" y1="{PY0 + 6}" x2="{PX0}" y2="{PY0 - 25 * PS}"/>',
+        f'<rect class="band" x="{TX0}" y="{f2(top)}" width="{f2(40 * TSX)}" height="{f2(bottom - top)}"/>',
+        f'<line class="axis" x1="{TX0}" y1="{TY0}" x2="{f2(TX0 + 40 * TSX + 6)}" y2="{TY0}"/>',
+        f'<line class="axis" x1="{TX0}" y1="{TY0}" x2="{TX0}" y2="{TY0 - 14 * TSY - 6}"/>',
     ]
-    for m in (10, 20, 30, 40):
-        x = PX0 + m * PS
-        out.append(f'<line class="tick" x1="{x}" y1="{PY0}" x2="{x}" y2="{PY0 + 4}"/>')
-        out.append(f'<text class="num" x="{x}" y="{PY0 + 16}" text-anchor="middle">{m}</text>')
-    for m in (10, 20):
-        y = PY0 - m * PS
-        out.append(f'<line class="tick" x1="{PX0 - 4}" y1="{y}" x2="{PX0}" y2="{y}"/>')
-        out.append(f'<text class="num" x="{PX0 - 7}" y="{y + 4}" text-anchor="end">{m}</text>')
-    out += [
-        f'<text class="num" x="{PW - 8}" y="{PY0 - 6}" text-anchor="end"><tspan class="it">x</tspan> (m)</text>',
-        f'<text class="num" x="{PX0 + 6}" y="{PY0 - 25 * PS + 8}" text-anchor="start">'
-        '<tspan class="it">y</tspan> (m)</text>',
-        '<g class="draw">',
-        projectile_body(deg),
-        "</g>",
-        f'<circle class="ball" cx="{PX0}" cy="{PY0}" r="3"/>',
-        "</svg>",
-    ]
+    for ml in (0, 10, 20, 30, 40):
+        x = TX0 + ml * TSX
+        out.append(f'<line class="tick" x1="{f2(x)}" y1="{TY0}" x2="{f2(x)}" y2="{TY0 + 4}"/>')
+        out.append(f'<text class="num" x="{f2(x)}" y="{TY0 + 16}" text-anchor="middle">{ml}</text>')
+    for ph in (2, 4, 6, 8, 10, 12, 14):
+        y = TY0 - ph * TSY
+        out.append(f'<line class="tick" x1="{TX0 - 4}" y1="{y}" x2="{TX0}" y2="{y}"/>')
+        out.append(f'<text class="num" x="{TX0 - 7}" y="{y + 4}" text-anchor="end">{ph}</text>')
+    out.append(f'<text class="num" x="{f2(TX0 + 40 * TSX + 6)}" y="{TY0 + 31}" text-anchor="end">'
+               f'{TITR_TEXT[lang]["x"]}</text>')
+    out.append(f'<text class="num" x="{TX0 + 7}" y="{TY0 - 14 * TSY + 2}" text-anchor="start">pH</text>')
+    out.append(f'<polyline class="path" points="{titration_curve()}"/>')
     return "\n".join(out)
 
 
-def projectile_state(deg: int) -> tuple[float, float, float]:
-    th = math.radians(deg)
-    return PV * PV * math.sin(2 * th) / PG, (PV * math.sin(th)) ** 2 / (2 * PG), 2 * PV * math.sin(th) / PG
+TITR_GLASS = (
+    '<line class="level" x1="255" y1="144" x2="279" y2="144"/>'
+    '<path class="glass" d="M259,114 L275,114 M261,114 L261,130 L244,170 Q243,174 247,174 L287,174 '
+    'Q291,174 290,170 L273,130 L273,114"/>'
+)
 
 
-PROJ_SAY = {
-    "en": {"same": "The angle {alt}° gives the same range.", "best": "45° gives the longest range."},
-    "vi": {"same": "Góc {alt}° cho cùng tầm xa.", "best": "Góc 45° cho tầm xa lớn nhất."},
+def titration_svg(lang: str = "en", v: float = TV) -> str:
+    t = TITR_TEXT[lang]
+    fid = "fig2" if lang == "en" else "fig2vi"
+    return "\n".join(
+        [
+            f'<svg class="fig-svg fig-titration" viewBox="0 0 {TW} {TH}" role="img" '
+            f'aria-labelledby="{fid}-title {fid}-desc">',
+            f'<title id="{fid}-title">{t["title"]}</title>',
+            f'<desc id="{fid}-desc">{t["desc"]}</desc>',
+            titration_frame(lang),
+            titration_body(v),
+            TITR_GLASS,
+            "</svg>",
+        ]
+    )
+
+
+TITR_SAY = {
+    "en": {
+        "acid": "Only the weak acid and water.",
+        "buffer": "A buffer: the acid and its base are together, and the pH moves slowly.",
+        "half": "Half of the acid has reacted, and the pH is the pKa of the acid.",
+        "end": "The equivalence point: all the acid has reacted, and the solution is basic, not neutral.",
+        "base": "The base is in excess, and it alone sets the pH.",
+    },
+    "vi": {
+        "acid": "Chỉ có acid yếu và nước.",
+        "buffer": "Một dung dịch đệm: acid và base liên hợp cùng có mặt, và pH thay đổi chậm.",
+        "half": "Một nửa lượng acid đã phản ứng, và pH bằng pKa của acid.",
+        "end": "Điểm tương đương: toàn bộ acid đã phản ứng, và dung dịch có tính base, không trung tính.",
+        "base": "Base dư, và chỉ mình nó quyết định pH.",
+    },
 }
 
 
-def projectile_readout(lang: str = "en", deg: int = PA) -> str:
-    r, h, t = projectile_state(deg)
-    say = PROJ_SAY[lang]["best"] if deg == 45 else PROJ_SAY[lang]["same"].format(alt=90 - deg)
+def titration_say(v: float) -> str:
+    if v == 0:
+        return "acid"
+    if v == TVA / 2:
+        return "half"
+    return "buffer" if v < TVA else "end" if v == TVA else "base"
+
+
+def titration_readout(lang: str = "en", v: float = TV) -> str:
     return (
         '<p class="readout" aria-live="polite">'
-        f'<span class="ro-eq"><var>θ</var> = <span class="ro-v" data-key="deg" data-digits="0">{deg}</span>°</span> '
-        f'<span class="ro-eq"><var>R</var> = <span class="ro-v" data-key="R" data-digits="1">{num(r, 1, lang)}</span>'
-        " m</span> "
-        f'<span class="ro-eq"><var>H</var> = <span class="ro-v" data-key="H" data-digits="1">{num(h, 1, lang)}</span>'
-        " m</span> "
-        f'<span class="ro-eq"><var>t</var> = <span class="ro-v" data-key="t" data-digits="2">{num(t, 2, lang)}</span>'
-        " s</span> "
-        f'<span class="ro-say"{says(PROJ_SAY[lang])}>{say}</span></p>'
+        f'<span class="ro-eq"><var>V</var> = <span class="ro-v" data-key="V" data-digits="1">{num(v, 1, lang)}</span>'
+        " mL</span> "
+        '<span class="ro-eq">pH = <span class="ro-v" data-key="pH" data-digits="2">'
+        f"{num(titration_ph(v), 2, lang)}</span></span> "
+        f'<span class="ro-say"{says(TITR_SAY[lang])}>{TITR_SAY[lang][titration_say(v)]}</span></p>'
     )
 
 
@@ -519,10 +596,10 @@ def parts() -> dict[str, str]:
     out = {}
     for lang in LANGS:
         sfx = "" if lang == "en" else "-vi"
-        out[f"orbit{sfx}"] = orbit_svg(lang)
-        out[f"orbit-readout{sfx}"] = orbit_readout(lang)
-        out[f"projectile{sfx}"] = projectile_svg(lang)
-        out[f"projectile-readout{sfx}"] = projectile_readout(lang)
+        out[f"fade{sfx}"] = fade_svg(lang)
+        out[f"fade-readout{sfx}"] = fade_readout(lang)
+        out[f"titration{sfx}"] = titration_svg(lang)
+        out[f"titration-readout{sfx}"] = titration_readout(lang)
         out[f"shelf-map{sfx}"] = shelf_map_table(lang)
     return out
 

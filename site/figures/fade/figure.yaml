@@ -1,0 +1,45 @@
+# A dye that fades, in three views (Figure 1 of the about page; chapter 6 of P2). figure.js draws it.
+inputs:
+  - key: t10
+    label:
+      en: "Time, tenths of a half-life"
+      vi: "Thời gian, phần mười chu kỳ bán hủy"
+    min: 0
+    max: 50
+    step: 1
+    start: 10
+readout:
+  - key: t
+    label: "<var>t</var>"
+    unit: "<var>T</var><sub>½</sub>"
+    digits: 1
+  - key: pct
+    label: "<var>c</var>/<var>c</var><sub>0</sub>"
+    unit: "%"
+    digits: 1
+  - key: n
+    label: "<var>N</var>"
+    digits: 0
+say:
+  start:
+    en: "All the dye is still there."
+    vi: "Toàn bộ chất màu vẫn còn."
+  one:
+    en: "After one half-life, half of the dye is left."
+    vi: "Sau một chu kỳ bán hủy, còn lại một nửa chất màu."
+  whole:
+    en: "After {t} half-lives, one part in {d} is left."
+    vi: "Sau {t} chu kỳ bán hủy, còn lại một phần {d}."
+  between:
+    en: "Each half-life takes half of what is left. Nobody can say which particle is next."
+    vi: "Mỗi chu kỳ bán hủy lấy đi một nửa phần còn lại. Không ai nói được hạt nào là hạt tiếp theo."
+# Each check gives the inputs and the values that the model must give (to 1e-9, or the say key).
+checks:
+  - in: {t10: 0}
+    out: {t: 0, pct: 100, n: 100, say: start}
+  - in: {t10: 10}
+    out: {t: 1, pct: 50, n: 58, say: one}
+  - in: {t10: 15}
+    out: {t: 1.5, pct: 35.35533905932738, n: 43, say: between}
+  - in: {t10: 30}
+    out: {t: 3, pct: 12.5, d: 8, n: 13, say: whole}
