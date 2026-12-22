@@ -185,6 +185,7 @@ class Exercise:
     text: str = ""     # the body, for the checks
     kind: str = ""     # estimation, derivation, computation, data or context
     sim: str = ""      # the simulation that the problem uses, sims/<code>/<sim>/
+    views: bool = False  # it gives one view (what you see, the particles, the symbols) and asks for another
 
 
 @dataclass
@@ -1449,8 +1450,9 @@ class Converter:
         kind = o.attrs.get("kind", "")
         if kind not in PROBLEM_KINDS:
             self.fault(i, "S004", f"a problem needs a kind, one of {', '.join(PROBLEM_KINDS)}, as {{kind=data}}"
-                       + (f", not {kind}" if kind else ""))
-        for w in ("lean", "compute"):
+                       + (f", not {kind}" if kind else ""),
+                       "views is a mark beside the kind, as {kind=data views=true}" if kind == "views" else "")
+        for w in ("lean", "compute", "views"):
             if w in o.attrs and o.attrs[w] not in blocks.YES + blocks.NO:
                 self.fault(i, "S004", f"{w}={o.attrs[w]} on a problem must be true or false")
         sim = o.attrs.get("sim", "")
@@ -1468,7 +1470,7 @@ class Converter:
             self.cited_all.add(src)
         yes = ("true", "yes")
         ex = Exercise(o.label, num, level, src, o.attrs.get("lean") in yes, o.attrs.get("compute") in yes,
-                      self._path, self._line0 + i, kind=kind, sim=sim)
+                      self._path, self._line0 + i, kind=kind, sim=sim, views=o.attrs.get("views") in yes)
         if not self.collect:
             self.exercises.append(ex)
             self._solved(ex, i)
