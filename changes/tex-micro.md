@@ -1,1 +1,0 @@
-- Fixed: The site takes the micro sign in the words of a formula, as `\text{µm}`. Before, the site build stopped there, and `chb check` said nothing.

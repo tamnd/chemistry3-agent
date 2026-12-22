@@ -1,1 +1,0 @@
-- Fixed: `chb site sync --root DIR` and `chb figs --root DIR` from another folder draw the figures that read a file of `data/` or `sims/`. Before, 23 figures of the handbook failed there, and the site kept their old picture.
