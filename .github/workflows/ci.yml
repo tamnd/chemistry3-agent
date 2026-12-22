@@ -24,6 +24,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 2 # the first parent of the merge commit is the base of the pull request, for the check of changes/
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: "3.14"
@@ -46,4 +47,7 @@ jobs:
           key: tectonic-${{ env.TECTONIC_VERSION }}-${{ hashFiles('tex/**') }}
           restore-keys: tectonic-${{ env.TECTONIC_VERSION }}-
       - name: Run the checks
+        env:
+          # A pull request adds a change note to changes/; an update of dependabot does not.
+          CHANGES_BASE: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'dependabot/') && 'HEAD^1' || '' }}
         run: scripts/ci.sh
