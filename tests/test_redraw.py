@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import subprocess
 
 import pytest
 from conftest import write
@@ -46,6 +47,7 @@ def plot(fig):
 @pytest.fixture
 def root(handbook, monkeypatch):
     """A handbook with two programs that share the helper _y1.py, drawn by `chb figs`."""
+    pytest.importorskip("matplotlib")
     monkeypatch.setattr(redraw, "_USED", 0.0)
     r = handbook({"figs/Y1/_y1.py": "SIDE = 2\n", "figs/Y1/y1-dots.py": SQUARE, "figs/Y1/y1-plot.py": PLOT})
     assert figs.run(r, "Y1") == (2, [])
@@ -174,6 +176,28 @@ def test_the_same_drawing_from_another_computer(old, new):
 ])
 def test_another_drawing(old, new):
     assert SVG.replace(old, new) != SVG and redraw.difference(SVG, SVG.replace(old, new))
+
+
+def boxed(d: str) -> str:
+    box = f'<clipPath id="b"><path clip-rule="nonzero" d="{d}"/></clipPath></defs>'
+    return SVG.replace("</defs>", box).replace('<g fill="#000000">', '<g clip-path="url(#b)" fill="#000000">')
+
+
+def test_the_box_of_pdftocairo_round_a_part():
+    a = boxed("M 3 0.42 L 9 0.42 L 9 7 L 3 7 Z M 3 0.42 ")
+    assert redraw.difference(a, boxed("M 4 0.42 L 9 0.42 L 9 7 L 4 7 Z M 4 0.42 ")) == ""    # the next whole point
+    assert redraw.difference(a, boxed("M 6 0.42 L 9 0.42 L 9 7 L 6 7 Z M 6 0.42 "))          # another box
+    assert redraw.difference(a, SVG) == "" == redraw.difference(SVG, a)                      # it cuts nothing
+    exact = boxed("M 3.5 0.42 L 9.5 0.42 L 9.5 7.5 L 3.5 7.5 Z M 3.5 0.42 ")
+    assert redraw.difference(exact, SVG)                                                     # a clip of the program
+
+
+def test_letters_that_pdftocairo_leaves_out_stop_the_drawing(monkeypatch, tmp_path):
+    monkeypatch.setattr(figs, "_compile_doc", lambda code, items, outdir: [])
+    done = subprocess.CompletedProcess([], 0, None, "Syntax Error (2625): No font in show/space\n")
+    monkeypatch.setattr(figs.tools, "run", lambda *a, **kw: done)
+    with pytest.raises(figs.tools.MissingTool, match="left letters out of y1-a"):
+        figs.compile_tikz("Y1", [("y1-a", "")], str(tmp_path))
 
 
 def test_the_record_does_not_count():

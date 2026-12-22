@@ -16,6 +16,10 @@ same() does not compare bytes. pdftocairo and matplotlib give other names of gly
 attributes and other last decimals on another computer. It compares the parts of the drawing in their order (the
 lines, the outlines of the letters, the clips, the colours), each `use` and `url(#...)` with what it names in its
 place, and the numbers up to POINT (in points) or RATIO (for the numbers that have no unit, as a scale or an opacity).
+pdftocairo also puts a box round a part of a picture, with its edges on whole points and not always on the same one,
+or leaves the box out where it cuts nothing (_box): such a box counts up to BOX, and only when both drawings have it.
+All 2889 pictures of the handbook, drawn on Linux (pdftocairo 24.02) and compared with those of a Mac (26.10): see
+docs/figures.md.
 """
 
 from __future__ import annotations
@@ -37,6 +41,7 @@ from . import figs
 SECONDS = 300      # the time for all the drawings of one check
 POINT = 0.05       # two lengths are the same up to this, in points: a fiftieth of a millimetre
 RATIO = 0.0021     # two scales, turns or opacities are the same up to this (small_svg writes three decimals)
+BOX = 1.01         # the edges of a box of pdftocairo are the same up to this, in points
 _USED = 0.0        # the seconds that this process used for drawings
 
 
@@ -54,6 +59,9 @@ URL = re.compile(r"url\(\s*[\"']?#([^\"')]+)[\"']?\s*\)")
 LENGTHS = {"d", "x", "y", "width", "height", "viewBox", "points", "x1", "y1", "x2", "y2", "cx", "cy", "r", "rx", "ry"}
 SKIP = {"metadata", "title", "desc", "defs", "clipPath", "symbol", "mask", "pattern", "linearGradient",
         "radialGradient", "marker", "filter"}      # what the picture shows only where something names it
+
+
+CLIP = "a box of pdftocairo"
 
 
 def _tag(e: ET.Element) -> str:
@@ -82,6 +90,19 @@ def _numbers(name: str, value: str) -> tuple[str, list[tuple[float, float]]]:
     return re.sub(r" ?([;:()]) ?", r"\1", shape) if name not in ("d", "points") else shape.replace(" ", ""), out
 
 
+def _box(clip: ET.Element | None) -> list[tuple[float, float]]:
+    """The numbers of a clip that is one box with an edge on a whole point: pdftocairo makes it from the extent of
+    what it paints, and the last decimals of the extent decide which whole point it takes. Else []."""
+    inside = list(clip) if clip is not None and _tag(clip) == "clipPath" else []
+    if len(inside) != 1 or _tag(inside[0]) != "path":
+        return []
+    shape, nums = _numbers("d", inside[0].get("d", ""))
+    at = [n for n, _ in nums]
+    if shape not in ("M~~L~~L~~L~~ZM~~", "M~~L~~L~~L~~Z") or len({*at[0:8:2]}) != 2 or len({*at[1:8:2]}) != 2:
+        return []
+    return [(n, BOX) for n in at[:8]] if any(n == int(n) for n in at) else []
+
+
 def parts(svg: str) -> list[tuple[str, list[tuple[float, float]]]]:
     """The drawing as a list of its parts, in the order in which they are painted."""
     root = ET.fromstring(svg)
@@ -96,6 +117,10 @@ def parts(svg: str) -> list[tuple[str, list[tuple[float, float]]]]:
         for k, v in sorted((k.rsplit("}", 1)[-1], v) for k, v in e.attrib.items()):
             if k == "id" or k in ("version", "overflow") or k == "href" and v.startswith("#"):
                 refs += [v[1:]] if k == "href" else []
+                continue
+            box = _box(ids.get(m.group(1))) if k == "clip-path" and (m := URL.fullmatch(v.strip())) else []
+            if box:
+                out.append((CLIP, box))
                 continue
             refs += URL.findall(v)
             s, n = _numbers(k, URL.sub("url()", v))
@@ -123,6 +148,9 @@ def difference(a: str, b: str) -> str:
         x, y = parts(a), parts(b)
     except ET.ParseError as e:
         return f"one of the two is no SVG that chb can read ({e})"
+    boxes = [[p for p in z if p[0] == CLIP] for z in (x, y)]
+    if len(boxes[0]) != len(boxes[1]):
+        x, y = ([p for p in z if p[0] != CLIP] for z in (x, y))
     if len(x) != len(y):
         return f"it has {len(y)} parts, and the committed picture has {len(x)}"
     n = sum(1 for (s, p), (t, q) in zip(x, y, strict=True) if s != t or len(p) != len(q)

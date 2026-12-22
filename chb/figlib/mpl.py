@@ -14,37 +14,12 @@ PDF and SVG, and a fixed hash salt for the ids of the SVG.
 
 from __future__ import annotations
 
-import contextlib
-import functools
-import os
-import tempfile
-
 from . import style
 
 
 def accent() -> str:
     """The accent of the volume as a matplotlib colour."""
     return "#" + style.accent()
-
-
-FONTS = ("LibertinusSerif-Regular.otf", "LibertinusSerif-Italic.otf", "LibertinusSerif-Bold.otf",
-         "LibertinusMath-Regular.otf")
-
-
-@functools.cache
-def fetch_fonts() -> None:
-    """Bring the fonts of the book into the cache of Tectonic, once in a process, with a document of four letters. On
-    a new computer (each run on GitHub) the plots are drawn before the first TikZ picture, and matplotlib would take
-    a font of its own for them. With no tectonic, or no network, nothing happens."""
-    if all(style.font(f) for f in FONTS):
-        return
-    from .. import figs, tools
-
-    with tempfile.TemporaryDirectory() as tmp, contextlib.suppress(tools.MissingTool, OSError):
-        with open(os.path.join(tmp, "f.tex"), "w", encoding="utf-8") as f:
-            f.write("\\documentclass{article}\n" + figs.FONT
-                    + "\\begin{document}a \\textit{b} \\textbf{c} $x$\\end{document}\n")
-        tools.run(["tectonic", "-X", "compile", "f.tex"], cwd=tmp, capture_output=True)
 
 
 def setup(code: str | None = None):
@@ -58,8 +33,8 @@ def setup(code: str | None = None):
     if code:
         style.use_volume(code)
     family = "serif"
-    fetch_fonts()
-    for f in FONTS:
+    for f in ("LibertinusSerif-Regular.otf", "LibertinusSerif-Italic.otf", "LibertinusSerif-Bold.otf",
+              "LibertinusMath-Regular.otf"):
         path = style.font(f)
         if path:
             font_manager.fontManager.addfont(path)

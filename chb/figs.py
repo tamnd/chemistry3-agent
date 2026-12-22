@@ -669,8 +669,14 @@ def compile_tikz(code: str, items: list[tuple[str, str]], outdir: str, jobs: int
 
     def svg(name):
         with _slot():
-            tools.run(["pdftocairo", "-svg", os.path.join(outdir, f"{name}.pdf"), os.path.join(outdir, f"{name}.svg")],
-                      TIKZ, check=True)
+            said = tools.run(["pdftocairo", "-svg", os.path.join(outdir, f"{name}.pdf"),
+                              os.path.join(outdir, f"{name}.svg")],
+                             TIKZ, check=True, stderr=subprocess.PIPE, text=True, errors="replace").stderr
+        if said:
+            print(said.rstrip(), file=sys.stderr)
+        if "No font in show" in said:       # the picture has no such letters then, and the exit code is 0
+            raise tools.MissingTool(f"chb: pdftocairo left letters out of {name}: it cannot read their font; "
+                                    "install poppler-data (Chinese, Japanese and Korean fonts need it)")
 
     with ThreadPoolExecutor(jobs) as ex:
         list(ex.map(svg, [n for n, _ in items if n not in set(bad)]))
