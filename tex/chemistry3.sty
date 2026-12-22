@@ -288,6 +288,7 @@
 % \chbfig[width]{file}{number}{caption}{label}: a figure in the flow of the text (not a float), with its number set by
 % the builder, so that the PDF and the EPUB agree. The width is a fraction of the line. A missing file prints a grey
 % box with the name of the file.
+% The caption starts with \leavevmode: with \color between the two paragraphs the page could end after the picture.
 \newsavebox\chbfigbox
 % \chbfigpage{label}{page} in the aux file: the page that has the picture, for `chb figs --count` (chb/budget.py). The
 % mark is in the line of the picture, because the page of \label can be the page before a picture that did not fit.
@@ -307,7 +308,7 @@
        \color{chbmuted}\chbfigmissing: \detokenize{#2}}}}\par}
   \nopagebreak\vspace{5pt}%
   {\small\sffamily\setlength{\parindent}{0pt}\raggedright
-   {\bfseries\color{chbaccentdark}\chbfigurename~#3.}\enspace #4\par}
+   {\bfseries\leavevmode\color{chbaccentdark}\chbfigurename~#3.}\enspace #4\par}
   \addvspace{10pt plus 2pt}\aftergroup\chbnoindentnext}
 
 % ------------------------------------------------------------------ algorithms
