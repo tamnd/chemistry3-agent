@@ -26,6 +26,7 @@ Y2SEC = "content/Y2-adding/01-sums/01-two-sets.md"
 Y2IDX = "content/Y2-adding/01-sums/index.md"
 Y2SUM = "content/Y2-adding/01-sums/summary.md"
 CONCEPTS = "concepts/Y.yaml"
+ONE_FIGURE = "# chb:allow F004 a test chapter has one figure\n"
 SET = """
 - id: set
   term: {en: set}
@@ -67,7 +68,7 @@ def test_concepts_before_their_home_and_promises(handbook):
                "- count;\n- make pairs.")
     extra = {CONCEPTS: SET + "- id: pair\n  term: pair\n  home: Y1/01-small-numbers/02-pairs\n"
                              "- id: group\n  term: group\n",
-             Y1CH: "title: Small numbers\nbudget: 10\nconcepts: [set, pair]\n",
+             Y1CH: "title: Small numbers\n" + ONE_FIGURE + "budget: 10\nconcepts: [set, pair]\n",
              PAIRS: page("Pairs", "A **pair** has two things.\n\nThen [[group>]], and [[group]], and [[nothing]]."),
              Y1IDX: idx}
     got = check(Book(handbook(extra)))
@@ -120,7 +121,7 @@ def test_prerequisites_and_homes_not_written(handbook):
 def test_volumes_and_link_sections(handbook):
     # Y1 has no prerequisite, so it cannot use a concept of Y2
     y2 = {CONCEPTS: SET + "- id: sum\n  term: sum\n  home: Y2/01-sums/01-two-sets\n",
-          "content/Y2-adding/01-sums/chapter.yaml": "title: Sums\nbudget: 10\nconcepts: [sum]\n",
+          "content/Y2-adding/01-sums/chapter.yaml": "title: Sums\n" + ONE_FIGURE + "budget: 10\nconcepts: [sum]\n",
           Y2SEC: page("Two sets", "A **sum** puts two sets together.")}
     body = "A pair is two things.\n\n## Sums {#sec:sums-link link=Y2}\n\nA [[sum]] of two.\n\n## Later\n\nA [[sum]]."
     root = handbook({**y2, PAIRS: page("Pairs", body)})
@@ -167,6 +168,7 @@ def test_the_tables_against_the_registry(handbook):
     got = [(d.code, d.path, d.line) for d in check(Book(root))]
     assert got == [("C007", Y2SUM, 10), ("C008", Y2SUM, 11)]
     # a check of Y1 alone still checks the tables of Y2: a change of the registry can break another volume
+    # and does not say that the chb:allow comment of a chapter of Y2 allows nothing
     assert found(root, ["Y1"]) == got
     # the macros become their LaTeX in the mathematics, for the PDF and the EPUB alike
     root = handbook({"notation/registry.yaml": REGISTRY, PAIRS: page("Pairs", "So $n \\in \\N$ and $\\abs{-2} = 2$.")})
@@ -385,7 +387,7 @@ def test_budgets_scaled_from_the_last_build(handbook):
     words = " ".join(["word"] * (u // 2))           # the chapter grows by about a half: 9 pages become about 13
     root = handbook({PAIRS: page("Pairs", "A pair has two things, as @thm:three[(a)] and @sec:sets say.\n\n" + words)})
     got = [d for d in check(Book(root)) if d.code == "B001"]
-    assert [(d.level, d.path, d.line) for d in got] == [("fault", Y1CH, 2)]
+    assert [(d.level, d.path, d.line) for d in got] == [("fault", Y1CH, 3)]
     assert "(scaled from the 9 pages of its last build by its words)" in got[0].msg
     assert got[0].hint == "cut, or split the chapter"
 
@@ -410,12 +412,12 @@ def test_allowances(handbook, capsys):
     got = check(Book(root))
     assert [(d.code, d.level, d.line) for d in got] == [("W003", "warning", 8), ("S004", "fault", 10),
                                                          ("W002", "fault", 11), ("S004", "warning", 13)]
-    assert [(a.line, a.codes, a.used) for a in got.allowed] == [(5, ("W003",), 1)]
+    assert [(a.line, a.codes, a.used) for a in got.allowed if a.path == PAIRS] == [(5, ("W003",), 1)]
     assert "chb:allow" not in md_of(root, "Y1")
     assert main(["check", "--root", root, "--allowed"]) == 1
     out = capsys.readouterr()
     assert f"{PAIRS}:5: W003 allowed (1): the list reads best as one sentence" in out.out
-    assert "2 faults, 2 warnings, 1 allowed" in out.err
+    assert "2 faults, 2 warnings, 3 allowed" in out.err        # and F004 of the two chapters of BASE
 
 
 def test_the_banned_list_with_entries(handbook):

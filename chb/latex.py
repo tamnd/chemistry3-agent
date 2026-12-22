@@ -387,6 +387,9 @@ def run_tex(outdir: str, max_passes: int = 5, seed: str = ""):
             pass        # the seed is a help: the next build makes all its passes
     toc = os.path.join(outdir, "main.toc")
     toc = open(toc, encoding="utf-8", errors="replace").read() if os.path.exists(toc) else ""
+    aux = os.path.join(outdir, "main.aux")       # the page of each figure (\chbfigpage of chemistry3.sty)
+    if os.path.exists(aux):
+        toc += "\n" + "\n".join(budget.figure_marks(open(aux, encoding="utf-8", errors="replace").read()))
     for f in os.listdir(outdir):   # the intermediates are not part of the build
         if f.startswith("main.") and f not in ("main.tex", "main.pdf", "main.log", "main.epub"):
             os.remove(os.path.join(outdir, f))

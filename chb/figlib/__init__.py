@@ -25,11 +25,12 @@ from dataclasses import dataclass, field
 
 from . import geom, style
 from .geom import fmt
+from .kinds import KINDS
 from .space import Camera
 from .style import FULL, HALF, MARGIN, MAX_HEIGHT, TEXT_WIDTH, WIDE
 from .tikz import BACK, FILL, LABEL, MAIN, MARK, Canvas, render, tint
 
-__all__ = ["BACK", "Camera", "Canvas", "FILL", "FULL", "Fig", "HALF", "LABEL", "MAIN", "MARGIN", "MARK",
+__all__ = ["BACK", "Camera", "Canvas", "FILL", "FULL", "Fig", "HALF", "KINDS", "LABEL", "MAIN", "MARGIN", "MARK",
            "MAX_HEIGHT", "TEXT_WIDTH", "WIDE", "figure", "fmt", "geom", "make", "picture", "render", "style", "tint"]
 
 
@@ -48,6 +49,7 @@ class Fig:
     backend: str = "tikz"
     alt: str = ""
     labels: list[str] = field(default_factory=list)   # set by make(): the labels the figure drew
+    kind: str = ""       # one of KINDS (kinds.py), for the count of `chb figs --count`; "" when the program gives none
 
     @property
     def function(self) -> str:
@@ -61,21 +63,27 @@ _registry: dict[str, Fig] = {}
 
 def figure(name: str, size: tuple[float, float] = (WIDE, 2.2), panels: int = 1, cols: int | None = None,
            aspect: str = "equal", view: tuple[float, float] | None = None, target=(0.0, 0.0, 0.0),
-           share: bool = True, ratios: tuple[float, ...] | None = None, backend: str = "tikz", alt: str = ""):
+           share: bool = True, ratios: tuple[float, ...] | None = None, backend: str = "tikz", alt: str = "",
+           kind: str = ""):
     """Register the decorated function as the figure `name`. The name is the one a text uses in {fig=name}: the
     code of the volume in lower case, a hyphen, and words (s1-tally-cars). size is (width, height) in inches; a
     figure is at most 3.6 in high. panels is the number of canvases the function gets, in `cols` columns (one row by
     default) with relative widths `ratios`; share=True draws them at one scale. With view=(azimuth, elevation) the
-    canvases get a camera, for figures in space. alt is the text for readers who cannot see the picture."""
+    canvases get a camera, for figures in space. alt is the text for readers who cannot see the picture. kind is
+    one of the kinds of figure of KINDS, as "graph": write it as a string, because `chb figs --count` reads it from the
+    text of the program."""
     if size[1] > MAX_HEIGHT + 1e-9:
         raise ValueError(f"figure {name}: the height {size[1]} in is more than {MAX_HEIGHT} in")
     if size[0] > TEXT_WIDTH + 1e-9:
         raise ValueError(f"figure {name}: the width {size[0]} in is more than the text block, {TEXT_WIDTH} in")
     if backend not in ("tikz", "mpl"):
         raise ValueError(f"figure {name}: the backend is tikz or mpl, not {backend}")
+    if kind and kind not in KINDS:
+        raise ValueError(f"figure {name}: the kind is one of {', '.join(KINDS)}, not {kind}")
 
     def wrap(fn):
-        f = Fig(name, fn, tuple(size), panels, cols, aspect, view, tuple(target), share, ratios, backend, alt)
+        f = Fig(name, fn, tuple(size), panels, cols, aspect, view, tuple(target), share, ratios, backend, alt,
+                kind=kind)
         if _collect is not None:
             _collect.append(f)
         _registry[name] = f

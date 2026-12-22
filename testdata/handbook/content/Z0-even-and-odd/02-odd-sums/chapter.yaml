@@ -1,4 +1,5 @@
 title: Sums of odd numbers
+# chb:allow F004 a test chapter shows each form once and has one figure
 budget: 10
 concepts: [square-number, gnomon]
 figures: [z0-gnomons]

@@ -33,6 +33,7 @@ BASE = {
     """,
     "content/Y1-counting/01-small-numbers/chapter.yaml": """
         title: Small numbers
+        # chb:allow F004 a test chapter has one figure
         budget: 10
         concepts: [set]
         figures: [y1-dots]
@@ -184,6 +185,7 @@ BASE = {
     """,
     "content/Y2-adding/01-sums/chapter.yaml": """
         title: Sums
+        # chb:allow F004 a test chapter has one figure
         budget: 10
     """,
     "content/Y2-adding/01-sums/index.md": """
@@ -253,10 +255,14 @@ BASE = {
         year: -300
     """,
     "figs/Y1/y1-dots.py": '''
+        KIND = "drawing"
+
         def tikz():
             return r"\\foreach \\x in {0,1,2} \\fill[accent] (\\x,0) circle (0.2);"
     ''',
     "figs/Y2/y2-rows.py": '''
+        KIND = "drawing"
+
         def tikz():
             return r"\\foreach \\x in {0,1} \\fill[accent] (\\x,0) circle (0.2); \\fill[accent] (0,-1) circle (0.2);"
     ''',

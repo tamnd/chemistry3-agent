@@ -1,5 +1,7 @@
 """Seven dots in pairs: three pairs and one dot left over."""
 
+KIND = "drawing"
+
 
 def tikz():
     out = []

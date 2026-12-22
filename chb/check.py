@@ -18,9 +18,10 @@ Each diagnostic has a code of the list of codes, a file, a line and a column. Th
    to concepts with no home (C009, listed).
 4. For each volume that the converter read: each concept homed in the volume has its bold term at its home and is
    in the `concepts` of its chapter (C002); each chapter has the parts of its anatomy (S002) and a summary with an
-   item for each section (S015); the pages keep to the budgets (B001, B002); and each figure program has its picture
-   figs/<code>/<name>.svg beside it, drawn from the program as it is now (F003), and set in the PDF so that its
-   labels print at 8.9 pt or more (F007); and
+   item for each section (S015); the pages keep to the budgets (B001, B002); each chapter meets the
+   figure bar of its level (F004), and each figure program gives the kind of its figure (F008), as figbar.py counts
+   them; each figure program has its picture figs/<code>/<name>.svg beside it, drawn from the program as it is now
+   (F003), and set in the PDF so that its labels print at 8.9 pt or more (F007); and
    the Lean checks of lean.py: each formal statement has a tie or a reason (L001), each tie has a proof at the
    levels that need one (L003, L004), and the Lean boxes agree with the ties (L006); and
    the checks of the science blocks of blocks.py (K001 to K005): the evidence of a law, the source of an experiment,
@@ -69,7 +70,7 @@ import re
 import sys
 from dataclasses import dataclass
 
-from . import blocks, budget, constants, examples, languages, lean, notation, prose, quantities, safety, style
+from . import blocks, budget, constants, examples, figbar, languages, lean, notation, prose, quantities, safety, style
 from .book import Book
 from .chem import check as chem
 from .content import _line_of
@@ -420,11 +421,13 @@ def _records(book: Book, diags: Diags):
                        hint if "the field" in msg else "")
 
 
-def allowances(book: Book, diags: Diags, files=None, english=None) -> tuple[Diags, list[Allowance]]:
+def allowances(book: Book, diags: Diags, files=None, english=None, unread: tuple[str, ...] = ()
+               ) -> tuple[Diags, list[Allowance]]:
     """Drop the diagnostics that a comment on the line before allows. A comment with no reason is a fault, and a
     comment that allows nothing is a warning. `english` (for the files of a translation) gives the English file of a
     translated file: a comment whose codes are all ENGLISH_ONLY allows nothing in the language check, and it is a
-    warning only when the English file has no chb:allow comment for one of its codes."""
+    warning only when the English file has no chb:allow comment for one of its codes. `unread` has the folders of the
+    volumes that this check left out: a comment there can allow what only a check of its volume finds."""
     texts: dict[str, list[str]] = {}
 
     def lines(rel: str) -> list[str]:
@@ -455,7 +458,7 @@ def allowances(book: Book, diags: Diags, files=None, english=None) -> tuple[Diag
                 keep.fault(rel, i, 1, "S004", "an chb:allow comment needs a code, as <!-- chb:allow W003 reason -->")
             elif not m.group(2):
                 keep.fault(rel, i, 1, "S004", "an chb:allow comment needs a reason after the code")
-            elif (rel, i) in found:
+            elif (rel, i) in found or rel.startswith(unread):
                 continue
             elif english is not None and all(c.strip()[0] in ENGLISH_ONLY for c in m.group(1).split(",")):
                 en = english(rel)
@@ -602,6 +605,7 @@ def run_checks(book: Book, codes: list[str] | None = None, web_pages: bool = Tru
         _anatomy(v, book.diags)
         _summary_length(v, book.diags)
         budget.check(book.root, v, all_codes, book.diags)
+        figbar.check(book.root, v, all_codes, book.diags)
         _pictures(book, v.code, book.diags)
         _label_sizes(book, v.code, book.diags)
         lean.check_volume(book, v, conv, book.diags)
@@ -632,7 +636,9 @@ def run_checks(book: Book, codes: list[str] | None = None, web_pages: bool = Tru
         _uncited(book, cited, book.diags)
         _records(book, book.diags)
         _rules_doc(book, book.diags)
-    kept, allowed = allowances(book, Diags(dict.fromkeys(book.diags)))
+    unread = tuple(f"{os.path.relpath(v.dir, book.root)}/".replace(os.sep, "/") for v in book.volumes
+                   if codes is not None and v.code not in codes)
+    kept, allowed = allowances(book, Diags(dict.fromkeys(book.diags)), unread=unread)
     out = Diags(sorted(kept, key=lambda d: (d.path, d.line, d.col, d.code, d.msg)))
     out.allowed = allowed
     return out

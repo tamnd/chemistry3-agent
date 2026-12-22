@@ -74,6 +74,7 @@ class Program:
     path: str
     function: str = ""     # the decorated function, in the decorator form
     line: int = 1          # the line of the decorator, or 1
+    kind: str = ""         # the kind that the program gives (figlib/kinds.py), or ""
 
     @property
     def folder(self) -> str:
@@ -95,9 +96,35 @@ DECORATOR = re.compile(r"""^@(?:\w+\.)?figure\(\s*["']([A-Za-z0-9][\w-]*)["'][^\
 def scan(path: str, code: str) -> list[Program]:
     """The figures of one program file, from its text (no Python runs): the decorated functions, or the file."""
     text = open(path, encoding="utf-8").read()
-    found = [Program(code, m.group(1), path, m.group(2), text.count("\n", 0, m.start()) + 1)
+    kinds = _kinds(text) if "kind" in text or "KIND" in text else {}
+    found = [Program(code, m.group(1), path, m.group(2), text.count("\n", 0, m.start()) + 1,
+                     kinds.get(m.group(2), kinds.get("", "")))
              for m in DECORATOR.finditer(text)]
-    return found or [Program(code, os.path.basename(path)[:-3], path)]
+    return found or [Program(code, os.path.basename(path)[:-3], path, kind=kinds.get("", ""))]
+
+
+def _kinds(text: str) -> dict[str, str]:
+    """The kinds that a program gives: {function: kind} from kind= of @figure(...), and {"": kind} from a line
+    KIND = "graph" of the module, which holds for a tikz() or draw() program and for each figure of the module with no
+    kind= of its own. kind= may name a string constant of the module."""
+    try:
+        tree = ast.parse(text)
+    except (SyntaxError, ValueError):
+        return {}
+    const = {t.id: n.value.value for n in tree.body if isinstance(n, ast.Assign)
+             and isinstance(n.value, ast.Constant) and isinstance(n.value.value, str)
+             for t in n.targets if isinstance(t, ast.Name)}
+    out = {"": const["KIND"]} if "KIND" in const else {}
+    for fn in tree.body:
+        for d in fn.decorator_list if isinstance(fn, ast.FunctionDef) else []:
+            if not isinstance(d, ast.Call) or getattr(d.func, "attr", getattr(d.func, "id", "")) != "figure":
+                continue
+            for v in (k.value for k in d.keywords if k.arg == "kind"):
+                if isinstance(v, ast.Constant) and isinstance(v.value, str):
+                    out[fn.name] = v.value
+                elif isinstance(v, ast.Name) and v.id in const:
+                    out[fn.name] = const[v.id]
+    return out
 
 
 def programs(root: str, code: str = "all") -> list[Program]:
@@ -717,10 +744,13 @@ class Record:
     alt: str = ""
     text: str = ""       # "ticks" when the only text of the picture is tick numbers (mark_ticks)
     sidecar: str = ""    # the picture of a language: the sha256 of the sidecar that translated it
+    kind: str = ""       # the kind of the figure (figlib/kinds.py), when its program gives one
 
     def json(self) -> str:
         d = {"name": self.name, "source": self.source, "function": self.function, "labels": self.labels,
              "sha256": self.sha256}
+        if self.kind:
+            d["kind"] = self.kind
         if self.text:
             d["text"] = self.text
         if self.sidecar:
@@ -752,7 +782,7 @@ def record(root: str, p: Program, used: dict[str, list[Use]], alt: str = "", suf
     rel = os.path.relpath(p.path, root).replace(os.sep, "/")
     ticks = os.path.exists(os.path.join(cache_dir(root, p.code), p.name + suffix + ".ticks"))
     return Record(p.name, rel, p.function, text_labels(p, used), source_hash(p), alt, "ticks" if ticks else "",
-                  sidecar_hash(root, p, suffix) if suffix else "")
+                  sidecar_hash(root, p, suffix) if suffix else "", p.kind)
 
 
 NUM = re.compile(r"-?\d+\.\d+")
