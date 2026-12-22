@@ -1,2 +1,0 @@
-- Added: `chb.figlib.photo`, a photograph in a figure with its author and licence, a scale bar that comes from the record, and labels at pixels of the file.
-- Added: `chb check` gives F009 for a photograph of `photos/` with no record, or with a record that lacks its source, author, licence, changes, date or scale.

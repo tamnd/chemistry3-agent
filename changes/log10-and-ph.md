@@ -1,2 +1,0 @@
-- Fixed: chb computes `\log_{10}`, and `\log` with no base, as the logarithm to base 10, and `\log_2` to base 2. It took the natural logarithm for all of them, so a right value could give N002.
-- Fixed: The units check reads `\mathrm{pH}`, `\mathrm{pOH}` and `\mathrm{p}K_\mathrm{a}` as pure numbers, with p as -log10, and no longer as a picohenry and as a pressure times K. `\qty{5}{pH}` is still 5 picohenry.
