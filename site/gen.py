@@ -133,16 +133,16 @@ FADE_TEXT = {
         "axis": "half-lives",
     },
     "vi": {
-        "title": "Hình 1: một chất màu phai dần, dưới ba góc nhìn, sau một chu kỳ bán huỷ",
+        "title": "Hình 1: một chất màu phai dần, dưới ba góc nhìn, sau một chu kì bán huỷ",
         "desc": (
             "Bên trái là một cốc chất lỏng màu tím, còn một nửa độ đậm ban đầu. Ở giữa là một hộp có một trăm hạt: "
             "khoảng một nửa màu tím, các hạt còn lại là vòng tròn rỗng, xen lẫn không theo quy luật nào. Bên phải là "
-            "một đường cong bắt đầu ở 100 phần trăm và giảm còn 50, 25 và 12,5 phần trăm sau một, hai và ba chu kỳ "
+            "một đường cong bắt đầu ở 100 phần trăm và giảm còn 50, 25 và 12,5 phần trăm sau một, hai và ba chu kì "
             "bán huỷ. Một đường bậc thang, số hạt màu tím đếm được, luôn ở gần đường cong. Một chấm đánh dấu thời "
             "điểm hiện tại."
         ),
         "views": ("điều ta thấy", "điều các hạt làm", "điều ta viết"),
-        "axis": "chu kỳ bán huỷ",
+        "axis": "chu kì bán huỷ",
     },
 }
 
@@ -203,9 +203,9 @@ FADE_SAY = {
     },
     "vi": {
         "start": "Toàn bộ chất màu vẫn còn.",
-        "one": "Sau một chu kỳ bán huỷ, còn lại một nửa chất màu.",
-        "whole": "Sau {t} chu kỳ bán huỷ, còn lại một phần {d}.",
-        "between": "Mỗi chu kỳ bán huỷ lấy đi một nửa phần còn lại. Không ai nói được hạt nào là hạt tiếp theo.",
+        "one": "Sau một chu kì bán huỷ, còn lại một nửa chất màu.",
+        "whole": "Sau {t} chu kì bán huỷ, còn lại một phần {d}.",
+        "between": "Mỗi chu kì bán huỷ lấy đi một nửa phần còn lại. Không ai nói được hạt nào là hạt tiếp theo.",
     },
 }
 

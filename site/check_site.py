@@ -20,7 +20,9 @@ It fails on:
   - a link to a fragment (#id) that the target page does not have;
   - an <img> without alt text;
   - a moving figure (data-figure=NAME) whose page does not load figures/figures.js
-    and figures/NAME.js (chb/interactive.py).
+    and figures/NAME.js (chb/interactive.py);
+  - a page that sitemap.xml does not list, or a page in it that the site does
+    not have (sitemap.py).
 """
 
 from __future__ import annotations
@@ -36,6 +38,7 @@ from urllib.parse import unquote, urlparse
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import fingerprint  # noqa: E402
+import sitemap  # noqa: E402
 
 
 def banned_words(handbook: str = "") -> list[tuple[re.Pattern, str]]:
@@ -278,6 +281,7 @@ def main() -> int:
             target = local_target(root, css, ref)
             if target and not target.exists():
                 faults.append(f"{css.relative_to(root)}: broken url {ref}")
+    faults += sitemap.faults(root)
     if cache:
         save_cache(cache, key, new)
     for f in faults:
