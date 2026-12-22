@@ -77,6 +77,45 @@ def test_constants_and_inputs():
     assert run(md % "") == [(2, "N001")]
 
 
+@pytest.mark.parametrize("tex, right, wrong", [
+    ("\\log_{10} 0.0063", "-2.20", "-5.07"),
+    ("\\log 0.0063", "-2.20", "-5.07"),             # no base: base 10, as \lg
+    ("\\lg 0.0063", "-2.20", "-5.07"),
+    ("\\ln 0.0063", "-5.07", "-2.20"),
+    ("\\log_2 8", "3.00", "2.08"),
+    ("\\log_{10}^2 1000", "9.00", "47.7"),
+    ("\\log_\\mathrm{e} 8", "2.08", "0.903"),
+])
+def test_the_base_of_a_logarithm(tex, right, wrong):
+    md = "::: example ex:log (A logarithm)\nSo $\\theta = %s = %s$.\n:::\n"
+    assert run(md % (tex, right)) == []
+    assert run(md % (tex, wrong)) == [(2, "N002")]
+
+
+def test_a_base_with_no_value_gives_no_value():
+    q, = dims.read("\\log_b 8", examples.Values(qs(), "Y1/02-other", {"Y1"}))[0].sides
+    assert q.dims == frozenset((dims.ONE,)) and q.val is None
+
+
+def test_ph_and_pk_have_values(tmp_path):
+    md = ("::: example ex:acid (A weak acid)\nWith $K_\\mathrm{a} = 5.62 \\times 10^{-10}$ we have "
+          "$\\mathrm{p}K_\\mathrm{a} = -\\log_{10} K_\\mathrm{a} = %s$, and "
+          "$x = 14.00 - \\mathrm{p}K_\\mathrm{a} = %s$.\n:::\n")
+    assert run(md % ("9.25", "4.75")) == []
+    assert run(md % ("9.52", "4.75")) == [(2, "N002")]
+    assert run(md % ("9.25", "4.57")) == [(2, "N002")]
+    # the value of K, when the text gives none for pK; the value of pK is not that of K, nor of a pressure
+    md = ("::: example ex:acid (A weak acid)\nWith $%s$ we have "
+          "$\\theta = 14.00 - \\mathrm{p}K_\\mathrm{a} = %s$.\n:::\n")
+    assert run(md % ("K_\\mathrm{a} = 5.62 \\times 10^{-10}", "4.75")) == []
+    assert run(md % ("\\mathrm{p}K_\\mathrm{a} = 9.25", "4.75")) == []
+    assert run(md % ("\\mathrm{p}K_\\mathrm{a} = 9.25", "4.57")) == [(2, "N002")]
+    assert run(md % ("p = \\qty{9.25}{Pa}", "4.75")) == [(2, "N001")]
+    md = "::: example ex:ph (A pH)\nWith $\\mathrm{pH} = 3.0$ we have $\\theta = 10^{-\\mathrm{pH}} = %s$.\n:::\n"
+    assert run(md % "0.0010") == []
+    assert run(md % "0.0020") == [(2, "N002")]
+
+
 def test_a_standard_value_is_not_the_value_of_its_letter():
     # E^\\circ, E^\\circ_1 and E are three symbols, and p^\\circ is not p
     md = ("::: example ex:cell (A cell)\nWith $E^\\circ_1 = \\qty{0.34}{J}$ and $E^\\circ_2 = \\qty{-0.76}{J}$ the "
