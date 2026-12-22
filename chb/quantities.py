@@ -369,6 +369,16 @@ class Scope(dims.Ctx):
                 break
         return None if q is None else dims.Q(q.dims, q.val if self.values else None)
 
+    def standard(self, key: str, base: str, text: str) -> dims.Q | None:
+        """The standard value of a symbol, as E^\\circ or p^\\circ: its own entry when it has one, else the
+        dimension of the symbol with no circle, and never the value of that symbol."""
+        for k in dict.fromkeys((key, base)):
+            if f"{k}°" in self.qs.by_key:
+                q = self._entries(f"{k}°", self.meanings(f"{k}°"))
+                return dims.Q(q.dims, None)
+        q = Scope.symbol(self, key, base, text)
+        return None if q is None else dims.Q(q.dims, None)
+
     def _far(self, key: str) -> bool:
         """Whether `key` has entries, and all of them are of volumes that are not the volume, a prerequisite or of the
         shelf: a clash is a clash only inside one shelf."""

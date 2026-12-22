@@ -77,6 +77,25 @@ def test_constants_and_inputs():
     assert run(md % "") == [(2, "N001")]
 
 
+def test_a_standard_value_is_not_the_value_of_its_letter():
+    # E^\\circ, E^\\circ_1 and E are three symbols, and p^\\circ is not p
+    md = ("::: example ex:cell (A cell)\nWith $E^\\circ_1 = \\qty{0.34}{J}$ and $E^\\circ_2 = \\qty{-0.76}{J}$ the "
+          "standard value is\n$$ E^\\circ_\\mathrm{cell} = E^\\circ_1 - E^\\circ_2 = \\qty{%s}{J}. $$\n"
+          "At $p = \\qty{2.0}{bar}$, with $p^\\circ = \\qty{1}{bar}$ and $k = \\qty{0.10}{J}$,\n"
+          "$$ E = E^\\circ_\\mathrm{cell} - \\qty{0.10}{J} \\ln\\frac{p}{p^\\circ} = \\qty{%s}{J}. $$\n:::\n")
+    md = md.replace(" and $k = \\qty{0.10}{J}$", "")
+    assert run(md % ("1.10", "1.03")) == []
+    assert run(md % ("1.11", "1.03")) == [(3, "N002")]
+    assert run(md % ("1.10", "1.10")) == [(5, "N002")]
+    # E has a value and E^\\circ has none
+    md = "::: example ex:none (No value)\nWith $E = \\qty{1.0}{J}$, $E_1 = 2 E^\\circ = \\qty{2.0}{J}$.\n:::\n"
+    assert run(md) == [(2, "N001")]
+    # with its circle, the symbol of a change
+    md = ("::: example ex:change (A change)\nWith $\\Delta E^\\circ = \\qty{3.0}{J}$, "
+          "$E_1 = 2 \\Delta E^\\circ = \\qty{6.0}{J}$.\n:::\n")
+    assert run(md) == []
+
+
 def test_a_new_input_holds_from_where_it_is():
     md = DROP % ("19.8", "71.3", "2.02", "20") + (
         "\n::: example ex:higher (A higher bridge)\nA stone hits the water at "

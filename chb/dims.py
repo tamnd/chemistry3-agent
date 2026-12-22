@@ -14,6 +14,10 @@ A symbol with a dot, a bar, a hat, a tilde or a prime is a symbol of its own: `\
 `v'` the key `v'`. When neither it nor its letter with the mark has an entry or a value, it is read as its letter,
 and a dot is a time derivative: `\\dot{x}` is a speed.
 
+A circle after a symbol is the mark of a standard value, as in `E^\\circ`, `E^\\circ_\\mathrm{cell}` and `p^\\circ`. It
+has the dimension of the symbol and a value of its own (the key `E_cell°`): the value of `E` is not the value of
+`E^\\circ`. After a number, or after a pure number as `\\theta` with no standard value, the circle is a degree of arc.
+
 `evaluate(tex, ctx)` reads a formula of LaTeX: sums, products, fractions, powers, roots, the functions of analysis,
 derivatives, integrals and sums, with the symbols that `ctx.symbol` resolves. Each value is a `Q`: the set of the
 dimensions it can have (a symbol before a bracket, as `x(t)`, is the value at t or a product) and a number, when the
@@ -578,6 +582,11 @@ class Ctx:
         has none is read as its letter."""
         return False
 
+    def standard(self, key: str, base: str, text: str) -> Q | None:
+        """The standard value of the symbol `key`, as E^\\circ: the dimension of the symbol, and not its value."""
+        q = self.symbol(key, base, text)
+        return None if q is None else Q(q.dims, None)
+
     def const(self, key: str) -> Q | None:
         return None
 
@@ -613,6 +622,9 @@ class Ctx:
             self.fault("U005", str(e))
             return ANY
         return Q.of(u.dim, u.factor)
+
+
+_CIRCLE = (r"\circ", r"\ominus")       # the marks of a standard value
 
 
 def symbol_key(tex: str) -> tuple[str, str]:
@@ -1000,6 +1012,16 @@ class _Reader:
             self.k += 1 if self.at("'") else 2
         return primes
 
+    def _circle(self) -> bool:
+        """Skip the mark of a standard value, as in E^\\circ and p^{\\circ}; whether it was there."""
+        for form in (("^", "{", None, "}"), ("^", None)):
+            here = self.t[self.k:self.k + len(form)]
+            if len(here) == len(form) and all(t.text in _CIRCLE if f is None else t.text == f
+                                              for t, f in zip(here, form, strict=True)):
+                self.k += len(form)
+                return True
+        return False
+
     def _own(self, key: str, base: str, text: str) -> Q | None:
         """A symbol with a mark, as \\dot m, \\bar v or v': the entry or the value of the symbol itself, when it or
         its letter with the mark (\\dot m for \\dot m_1) has one. None: read the symbol without the mark."""
@@ -1069,6 +1091,15 @@ class _Reader:
             sub = self._sub_key()
         base_key = name
         key = f"{base_key}_{sub}" if sub else base_key
+        mark = self.k
+        if not primes and self._circle():
+            if not sub and self.at("_"):        # E^\circ_\mathrm{cell}
+                sub = self._sub_key()
+                key = f"{base_key}_{sub}" if sub else base_key
+            q = self.ctx.standard(key, base_key, t.text)
+            if q is not None and (q.val is not None or q.dims != frozenset((ONE,))):
+                return self._call(q)
+            self.k = mark                       # an unknown symbol, or an angle \theta^\circ
         q = self._own(key + "'" * primes, base_key + "'" * primes, t.text) if primes else None
         if q is not None:
             return self._call(q)
@@ -1178,6 +1209,10 @@ class _Reader:
         primes = "'" * self._modifiers() if marks else ""
         if sub == "" and self.at("_"):
             sub = self._sub_key()           # v'_1
+        if marks and not primes and self._circle():
+            primes = "°"
+            if sub == "" and self.at("_"):
+                sub = self._sub_key()       # E^\circ_\mathrm{cell}
         if wrap and "_" in name:
             return name + sub + primes, base + primes
         return (f"{name}_{sub}" if sub else name) + primes, name + primes
@@ -1448,7 +1483,8 @@ class _Reader:
             if got is not None and r.k == len(r.t):
                 plain = self.sub(self.t[start:self.k]).symbol_only(marks=False)
                 # the key that the reader read: \bar v when it has its own entry or value, else v
-                read = got[0] if got[0] == plain[0] or self.ctx.own(got[0]) or self.ctx.own(got[1]) else plain[0]
+                mine = got[0] == plain[0] or got[0].endswith("°") or self.ctx.own(got[0]) or self.ctx.own(got[1])
+                read = got[0] if mine else plain[0]
                 val = self.ctx.change(f"\\{name} {got[0]}", read)
         return Q(q.dims, val)
 
