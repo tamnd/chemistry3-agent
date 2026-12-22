@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="72.42pt" height="72.42pt" viewBox="0 0 72.42 72.42">
 <!-- figure z0-gnomons from figs/Z0/z0-gnomons.py; fig:gnomons -->
-<metadata id="m3-figure">{"name": "z0-gnomons", "source": "figs/Z0/z0-gnomons.py", "function": "", "labels": ["fig:gnomons"], "sha256": "787f104bd6dbf665cb2f7e746162e53763c22c0757d5315e1638579fe669800b"}</metadata>
+<metadata id="m3-figure">{"name": "z0-gnomons", "source": "figs/Z0/z0-gnomons.py", "function": "", "labels": ["fig:gnomons"], "sha256": "5cb93b971217fc0b653bb8294d3180a2dc6a2a74f1c255651bd6b70595ee63c2", "kind": "drawing"}</metadata>
 <path fill="#0f6868" d="M 13.98 61.23 C 13.98 59.37 12.47 57.86 10.61 57.86 C 8.75 57.86 7.24 59.37 7.24 61.23 C 7.24 63.1 8.75 64.61 10.61 64.61 C 12.47 64.61 13.98 63.1 13.98 61.23 Z M 13.98 61.23 "/>
 <path fill="none" stroke-width="0.399" stroke="#6b7280" stroke-miterlimit="10" d="M 8.5 -8.51 L 8.5 8.5 L -8.5 8.5 " transform="matrix(0.992, 0, 0, -0.992, 10.611, 61.234)"/>
 <path fill="#1f2328" d="M 13.98 44.36 C 13.98 42.5 12.47 40.98 10.61 40.98 C 8.75 40.98 7.24 42.5 7.24 44.36 C 7.24 46.22 8.75 47.73 10.61 47.73 C 12.47 47.73 13.98 46.22 13.98 44.36 Z M 13.98 44.36 "/>

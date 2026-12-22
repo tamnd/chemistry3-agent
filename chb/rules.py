@@ -184,7 +184,10 @@ RULES = (
          "and its record has the labels of the figure blocks of the text; with `--lang`, the picture of the language "
          "comes from the program and from its sidecar as they are now (the `sidecar` hash of its record). A picture "
          "with no record of its program, or a picture of a language with no hash of its sidecar, is a warning"),
-    Rule("F004", PLANNED, "Figures for each 1000 words of the chapter, against the target of the volume plan"),
+    Rule("F004", "fault, warning", "Each chapter meets the figure bar of its level ([plan/roadmap/levels.md]"
+         "(plan/roadmap/levels.md)): the figures for its pages (at graduate and research level, for its words), a "
+         "figure on each page of the last build, the moving figures and the kinds that each chapter must have; a "
+         "warning in a draft volume, a fault in a complete one"),
     Rule("F005", PLANNED, "Text in a figure uses only symbols of the notation registry"),
     Rule("F006", WARNING, "Each figure has alt text: `alt=` on the block, or the alt of its program; in a translation, "
          "the sidecar of the program translates it (a warning until M1 is released in v0.5.0, then a fault)"),
@@ -194,6 +197,8 @@ RULES = (
          "with it; with `--lang`, the pictures of the language. The pictures of "
          "`figs/<code>/small-labels.yaml` are allowed until their program changes; an entry that holds no more is a "
          "warning"),
+    Rule("F008", "fault, warning", "Each figure program gives the kind of its figure, for the count of `chb figs "
+         "--count` (a warning), and the kind is one of the list of chb (fault)"),
 
     Rule("W001", FAULT, "No em dash, no en dash, no ellipsis character"),
     Rule("W002", FAULT, "No word of the banned list"),

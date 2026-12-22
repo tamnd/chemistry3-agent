@@ -285,9 +285,13 @@
 % the builder, so that the PDF and the EPUB agree. The width is a fraction of the line. A missing file prints a grey
 % box with the name of the file.
 \newsavebox\chbfigbox
+% \chbfigpage{label}{page} in the aux file: the page that has the picture, for `chb figs --count` (chb/budget.py). The
+% mark is in the line of the picture, because the page of \label can be the page before a picture that did not fit.
+\providecommand\chbfigpage[2]{}
+\newcommand\chbfigmark[1]{\protected@write\@auxout{}{\string\chbfigpage{#1}{\thepage}}}
 \newcommand\chbfig[5][0.8]{\par\needspace{6\baselineskip}\addvspace{8pt plus 2pt}%
   \phantomsection\label{#5}%
-  {\centering
+  {\centering\leavevmode\chbfigmark{#5}%
    \IfFileExists{#2}{\sbox\chbfigbox{\includegraphics{#2}}%
      \ifdim\wd\chbfigbox>#1\linewidth\resizebox{#1\linewidth}{!}{\usebox\chbfigbox}\else\usebox\chbfigbox\fi}%
      {\fcolorbox{chbrule}{chbtintgray}{\parbox[c][1.2in][c]{#1\linewidth}{\centering\sffamily\scriptsize

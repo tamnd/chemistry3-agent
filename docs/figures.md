@@ -17,7 +17,7 @@ from chb.figlib import FULL, figure
 from chb.figlib import school as s
 
 
-@figure("s1-tally-cars", size=(FULL, 1.75), panels=2, ratios=(2.3, 1))
+@figure("s1-tally-cars", size=(FULL, 1.75), panels=2, ratios=(2.3, 1), kind="drawing")
 def tally_cars(cars, marks):
     s.kid(cars)
     s.kid(marks)
@@ -46,11 +46,55 @@ The width in the text is a fraction of the text block, and `\chbfig` makes a fig
 - Space with care. A figure in space has a view in which no plane is seen edge on (`best_view`), and its surfaces are drawn in depth order. Panels of one figure in space use the same camera and the same box, so that the eye sees what changes from panel to panel; choose the view that shows that change.
 - Alt text. `@figure(..., alt="...")` gives the text for readers who cannot see the picture. It goes into the record of the picture.
 
+## The kind of a figure, and the figure bar
+
+Each figure has a kind, which its program gives: `@figure(..., kind="graph")`, or a line `KIND = "graph"` at the top level of the module, for all its figures and for a `tikz()` or `draw()` program. The list is in `chb/figlib/kinds.py`. A figure with no kind is a warning of `chb check`, and a kind that is not in the list is a fault (F008).
+
+| Kind | What the figure shows |
+| --- | --- |
+| `three-views` | What you see, what the particles do and what the symbols say, in one frame |
+| `particles` | A beaker, a gas or a solid at the scale of atoms |
+| `structure` | A Lewis, skeletal, wedge or Newman drawing |
+| `molecule-3d` | A molecule in space: ball and stick, space-filling, a surface with its charge |
+| `orbital` | An orbital or an electron density |
+| `mechanism` | Structures with curved arrows, step by step |
+| `energy-profile` | The energy along a reaction |
+| `graph` | Points, curves or bars of data or of a calculation |
+| `spectrum` | An NMR, IR, mass, UV, visible or X-ray spectrum |
+| `phase-map` | A phase, Pourbaix, Ellingham or speciation diagram |
+| `apparatus` | Glassware and instruments |
+| `crystal` | A unit cell, a close packing or polyhedra |
+| `periodic-table` | The periodic table, or a part of it |
+| `map` | A map of ideas or a time line |
+| `photograph` | A photograph or a micrograph |
+| `story` | A comic strip or a picture story |
+| `drawing` | A scene, an object, an analogy or a scheme that no other kind fits |
+
+`chb figs --count` prints the figures of each chapter: how many, for each page, the pages with no figure, the words for each figure, the moving ones, the kinds, and what is under the bar. `--volume P2` takes one volume, and `--format json` gives the same as JSON. It draws nothing.
+
+The bar of each level is the table "The figure bar" of `docs/plan/roadmap/levels.md` in the handbook. This is the part that `chb` counts, for each chapter:
+
+| Level | Figures | Moving or 3D | Kinds |
+| --- | --- | --- | --- |
+| `elementary` | 1 for each page, and one on each page | 1 | |
+| `middle` | 1 for each page, and one on each page | 1 | `three-views` |
+| `high` | 1 for each page, and one on each page | 3 | `three-views`, `energy-profile` or `graph`, `apparatus` |
+| `undergraduate` | 1 for each page, and one on each page | 3 | `three-views` |
+| `graduate` | 1 for each 450 words | | `map` |
+| `research` | 1 for each 600 words | | `map` |
+
+- A chapter under the bar is F004 of `chb check`: a warning in a draft volume, a fault in a complete one. A line `# chb:allow F004 <the reason>` over `budget:` in `chapter.yaml` allows it.
+- The pages are those of the last build of the English PDF, scaled by the words when the text changed, else the `budget:` of the chapter. A star marks the pages of the budget.
+- The pages with no figure are known only from a build of the same text. After a change of the text, build the volume again.
+- A figure moves when its block, or a simulation block, has `interactive=<name>` and the folder `interactive/<name>/` is there. A name with no folder yet counts as planned. A figure of the kind `molecule-3d` counts as one that moves.
+- The figures of the solutions do not count, because the book prints the solutions in an appendix.
+- `chb` does not count what needs a reader: a figure for each main idea, main result, experiment and data set, the "zoom in" of an elementary chapter, the key data of a research chapter, and the problems with a figure.
+
 ## The library in short
 
 `from chb.figlib import figure, FULL, WIDE, HALF, MARGIN, Canvas, picture, render, tint`
 
-`@figure(name, size=(w, h), panels=1, cols=None, ratios=None, share=True, view=None, target=(0, 0, 0), aspect="equal", backend="tikz", alt="")` registers a figure. One module can register several figures. The function gets one `Canvas` for each panel; with `view=(azimuth, elevation)` the canvases have a camera for figures in space. With `share=True` the panels have one scale; `ratios` gives the relative widths of the columns. With `backend="mpl"` the function gets a matplotlib `Figure` in the style of the book (`chb.figlib.mpl`).
+`@figure(name, size=(w, h), panels=1, cols=None, ratios=None, share=True, view=None, target=(0, 0, 0), aspect="equal", backend="tikz", alt="", kind="")` registers a figure. One module can register several figures. The function gets one `Canvas` for each panel; with `view=(azimuth, elevation)` the canvases have a camera for figures in space. With `share=True` the panels have one scale; `ratios` gives the relative widths of the columns. With `backend="mpl"` the function gets a matplotlib `Figure` in the style of the book (`chb.figlib.mpl`).
 
 The canvas (`chb.figlib.tikz.Canvas`) works in the units of the drawing and fits them to the size of the figure. It writes TikZ in layers, so that fills are under lines and labels are on top, and it places each label where it is clear of the lines, the points and the other labels.
 
@@ -79,7 +123,7 @@ Other modules:
 - `models`: molecules as balls and sticks, the pi orbitals of a flat ring and the orbitals of hydrogen, described below.
 - `mpl`: `setup`, `new`, `save` and `accent` for matplotlib, with the fonts of the book and output that is the same at each run.
 
-The old forms of a program still work: a module with a function `tikz()` that gives back the body of a TikZ picture, or with `draw(base)` that writes `base.pdf` and `base.svg` (or `base.png`) itself. `picture(canvas, w, h)` gives the TikZ of a canvas for a `tikz()` function.
+The old forms of a program still work: a module with a function `tikz()` that gives back the body of a TikZ picture, or with `draw(base)` that writes `base.pdf` and `base.svg` (or `base.png`) itself. Such a module gives its kind in a line `KIND = "graph"`. `picture(canvas, w, h)` gives the TikZ of a canvas for a `tikz()` function.
 
 ## The colours of the elements
 

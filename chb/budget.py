@@ -18,6 +18,9 @@ the pages of the last build. The check takes the pages of a chapter:
    the words of a page that the builds measured (of the volume, else of any volume, else PER_PAGE).
 
 The message of the check says which way it took. 1 and 2 can give a fault; 3 gives a warning.
+
+A build also keeps the pages of the chapter that have a figure ("figures"), for the figure bar (figbar.py). They hold
+only for the same source, because a change of the text moves the figures.
 """
 
 from __future__ import annotations
@@ -35,6 +38,7 @@ PER_PAGE = 500                  # the words of a page before a build measures th
 KEEP = 20                       # the counts of each chapter that the store keeps
 
 _ENTRY = re.compile(r"^\\contentsline \{chapter\}\{(.*)\}\{([^{}]*)\}\{[^{}]*\}%?\s*$")
+_FIGPAGE = re.compile(r"^\\chbfigpage\s*\{[^{}]*\}\{(\d+)\}\s*$")     # the pages of the chapters are arabic
 _NUM = re.compile(r"\\numberline \{([^{}]*)\}")
 
 
@@ -52,9 +56,9 @@ def chapter_hash(ch) -> str:
     return source_hash("\0".join(f.text for f in ch.files))
 
 
-def toc_pages(toc: str, total: int) -> dict[str, int]:
-    """The pages of each numbered chapter from main.toc: from its first page to the first page of the next entry
-    of the contents at the level of chapters, or to the last page of the book."""
+def toc_spans(toc: str, total: int) -> dict[str, tuple[int, int]]:
+    """The first page of each numbered chapter from main.toc, and its pages: from its first page to the first page of
+    the next entry of the contents at the level of chapters, or to the last page of the book."""
     entries = []
     for ln in toc.split("\n"):
         m = _ENTRY.match(ln.strip())
@@ -66,8 +70,18 @@ def toc_pages(toc: str, total: int) -> dict[str, int]:
         if not num.isdigit() or not page.isdigit():
             continue
         nxt = next((int(p) for _, p in entries[k + 1:] if p.isdigit()), total + 1)
-        out[num] = max(nxt - int(page), 1)
+        out[num] = (int(page), max(nxt - int(page), 1))
     return out
+
+
+def toc_pages(toc: str, total: int) -> dict[str, int]:
+    """The pages of each numbered chapter from main.toc."""
+    return {n: pages for n, (_, pages) in toc_spans(toc, total).items()}
+
+
+def figure_marks(aux: str) -> list[str]:
+    """The lines of main.aux that give the page of a figure (\\chbfigpage of tex/chemistry3.sty)."""
+    return [ln for ln in aux.split("\n") if _FIGPAGE.match(ln)]
 
 
 def path(root: str, code: str) -> str:
@@ -91,14 +105,20 @@ def _write(p: str, data: dict):
 
 
 def record(root: str, vol, toc: str, total: int):
-    """Write the pages of a volume after a build: to .cache/pages of the handbook and to the shared store."""
-    pages = toc_pages(toc, total)
+    """Write the pages of a volume after a build: to .cache/pages of the handbook and to the shared store. toc is the
+    text of main.toc, with the marks of the figures (figure_marks()) after it; each chapter keeps the numbers of its
+    pages that have a figure, from 1, when there are marks."""
+    spans = toc_spans(toc, total)
+    figs = sorted({int(m.group(1)) for m in map(_FIGPAGE.match, toc.split("\n")) if m})
     now = int(time.time())
     chapters = {}
     for ch in vol.chapters:
         n = str(ch.num)
-        if n in pages:
-            chapters[n] = {"pages": pages[n], "units": units(ch), "hash": chapter_hash(ch), "at": now}
+        if n in spans:
+            first, pages = spans[n]
+            chapters[n] = {"pages": pages, "units": units(ch), "hash": chapter_hash(ch), "at": now}
+            if figs:
+                chapters[n]["figures"] = [p - first + 1 for p in figs if first <= p < first + pages]
     data = {"pages": total, "hash": volume_hash(vol), "chapters": chapters}
     _write(path(root, vol.code), data)
     try:
@@ -175,6 +195,13 @@ def pages_of(ch, known: list[dict], wpp: float) -> tuple[float, str, bool]:
         return (last["pages"] * u / last["units"],
                 f"scaled from the {last['pages']} pages of its last build by its words", True)
     return u / wpp, "estimated from the words", False
+
+
+def figure_pages(ch, known: list[dict]) -> tuple[int, list[int]] | None:
+    """The pages of a chapter and those that have a figure, from a build of the same source, or None."""
+    h = chapter_hash(ch)
+    k = next((k for k in reversed(known) if k.get("hash") == h and "figures" in k), None)
+    return (int(k["pages"]), list(k["figures"])) if k else None
 
 
 def _judge(diags, rel: str, line: int, code: str, what: str, pages: float, budget: int, how: str,

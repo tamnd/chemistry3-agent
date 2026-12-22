@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="320.22pt" height="26.46pt" viewBox="0 0 320.22 26.46">
 <!-- figure z0-chain from figs/Z0/z0-chain.py, function chain; fig:chain -->
-<metadata id="m3-figure">{"name": "z0-chain", "source": "figs/Z0/z0-chain.py", "function": "chain", "labels": ["fig:chain"], "sha256": "054669a0d98de2c6c1b97a7257ddc2da4f31d1fd096da3ff27163d8b11dd6f57", "alt": "A chlorine atom takes a hydrogen atom from H2, and HCl leaves. The hydrogen atom takes a chlorine atom from Cl2, and a chlorine atom is left."}</metadata>
+<metadata id="m3-figure">{"name": "z0-chain", "source": "figs/Z0/z0-chain.py", "function": "chain", "labels": ["fig:chain"], "sha256": "68969b9f66288109ec13fe682909240408d66c1ff8581fb5546de063237c4e59", "kind": "mechanism", "alt": "A chlorine atom takes a hydrogen atom from H2, and HCl leaves. The hydrogen atom takes a chlorine atom from Cl2, and a chlorine atom is left."}</metadata>
 <defs>
 <g>
 <g id="glyph-0-0">
