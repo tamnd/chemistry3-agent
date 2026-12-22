@@ -6,6 +6,7 @@ All notable changes to chemistry3-agent are in this file. The format follows [Ke
 
 ### Added
 
+- The balance check of every equation in `\ce{...}`: the atoms (Q002), the charge (Q003) and the oxidation numbers that a formula states (Q004). A wrong equation fails with the smallest coefficients that balance it in the message. The coefficients are exact, and an equation with letters in its indices gets polynomials. Nuclear equations have the sums of the mass numbers and of the atomic numbers.
 - The periodic table with any property as steps of one colour, and glassware in section with its size from the capacity and its level from the volume: the vessels, a burette on its stand and a simple distillation.
 
 ## [0.1.0] - 2026-12-22
