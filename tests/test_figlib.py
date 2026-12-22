@@ -921,7 +921,7 @@ def _fake_tools(monkeypatch, slow: float = 0.0, at_once: int = 0):
     full = threading.Event()
     runs = {"docs": [], "now": 0, "most": 0}
 
-    def run(cmd, cwd=None, capture_output=False, text=False, check=False):
+    def run(cmd, cwd=None, capture_output=False, text=False, check=False, **pipe):
         if cmd[0] == "tectonic":
             tex = open(os.path.join(cwd, "f.tex")).read()
             with lock:

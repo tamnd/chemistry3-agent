@@ -194,6 +194,7 @@ RULES = (
     Rule("F003", "fault, warning", "The picture beside each figure program comes from the program as it is now, "
          "and its record has the labels of the figure blocks of the text; with `--lang`, the picture of the language "
          "comes from the program and from its sidecar as they are now (the `sidecar` hash of its record). A picture "
+         "with an old hash whose program still draws it is F010. A picture "
          "with no record of its program, or a picture of a language with no hash of its sidecar, is a warning"),
     Rule("F004", "fault, warning", "Each chapter meets the figure bar of its level ([plan/roadmap/levels.md]"
          "(plan/roadmap/levels.md)): the figures for its pages (at graduate and research level, for its words), a "
@@ -213,6 +214,9 @@ RULES = (
     Rule("F009", FAULT, "Each photograph of `photos/` has a record beside it: what it shows, its source, author and "
          "licence, what was changed, the date when the source was read, and its scale; a changed picture under CC "
          "BY-SA has its own licence"),
+    Rule("F010", WARNING, "The record of a picture is old, but its drawing is right: the hash of the program, its "
+         "helpers and its data files is another one than the record has, and the program, drawn again, gives the same "
+         "picture. Another picture, or a program that cannot run, is F003"),
 
     Rule("W001", FAULT, "No em dash, no en dash, no ellipsis character, and no `--` in prose, which pandoc prints as "
          "a dash"),

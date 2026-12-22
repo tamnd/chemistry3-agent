@@ -669,8 +669,14 @@ def compile_tikz(code: str, items: list[tuple[str, str]], outdir: str, jobs: int
 
     def svg(name):
         with _slot():
-            tools.run(["pdftocairo", "-svg", os.path.join(outdir, f"{name}.pdf"), os.path.join(outdir, f"{name}.svg")],
-                      TIKZ, check=True)
+            said = tools.run(["pdftocairo", "-svg", os.path.join(outdir, f"{name}.pdf"),
+                              os.path.join(outdir, f"{name}.svg")],
+                             TIKZ, check=True, stderr=subprocess.PIPE, text=True, errors="replace").stderr
+        if said:
+            print(said.rstrip(), file=sys.stderr)
+        if "No font in show" in said:       # the picture has no such letters then, and the exit code is 0
+            raise tools.MissingTool(f"chb: pdftocairo left letters out of {name}: it cannot read their font; "
+                                    "install poppler-data (Chinese, Japanese and Korean fonts need it)")
 
     with ThreadPoolExecutor(jobs) as ex:
         list(ex.map(svg, [n for n, _ in items if n not in set(bad)]))
@@ -1110,27 +1116,34 @@ def rehash(root: str, code: str = "all") -> list[str]:
     changed = []
     for p in programs(root, code):
         for path, rec, now in _old_pictures(root, p):
-            try:
-                old, new = Record(**rec).json(), Record(**now).json()
-            except TypeError:                                    # a key that this chb does not know
-                continue
-            data = open(path, "rb").read()
-            if path.endswith(".svg"):
-                esc = {"&": "&amp;", "<": "&lt;", ">": "&gt;"}
-                old, new = ("".join(esc.get(c, c) for c in t) for t in (old, new))
-                data = data.replace(old.encode(), new.encode()) if data.count(old.encode()) == 1 else None
-            else:
-                data = _png_replace(data, old, new)
-            if data is None:
-                continue
-            tmp = path[:-4] + ".rehash" + path[-4:]
-            open(tmp, "wb").write(data)
-            if read_record(tmp) == now:                          # only the record changed
-                os.replace(tmp, path)
+            if write_record(path, rec, now):
                 changed.append(os.path.relpath(path, root).replace(os.sep, "/"))
-            else:
-                os.remove(tmp)
     return changed
+
+
+def write_record(path: str, rec: dict, now: dict) -> bool:
+    """Write the record `now` for `rec` into a picture beside a program, and change nothing else in the file. False
+    when the file does not have the record in the form of this chb; then nothing changes."""
+    try:
+        old, new = Record(**rec).json(), Record(**now).json()
+    except TypeError:                                    # a key that this chb does not know
+        return False
+    data = open(path, "rb").read()
+    if path.endswith(".svg"):
+        esc = {"&": "&amp;", "<": "&lt;", ">": "&gt;"}
+        old, new = ("".join(esc.get(c, c) for c in t) for t in (old, new))
+        data = data.replace(old.encode(), new.encode()) if data.count(old.encode()) == 1 else None
+    else:
+        data = _png_replace(data, old, new)
+    if data is None:
+        return False
+    tmp = path[:-4] + ".rehash" + path[-4:]
+    open(tmp, "wb").write(data)
+    if read_record(tmp) == now:                          # only the record changed
+        os.replace(tmp, path)
+        return True
+    os.remove(tmp)
+    return False
 
 
 def _png_replace(data: bytes, old: str, new: str) -> bytes | None:
