@@ -1,1 +1,0 @@
-- Fixed: A hex colour works in each part of a figure: ticks, angles, braces and light tints failed in TikZ.
