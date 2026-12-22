@@ -295,6 +295,45 @@ The atoms of the SMILES come first, in their order, and then the hydrogens, atom
 
 The orbitals come from `chb/orbitals.py`, and nobody draws a lobe by hand. For hydrogen the functions are exact, for a nucleus at rest and with no spin. `cloud` draws each dot from the square of the function with a fixed seed. For pi orbitals `orbitals.huckel(n, bonds)` solves the matrix of the method of Hückel, and `orbitals.ring(n)` has the closed form for a ring. That method gives the order and the signs of the orbitals, and its energies are in units of beta. `chb` has no program for the orbitals of water or of other molecules in full.
 
+## Photographs
+
+`from chb.figlib import photo` puts a photograph into a figure, with its author and licence, a scale bar and labels. The file is `photos/<name>.jpg` or `photos/<name>.png` of the handbook, and its record `photos/<name>.yaml` stands beside it:
+
+```yaml
+what: The (100) face of a crystal of gold in a scanning tunnelling microscope at 77 K. Each small spot is an atom.
+source: https://commons.wikimedia.org/wiki/File:Atomic_resolution_Au100.JPG
+author: Erwin Rossen
+licence: public domain
+changed: "no"
+date: 2006
+date_read: 2026-12-22
+scale: "none: the page of the file gives no scale"
+```
+
+- Read the licence on the page of the file, and not in a list of pictures. The book can take public domain, CC0, CC BY, CC BY-SA and CC BY-NC-SA, with the version (`CC BY 4.0`).
+- `source: own` is for a photograph of our own, and then `date:` is needed. Look at the picture first: no person, no address and no screen with a name.
+- `changed` is `"no"` or says what was done, for example "cut at the left". Never change a picture in a way that changes what it shows. A changed picture under CC BY-SA has the field `licence_of_change: CC BY-SA 4.0`.
+- `scale` gives two points of the picture with a known distance, in pixels from the upper left corner: `{from: [50, 420], to: [550, 420], length: 50 mm}`. The units are pm, nm, um, mm, cm, m and km. With no known distance write `"none: <the reason>"`, and do not guess one.
+- The picture has at most 2400 pixels in width and 1.5 MB, and its EXIF does not tell the place where it was made.
+
+`chb check` gives F009 for a fault of a record, for a picture with no record and for a record with no picture. It cannot see whether the author, the licence or the scale is true.
+
+```python
+@figure("p1-01-gold-rows", size=(WIDE, 2.9), kind="photograph", alt="...")
+def gold_rows(c):
+    p = photo.show(c, photo.read("photos/gold-100"), width=5)
+    p.label((310, 110), "bright spot", to=(-0.9, 0.5))
+```
+
+| Function | What it does |
+| --- | --- |
+| `photo.read("photos/gold-100")` | Reads the record and the picture, and stops at a fault. Write the name with no ending and as one word, so that `chb figs` draws the figure again when one of the two files changes |
+| `photo.show(c, p, width, at=(0, 0), bar=True, credit=True)` | Draws the picture `width` cm wide, with its upper left corner at `at`. The scale bar has a round length, or the one of `bar="20 mm"`; `bar=False` is for a picture with a bar of its own. The line under it names the author and the licence. With `credit=False` the caption of the figure must name them |
+| `.label(pixel, text, to=None)` | Words at a pixel of the file, on a white ground. `to=(dx, dy)` moves them away and draws a line to the place |
+| `.p(pixel)` | The place of a pixel on the canvas, for other shapes |
+
+A picture that has fewer than 180 pixels for one inch of the page is an error, and the message says how wide it can be. A picture under CC BY-SA that gets labels makes the whole figure CC BY-SA, and its line says so.
+
 ### Electron groups, lone pairs and dipoles
 
 `from chb.figlib import domains` draws what the model of electron groups says about a shape, on the same view as `models`.
