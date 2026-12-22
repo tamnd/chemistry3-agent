@@ -73,7 +73,7 @@ def test_a_translated_book_falls_back_to_english():
     md = book.markdown(v)[0]
     assert md.count("Chưa dịch") == 6       # 7 English Markdown files, but the solutions go to the appendix
     assert "số chẵn" in md and "an số chẵn" not in md
-    assert "a square number" in md                                # a concept in an English file keeps its English term
+    assert "a [square number](" in md                             # a concept in an English file keeps its English term
 
 
 def test_the_copyright_page_of_a_draft_translation():
