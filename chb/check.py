@@ -35,8 +35,9 @@ Each diagnostic has a code of the list of codes, a file, a line and a column. Th
    thermodynamic tables of thermo.py (N006 to N008), the check of the formulas and equations of
    chem/check.py (Q001: each \\ce{} parses, Q002 and Q003: the atoms and
    the charge balance, Q004: the stated oxidation numbers), and the safety check of the labs of
-   safety.py (H001 to H007): a safety block in each home lab, an adult where the lab needs one, nothing from the
-   never list, only the materials of style/materials.yaml, and no subject of style/restricted.yaml without its review.
+   safety.py (H001 to H008): a safety block in each home lab, an adult where the lab needs one, nothing from the
+   never list, only the materials of style/materials.yaml, no subject of style/restricted.yaml without its review,
+   and no order to the reader outside a lab with a thing that asks for care.
 5. A dry run of the web reader of reader.py on the same volumes, in English and in each language of the site, as
    the deploy runs it (P001: a figure that the reader cannot use, or an error of the reader). It needs pandoc, and it
    runs again only for a volume that changed after its last dry run that passed.
@@ -934,7 +935,7 @@ def _line_of_key(root: str, rel: str, key: str) -> int:
 def check_lang(book: Book, codes: list[str] | None = None, web_pages: bool = True) -> Diags:
     """The checks of a translation (`chb check --lang vi`): the checks of translation.py on the translated files, the
     faults that the converter finds in them (as R002 for a reference to no label), the terms (I002), the science
-    blocks (K001 to K006, K010 to K014), the safety check (H001 to H007), and the strings
+    blocks (K001 to K006, K010 to K014), the safety check (H001 to H008), and the strings
     of the languages (I003). The diagnostics of the English files are the business of `chb check`."""
     from . import translation
 
@@ -948,7 +949,7 @@ def check_lang(book: Book, codes: list[str] | None = None, web_pages: bool = Tru
         translation.terms(book, v, conv, book.diags)
         chem.check_volume(book, v, book.diags)             # Q001 to Q004 on the translated files
         blocks.check_volume(book, v, conv, book.diags)     # K001 to K014 on the translated files
-        safety.check_volume(book, v, conv, book.diags)     # H001 to H007, with the words of the language
+        safety.check_volume(book, v, conv, book.diags)     # H001 to H008, with the words of the language
         if v.translation.get("total", 0) > v.translation.get("missing", 0):
             figure_labels_stored(book, v, book.diags)
             _label_sizes(book, v.code, book.diags, lang)

@@ -1,4 +1,4 @@
-"""Tests of the safety check (chb/safety.py and chb/hazards.py, H001 to H007), in English and in Vietnamese.
+"""Tests of the safety check (chb/safety.py and chb/hazards.py, H001 to H008), in English and in Vietnamese.
 
     uv run pytest tests/test_safety.py
 """
@@ -9,6 +9,7 @@ import os
 import textwrap
 
 import pytest
+import yaml
 from conftest import BASE
 from test_blocks import END, FALL, FALL_TEXT, HOME, PHYS, VI_END, VI_FALL, md_of, vietnamese
 
@@ -498,3 +499,90 @@ def test_a_word_has_two_places_for_its_tone(word, text):
 def test_h007_the_form_of_the_files(handbook, files, msg):
     d = h(handbook(files))
     assert len(d) == 1 and d[0][0] == "H007" and msg in d[0][3], d
+
+
+# ------------------------------------------------------------------ H008: an order to the reader outside a lab
+
+def record(name: str, formula: str, kit: str = "none", kind: str = "ionic", **more) -> dict:
+    return {"id": name.replace(" ", "-"), "names": {"en": name, **more}, "formula": formula, "kind": kind, "kit": kit,
+            "ghs": {"clp": "none"}}
+
+
+SHELF = [record("aluminium", "Al", kind="metal"), record("silver nitrate", "AgNO3"),
+         record("dinitrogen tetroxide", "N2O4", kind="molecular"), record("permanganate", "MnO4^-", kind="ion"),
+         record("acetic acid", "CH3COOH", kind="molecular", common=["ethanoic acid"]),
+         record("sucrose", "C12H22O11", kit="kitchen", kind="molecular"), record("hydrogen", "H2", kind="molecular")]
+TOOTHPICKS = """
+    toothpicks:
+      name: {en: toothpicks, vi: tăm}
+      words: {en: [toothpick, toothpicks]}
+      kit: models
+      adult: true
+      limits: {middle: {amount: 50 pieces}}
+"""
+
+
+def shelf() -> dict:
+    """The substances of these tests, one file for each letter, and the allowed list with toothpicks."""
+    files = {f"substances/{a}.yaml": "\n" + yaml.safe_dump([r for r in SHELF if r["id"][0] == a])
+             for a in {r["id"][0] for r in SHELF}}
+    return {**files, "style/materials.yaml": MATERIALS + TOOTHPICKS}
+
+
+def said(handbook, text: str, after: str = "") -> list[tuple[int, str]]:
+    """The H008 warnings (line, message) of a page with this paragraph before its lab, and this one after it."""
+    page = FALL_TEXT.replace("    A stone falls,", f"    {text}\n\n    A stone falls,") + f"\n    {after}\n"
+    found = [d for d in check(Book(handbook({**PHYS, **shelf(), FALL: page}))) if d.code == "H008"]
+    assert all(d.level == "warning" and d.path == FALL for d in found)
+    return [(d.line, d.msg.split("(")[1].split(")")[0]) for d in found]
+
+
+@pytest.mark.parametrize("text, what", [      # the safety reader of the handbook held these sentences
+    ("Put a piece of aluminium into a solution with copper ions, and copper metal grows on it.", "put ... aluminium"),
+    ("Seal pure $\\ce{N2O4}$ into a bulb. Its volume stays the same now.", "seal ... \\ce{N2O4}"),
+    ("You may weigh them, boil them and burn them, and you will find no difference.", "you may boil it"),
+    ("Hang a clean copper wire into a clear solution of silver nitrate.", "hang ... silver nitrate"),
+    ("Drop hydrogen peroxide into a violet solution of permanganate with some acid.", "drop ... hydrogen peroxide"),
+    ("Test it on a model of clay and toothpicks if you doubt it.", "test ... toothpicks"),
+    ("Take eight balls of clay for the carbons and seven toothpicks for the bonds.", "take ... toothpicks"),
+    ("It is easy. Then carefully pour the [silver nitrate]{.idx} into a glass.", "pour ... silver nitrate"),
+])
+def test_h008_an_order_outside_a_lab(handbook, text, what):
+    assert said(handbook, text) == [(5, what)]
+
+
+@pytest.mark.parametrize("text", [
+    "The teacher hangs a clean copper wire into a clear solution of silver nitrate.",
+    "Take one mole of ethanoic acid as a gas, with nothing around it, and pull each molecule apart.",
+    "Take acetic acid as nothing but a weak acid.",
+    "Put these six into the order of their boiling points: ethanol, acetic acid, silver nitrate.",
+    "Put a spoon of sucrose into a glass of cold water and do not stir.",         # a kitchen substance
+    "Add salt and vinegar to the water.",                                         # materials that ask for no care
+    "Add hydrogen to both sides.",                                                # atoms on paper
+    "Heat drives the dinitrogen tetroxide apart.",                                # a noun
+    "Put the silver nitrate of @fig:dots beside the other one.",
+    "Test the aluminium in your mind.",                                           # only with a material of the list
+    "Take toothpicks as an example.",
+    "| Put a piece of aluminium into it | 3 |",
+    "<!-- chb:allow H008 the words of an old book -->\n    Put a piece of aluminium into it.",
+])
+def test_h008_no_order(handbook, text):
+    assert said(handbook, text) == []
+
+
+def test_h008_a_lab_is_its_place(handbook):
+    root = handbook({**PHYS, **shelf(), FALL: lab("Put a piece of aluminium into the glass.")})
+    assert [x for x in h(root) if x[0] == "H008"] == []
+
+
+def test_h008_a_safety_box_or_a_lab_is_enough_for_a_material_and_not_for_a_substance(handbook):
+    picks = "Test it on a model of clay and toothpicks."
+    metal = "Put a piece of aluminium into the glass."
+    assert said(handbook, f"{picks} The box of @lab:ramp has the rest.") == []
+    assert said(handbook, "A stone.", after=picks) == []
+    assert [w for _, w in said(handbook, f"{metal} The box of @lab:ramp has the rest.")] == ["put ... aluminium"]
+    assert [w for _, w in said(handbook, "A stone.", after=metal)] == ["put ... aluminium"]
+
+
+def test_h008_a_language_with_no_words_for_it(handbook):
+    assert safety.words("vi", handbook(PHYS)).order == {}

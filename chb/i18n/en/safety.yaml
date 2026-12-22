@@ -47,3 +47,19 @@ box:
   glasses: [safety glasses, goggles, safety goggles, eye protection]
   waste: [throw away, throw it away, throw them away, throw everything away, pour away, waste bin, rubbish bin, trash, rubbish, down the sink, in the sink, down the drain, back in the drawer, keep for the next lab]
   emergency: [poison centre, poison center, poison control, emergency number, emergency services]
+
+# H008: an order to the reader to do something with a substance outside a lab. A language without this part has no H008.
+order:
+  # the words that start an order, with any name of a substance or a material that asks for care
+  do: [put, mix, heat, pour, burn, add, drop, dissolve, stir, boil, shake, fill, dip, melt, freeze, soak, sprinkle, spray, evaporate, touch, taste, smell, sniff, drink, breathe, wash, cook, strike, ignite, light, warm, cool, hang, tip, seal]
+  # the words that say too many other things ("test your answer with benzene"): only with a material of style/materials.yaml
+  # (`take` and `make` also want an amount or a piece, so that "take the mean for each number of balloons" is no order)
+  handle: [hold, make, test, build, take, stick, rub, place, cut, crush, open]
+  # "you may burn it", with no name in the sentence
+  fire: [burn, boil, ignite, melt]
+  # words that may stand before the order
+  before: [now, then, first, next, also, and, please, again, carefully, gently, slowly, just, so, always]
+  # the substances whose names stand for atoms on paper nearly always
+  paper names: [carbon, hydrogen, nitrogen, oxygen, helium, neon, argon, krypton, xenon, H2, N2, O2, He, Ne, Ar, H2O]
+  # a sentence with one of these words speaks of particles, of numbers or of a drawing
+  paper: [atom, atoms, molecule, molecules, mole, moles, mol, proton, protons, nucleus, nuclei, electron, electrons, group, groups, bond, bonds, arrow, arrows, formula, formulas, letter, letters, line, lines, axis, equation, constant, constants, row, column, picture, draw, drawing, graph, step by step, word, words, name, names, rule, corner, corners, value, values, oxide, count, ring, hydrogens, carbons, kJ, in its place, in the place, in the middle, beside, compare, same volume, order, imagine, think of, suppose, on paper]
