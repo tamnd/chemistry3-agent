@@ -121,6 +121,7 @@ Other modules:
 - `chem`: the chemistry kit, described below.
 - `molecules`: molecules, Lewis structures, Newman projections and mechanisms from records, described below.
 - `models`: molecules as balls and sticks, the pi orbitals of a flat ring and the orbitals of hydrogen, described below.
+- `domains`: the groups of electrons round an atom, lone pairs as lobes, angles and dipole arrows, described below.
 - `mpl`: `setup`, `new`, `save` and `accent` for matplotlib, with the fonts of the book and output that is the same at each run.
 
 The old forms of a program still work: a module with a function `tikz()` that gives back the body of a TikZ picture, or with `draw(base)` that writes `base.pdf` and `base.svg` (or `base.png`) itself. Such a module gives its kind in a line `KIND = "graph"`. `picture(canvas, w, h)` gives the TikZ of a canvas for a `tikz()` function.
@@ -293,6 +294,21 @@ The atoms of the SMILES come first, in their order, and then the hydrogens, atom
 | `cloud(c, 2, 1, 0, bar=5)` | An orbital of hydrogen by `n`, `l` and `m`, as dots. Teal is plus and dark is minus. `bar` is a scale bar in Bohr radii |
 
 The orbitals come from `chb/orbitals.py`, and nobody draws a lobe by hand. For hydrogen the functions are exact, for a nucleus at rest and with no spin. `cloud` draws each dot from the square of the function with a fixed seed. For pi orbitals `orbitals.huckel(n, bonds)` solves the matrix of the method of Hückel, and `orbitals.ring(n)` has the closed form for a ring. That method gives the order and the signs of the orbitals, and its energies are in units of beta. `chb` has no program for the orbitals of water or of other molecules in full.
+
+### Electron groups, lone pairs and dipoles
+
+`from chb.figlib import domains` draws what the model of electron groups says about a shape, on the same view as `models`.
+
+| Function | What it draws |
+| --- | --- |
+| `groups(c, 4, 1, centre="N", ends="H")` | An atom with 2 to 6 groups at their best places, and the last number of them are lone pairs. `clouds=True` draws each group as a drop, the picture of the balloons, and `lobes=False` leaves the lone pairs out. A letter that is no element, as A or X, gets a white ball |
+| `molecule(c, mol, turn=20, tilt=10)` | `models.molecule` with the lone pairs of its central atoms as lobes. `lobes="all"` draws them on every atom, a list on the atoms that you name, and `()` on none. An odd electron has a smaller lobe with one dot |
+| `molecule(..., angles=[(2, 1, 3)])` | The arc between two bonds, with the angle of the record as its label. Give your own text after the three atoms, and then a radius in angstroms |
+| `molecule(..., arrows={(1, 2): 1.51}, total=True)` | A dipole arrow beside each bond, from the negative end to the positive end, and the sum of the arrows in the accent. The sum is computed: when the arrows cancel, no arrow is drawn. `total=(atom, (x, y))` starts it at another atom, with a shift in centimetres |
+| `names(5, 1)`, `directions(5, 1)` | Nothing: the names of the arrangement and of the shape, and the unit vectors |
+| `angle(mol, 2, 1, 3)`, `dipole(mol, arrows)`, `lone(mol)` | Nothing: an angle of the record in degrees, the sum of the arrows as a vector, and the directions of the lone pairs |
+
+Atoms have the numbers of the record, from 1, and the hydrogens that the SMILES does not write come after them. The bonds of a record are measured. A lobe is not: it sits where equal charges on a sphere push each other least beside the measured bonds, and its size says only that a pair takes room. Say so in the text, and do not draw it as the surface of a density. For a moving figure `chbSpace.lobe` gives the same drop.
 
 ## Pictures beside the programs
 

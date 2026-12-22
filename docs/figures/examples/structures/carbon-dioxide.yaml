@@ -10,3 +10,9 @@ layout:
     - [1, 0]
     - [0, 0]
     - [-1, 0]
+space:
+  source: 'NIST CCCBDB (Standard Reference Database 101), Release 22, the experimental geometry of CO2, with the numbers of Herzberg 1966: r(CO) 1.1621 angstroms'
+  xyz:
+    - [1.1621, 0, 0]
+    - [0, 0, 0]
+    - [-1.1621, 0, 0]
