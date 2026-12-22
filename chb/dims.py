@@ -18,6 +18,13 @@ A circle after a symbol is the mark of a standard value, as in `E^\\circ`, `E^\\
 has the dimension of the symbol and a value of its own (the key `E_cell°`): the value of `E` is not the value of
 `E^\\circ`. After a number, or after a pure number as `\\theta` with no standard value, the circle is a degree of arc.
 
+A substance in square brackets, as `[\\ce{Ca^2+}]` and `[\\mathrm{J}]`, is its concentration, with the dimension
+N L^-3 of mol/L: the J there is not a joule. Its subscript is a name, as in `[\\mathrm{A}]_0`. A chemist also writes the
+brackets for the number of mol/L. When the concentration does not fit, the reader takes them so in the argument of a
+logarithm, as in `-\\log_{10}[\\ce{H3O+}]`, and in a statement whose sides are then all pure numbers, as in
+`K_\\mathrm{w} = [\\ce{H3O+}][\\ce{OH-}]`. A relation between brackets alone, `[\\ce{A}]^2 = [\\ce{B}]`, stays a
+fault.
+
 `evaluate(tex, ctx)` reads a formula of LaTeX: sums, products, fractions, powers, roots, the functions of analysis,
 derivatives, integrals and sums, with the symbols that `ctx.symbol` resolves. Each value is a `Q`: the set of the
 dimensions it can have (a symbol before a bracket, as `x(t)`, is the value at t or a product) and a number, when the
@@ -570,6 +577,9 @@ class Ctx:
     values: bool = False                              # read the numbers too
     args: dict = field(default_factory=dict)          # the variable of a function, by key: x of X(x), r of psi(r, t)
     used: list = field(default_factory=list)          # the variables of the functions read, for a prime: (r\psi)''
+    in_molar: bool = False    # read [\ce{X}] as the number of mol/L, and not as a concentration
+    brackets: int = 0         # how many concentrations [\ce{X}] were read
+    letters: int = 0          # how many other symbols were read
 
     def symbol(self, key: str, base: str, text: str) -> Q | None:
         return None
@@ -825,8 +835,9 @@ class _Reader:
     def factor(self, stop: tuple[str, ...] = ()) -> Q:
         first = self.peek()
         used = len(self.ctx.used)
+        species = self._species()
         q = self.primary(stop)
-        if first is not None and first.text == "[":
+        if first is not None and first.text == "[" and not species:
             self._limits()
         while True:
             t = self.peek()
@@ -854,6 +865,24 @@ class _Reader:
             # \sqrt{0.02^2 + 0.02^2}\ \mathrm{s}, 6.378 \times 10^6\ \text{m}: a number and its unit
             q = Q.of(u.dim, q.val * u.factor if q.val is not None else None)
         return q
+
+    def _species(self) -> int:
+        """The number of tokens of the concentration of a substance here, as [\\ce{Ca^2+}] or [\\mathrm{J}]; 0 if there
+        is none. A unit with a small first letter, as [\\mathrm{mol}], and a quotient of units are no substance."""
+        if not self.at("[") or self.peek(1) is None or self.peek(1).text not in (r"\ce", r"\mathrm"):
+            return 0
+        r = self.sub(self.t[self.k:])
+        try:
+            inner = r.balanced("[", "]")
+        except Unsupported:
+            return 0
+        n, r = r.k, self.sub(inner[1:])
+        if not r.at("{") or not (group := r.balanced("{", "}")) or r.k != len(r.t):
+            return 0
+        word = "".join(x.text for x in group)
+        if inner[0].text == r"\mathrm" and ("/" in word or word[0].islower() and is_unit_text(word, r"\mathrm")):
+            return 0
+        return n
 
     def _limits(self) -> bool:
         """Read the limits of an evaluation bracket, [F(x)]_a^b or [F(x)]^b_a, which are not an exponent: the bracket
@@ -939,6 +968,11 @@ class _Reader:
                 if len(parts) > 1:
                     return self._components(parts)
                 return self.whole(inner)
+            if t.text == "[" and (n := self._species()):
+                self.k += n
+                self.ctx.brackets += 1
+                self._sub_key()                     # [\mathrm{A}]_0: a name, and not the limit of an integral
+                return self._call(Q.of(ONE if self.ctx.in_molar else N / L**3))
             if t.text == "[":
                 inner = self.balanced("[", "]")
                 return self.whole(inner)
@@ -1103,6 +1137,7 @@ class _Reader:
         q = self._own(key + "'" * primes, base_key + "'" * primes, t.text) if primes else None
         if q is not None:
             return self._call(q)
+        self.ctx.letters += 1
         q = self.ctx.symbol(key, base_key, t.text)
         if key in self.ctx.args:
             self.ctx.used.append(self.ctx.args[key])
@@ -1461,12 +1496,15 @@ class _Reader:
         raise Unsupported(f"{close} is missing")
 
     def _operand_follows(self, name: str = "Delta") -> bool:
-        """A symbol, or for \\Delta a group in brackets, \\Delta(\\tfrac12 M v^2), follows. \\delta(x) is a function."""
+        """A symbol, a concentration, \\Delta[\\ce{A}], or for \\Delta a group in brackets, \\Delta(\\tfrac12 M v^2),
+        follows. \\delta(x) is a function."""
         t = self.peek()
         if t is None or t.space and t.kind == "num":
             return False
         if t.text == "(":
             return name == "Delta"
+        if t.text == "[":
+            return self._species() > 0
         if t.kind == "ch" and t.text.isalpha():
             return True
         return t.kind == "cmd" and (t.text[1:] in GREEK or t.text in ACCENTS or
@@ -1526,6 +1564,19 @@ class _Reader:
         q = self.term(stop)
         return Q(q.dims, None)
 
+    def _argument(self) -> Q:
+        """The argument of a function: a bracket, or the factors that follow with no space."""
+        if self.at("("):
+            return self.whole(self.balanced("(", ")"))
+        if self.at("{"):
+            return self.whole(self.balanced("{", "}"))
+        arg = self.factor()
+        while self.peek() is not None and not self.peek().gap and self._starts_factor(()) and not (
+                self.peek().kind == "cmd" and (self.peek().text[1:] in FUNCS or self.peek().text in
+                                               (r"\mathrm", r"\operatorname", r"\int", r"\sum"))):
+            arg = self._mul(arg, self.factor())
+        return arg
+
     def function(self, name: str) -> Q:
         """sin x, \\sin^2\\theta, \\exp(-t/\\tau), \\ln(x/x_0), \\log_{10} x: the argument is a pure number."""
         power = None
@@ -1535,17 +1586,21 @@ class _Reader:
         if self.at("^"):
             self.k += 1
             power = self.group_tokens()
-        start = self.k
-        if self.at("("):
-            arg = self.whole(self.balanced("(", ")"))
-        elif self.at("{"):
-            arg = self.whole(self.balanced("{", "}"))
-        else:
-            arg = self.factor()
-            while self.peek() is not None and not self.peek().gap and self._starts_factor(()) and not (
-                    self.peek().kind == "cmd" and (self.peek().text[1:] in FUNCS or self.peek().text in
-                                                   (r"\mathrm", r"\operatorname", r"\int", r"\sum"))):
-                arg = self._mul(arg, self.factor())
+        start, read, faults = self.k, self.ctx.brackets, len(self.ctx.faults)
+        arg = self._argument()
+        if name in ("ln", "log", "lg") and self.ctx.brackets > read and not self.ctx.in_molar and \
+                (len(self.ctx.faults) > faults or arg.dims is not None and ONE not in arg.dims):
+            # \log_{10}[\ce{H3O+}]: the logarithm of the number of mol/L
+            first, end, kept = arg, self.k, self.ctx.faults[faults:]
+            del self.ctx.faults[faults:]
+            self.k, self.ctx.in_molar = start, True
+            try:
+                arg = self._argument()
+            finally:
+                self.ctx.in_molar = False
+            if len(self.ctx.faults) > faults or arg.dims is not None and ONE not in arg.dims:
+                self.ctx.faults[faults:] = kept
+                arg, self.k = first, end
         known = name in FUNCS
         if known:
             self._need_pure(arg, f"\\{name}", self._show(start, self.k))
@@ -1616,6 +1671,25 @@ def _has_sets(toks: list[Tok]) -> bool:
     return False
 
 
+def _in_molar(toks: list[Tok], s: str, ctx: Ctx, mark: int) -> _Reader | None:
+    """The reading of a statement with each [\\ce{X}] as the number of mol/L, when it has no fault and all its sides are
+    pure numbers, as K_\\mathrm{w} = [\\ce{H3O+}][\\ce{OH-}]. Else None, and the faults after `mark` stay."""
+    kept = ctx.faults[mark:]
+    del ctx.faults[mark:]
+    r = _Reader(toks, s, ctx)
+    ctx.in_molar = True
+    try:
+        r.statement()
+        if len(ctx.faults) == mark and all(q.dims is None or ONE in q.dims for q, _, _ in r.sides):
+            return r
+    except (Unsupported, RecursionError):
+        pass
+    finally:
+        ctx.in_molar = False
+    ctx.faults[mark:] = kept
+    return None
+
+
 def read(tex: str, ctx: Ctx) -> list[Result]:
     """Read a formula (the body of $...$ or $$...$$) and check the dimensions of each of its statements. The
     statements that the reader cannot read are left out of the result."""
@@ -1628,12 +1702,15 @@ def read(tex: str, ctx: Ctx) -> list[Result]:
         if not toks or _has_sets(toks):
             continue
         r = _Reader(toks, s, ctx)
-        mark = len(ctx.faults)
+        mark, brackets, letters = len(ctx.faults), ctx.brackets, ctx.letters
         try:
             r.statement()
         except (Unsupported, RecursionError):
             del ctx.faults[mark:]
             continue
+        if len(ctx.faults) > mark and ctx.brackets > brackets and (
+                ctx.letters > letters or any(q.dims == frozenset((ONE,)) for q, _, _ in r.sides)):
+            r = _in_molar(toks, s, ctx, mark) or r
         side_tex = []
         for _, a, b in r.sides:
             end = toks[b].pos if b < len(toks) else len(s)

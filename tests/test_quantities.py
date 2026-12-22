@@ -353,6 +353,68 @@ def test_a_standard_symbol_with_an_entry_of_its_own(tmp_path):
     assert faults("p = \\qty{1}{Pa}", root=root) == []
 
 
+AMOUNTS = QUANTITIES + """
+- {symbol: \\xi, name: extent, dim: N, unit: mol, home: Y1}
+- {symbol: \\kappa, name: rate constant of order one, dim: T^-1, unit: s^-1, home: Y1}
+- {symbol: 'r_\\mathrm{v}', name: rate of a reaction, dim: N L^-3 T^-1, unit: mol/(L s), home: Y1}
+- {symbol: 'V_\\mathrm{s}', name: volume, dim: L^3, unit: L, home: Y1}
+- {symbol: 'K_\\mathrm{w}', name: ion product, dim: 1, unit: 1, home: Y1}
+"""
+
+
+@pytest.fixture
+def amounts(tmp_path):
+    return make(tmp_path, {"quantities.yaml": AMOUNTS})
+
+
+@pytest.mark.parametrize("tex", [
+    # the three formulas of handbook P2, chapter 6, where J is a substance
+    "r_\\mathrm{v} = \\frac{1}{\\theta}\\,\\frac{\\mathrm{d}[\\mathrm{J}]}{\\mathrm{d}t}",
+    "[\\mathrm{J}] = [\\mathrm{J}]_0 + \\frac{\\theta\\,\\xi}{V_\\mathrm{s}}",
+    "\\frac{\\mathrm{d}[\\mathrm{J}]}{\\mathrm{d}t} = \\frac{1}{V_\\mathrm{s}}\\,\\frac{\\mathrm{d}\\xi}{\\mathrm{d}t}",
+    "r_\\mathrm{v} = -\\frac{1}{2}\\,\\mathrm{d}[\\ce{N2O5}]/\\mathrm{d}t = \\kappa\\,[\\ce{N2O5}]",
+    "r_\\mathrm{v} = -\\frac{\\Delta[\\mathrm{A}]}{\\Delta t}",
+    "[\\mathrm{A}] = \\qty{0.10}{mol/L}",
+    "[\\ce{Ca^2+}] = \\qty{0.10}{mol/L}",
+    "\\left[\\mathrm{Ca^{2+}}\\right] = \\qty{0.10}{mol/L}",
+    "[\\mathrm{dye}] = \\qty{2}{mmol/L}",
+    "[\\ce{A}]^2 = \\qty{4}{mol^2/L^2}",
+    "[\\mathrm{A}]_0^2 = \\qty{4}{mol^2/L^2}",          # not the limits of an integral
+    "[\\mathrm{A}](t) = [\\mathrm{A}]_0\\,\\mathrm{e}^{-\\kappa t}",
+    "\\ln\\frac{[\\mathrm{A}]_0}{[\\mathrm{A}]} = \\kappa t",
+    # the number of mol/L
+    "\\ln[\\mathrm{A}] = \\ln[\\mathrm{A}]_0 - \\kappa t",
+    "\\theta = -\\log_{10}[\\ce{H3O+}]",
+    "[\\ce{H3O+}] = 10^{-\\theta}",
+    "K_\\mathrm{w} = [\\ce{H3O+}][\\ce{OH-}]",
+    "[\\ce{OH-}] = \\frac{K_\\mathrm{w}}{[\\ce{H3O+}]} = 1.0\\times10^{-12}",
+    # a unit, or a bracket of a calculation
+    "E = 3\\,[\\mathrm{kg}]\\,v^2",
+    "E = [\\mathrm{J}/\\mathrm{kg}]\\,m",
+])
+def test_a_substance_in_brackets_is_a_concentration(tex, amounts):
+    assert faults(tex, root=amounts) == []
+
+
+@pytest.mark.parametrize("tex, code", [
+    ("r_\\mathrm{v} = [\\mathrm{J}]", "U003"),
+    ("E = [\\mathrm{J}]", "U003"),
+    ("[\\mathrm{A}] = \\qty{0.10}{mol}", "U003"),
+    ("[\\ce{Ca^2+}] = \\qty{0.10}{g/L}", "U003"),
+    ("[\\ce{A}]^2 = \\qty{4}{mol/L}", "U003"),
+    ("[\\mathrm{A}]_0^2 = [\\mathrm{A}]", "U003"),
+    ("[\\mathrm{A}] = 2\\,[\\mathrm{B}]^2", "U003"),
+    # the two sides agree when the brackets are numbers, but the sides are rates and not numbers
+    ("\\frac{\\mathrm{d}[\\mathrm{J}]}{\\mathrm{d}t} = \\kappa\\,[\\mathrm{J}]^2", "U003"),
+    ("\\theta = \\ln(\\kappa\\,[\\ce{A}])", "U004"),
+    ("\\theta = \\exp([\\ce{A}]\\,t)", "U004"),
+    ("[\\ce{A}] = [\\ce{B}] + x", "U003"),
+    ("[\\ce{A}] = z", "U002"),
+])
+def test_a_concentration_with_a_wrong_unit(tex, code, amounts):
+    assert faults(tex, root=amounts) == [code]
+
+
 def test_a_symbol_takes_the_entry_of_its_chapter():
     # k is a spring constant in Y1, and a wave number in its first chapter
     assert faults("\\omega = \\sqrt{k/m}", "Y1/02-other") == []
