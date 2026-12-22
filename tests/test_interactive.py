@@ -110,7 +110,8 @@ def test_a_model_that_misses_a_check_is_a_fault(tmp_path):
     figure(tmp_path / "interactive", "no-readout", GOOD.replace("key: x", "key: y").replace("x: 6", "y: 6"))
     said = GOOD.replace("checks:", 'say:\n  one: {en: "At {a} it is {x}, or {z}.", vi: "Ở {a}: {x}, {z}."}\nchecks:')
     figure(tmp_path / "interactive", "hole", said, 'chbFigure("hole", {view: "0 0 1 1", model: function (v) '
-                                                   '{ return {x: v.a * 2, say: "one"}; }, draw: function () { return ""; }});\n')
+                                                   '{ return {x: v.a * 2, say: "one"}; }, '
+                                                   'draw: function () { return ""; }});\n')
     figs, faults = interactive.registry(str(tmp_path))
     assert faults == []
     local = {n: f for n, f in figs.items() if n in ("good", "wrong", "throws", "no-readout", "hole")}
