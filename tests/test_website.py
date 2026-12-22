@@ -112,6 +112,27 @@ def test_the_check_of_the_site_refuses_style_attributes_and_leaves_the_words_of_
     assert check("vi/index.html", pitfall).returncode == 1
 
 
+def test_the_links_into_the_book_are_checked_only_when_the_book_is_here(tmp_path):
+    """The CI of tamnd/chemistry3 builds the site with no page of the book, so it cannot know the links into it."""
+    pub = tmp_path / "public"
+    pub.mkdir()
+    page = '<!doctype html><html lang="en"><head><title>T</title></head><body><main>{}</main></body></html>'
+    run = [sys.executable, website.tool("check_site.py"), str(pub)]
+    links = ('<p id="a"><a href="/read/p2/rate/#der-half">A</a> <a href="/vi/read/p2/rate/">B</a></p>')
+    (pub / "index.html").write_text(page.format(links), encoding="utf-8")
+    out = subprocess.run(run, capture_output=True, text=True)
+    assert out.returncode == 0 and "2 links into the book were not checked, the book is not here" in out.stdout
+    (pub / "index.html").write_text(page.format(links + '<a href="/about/">C</a>'), encoding="utf-8")
+    out = subprocess.run(run, capture_output=True, text=True)
+    assert out.returncode == 1 and "broken link /about/" in out.stdout and "broken link /read" not in out.stdout
+    (pub / "index.html").write_text(page.format(links), encoding="utf-8")
+    (pub / "read" / "p2" / "rate").mkdir(parents=True)
+    (pub / "read" / "p2" / "rate" / "index.html").write_text(page.format("<p>Rate</p>"), encoding="utf-8")
+    out = subprocess.run(run, capture_output=True, text=True)
+    assert out.returncode == 1 and "were not checked" not in out.stdout
+    assert "broken link /vi/read/p2/rate/" in out.stdout and "#der-half names no id" in out.stdout
+
+
 def test_the_check_of_the_site_reads_the_banned_list_of_chb_check(tmp_path):
     """One banned list: the check of the site takes the words of W002, from style/banned.yaml of the handbook when
     it has one (--handbook or $CHB_ROOT), else from the list of chb. A word that only one of the two checks knew was

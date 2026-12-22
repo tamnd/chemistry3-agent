@@ -1,0 +1,1 @@
+- Fixed: The check of the website gives no fault for a link into the book when the site has no page of the book, as in the CI of tamnd/chemistry3. It prints the number of these links.
