@@ -656,6 +656,34 @@ def test_the_code_of_a_volume_is_a_plain_word_too(tmp_path, code):
     assert read(curve, f'S = ROOT / "sims" / "{code}" / name') == [*c, f"sims/{code}/run/out.csv"]
 
 
+def test_the_helpers_of_a_volume_are_read_once(tmp_path, monkeypatch):
+    """The programs of a volume share their helpers. In chb 0.1.6 the search for the folder of a volume read each
+    helper again for each program, and the check of the pictures of P1 took minutes."""
+    folder = tmp_path / "figs" / "T6"
+    folder.mkdir(parents=True)
+    for d in ("data/F2/labels", "data/P1/curve"):
+        (tmp_path / d).mkdir(parents=True)
+        (tmp_path / d / "a.csv").write_text("x\n1\n")
+    (folder / "_t6.py").write_text('ROWS = "data/P1/curve/a.csv"\nLENGTH = {"F2": 141.2}\n')
+    (folder / "_t6_other.py").write_text('LENGTH = {"F2": 141.2}\n')
+    for i in range(8):
+        (folder / f"t6-{i}.py").write_text(f"from _t6 import ROWS\nN = {i}\n")
+    parse, read = figs.ast.parse, []
+
+    def counted(text, path=""):
+        read.append(os.path.basename(path))
+        return parse(text, path)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(figs.ast, "parse", counted)
+        for i in range(8):
+            p = figs.Program("T6", f"t6-{i}", str(folder / f"t6-{i}.py"))
+            assert figs.data_files(p) == ["data/P1/curve/a.csv"]
+            figs.legacy_hash(p)
+    # the imports, the words and the paths of a file: at most three times for each
+    assert read.count("_t6.py") <= 3 and read.count("_t6_other.py") <= 3
+
+
 def test_a_program_reads_its_data_from_another_folder(tmp_path, monkeypatch):
     """`chb site sync --root handbook` runs outside the handbook, and the programs open data/... from its root."""
     root = str(tmp_path / "hb")
