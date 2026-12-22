@@ -34,10 +34,11 @@ const unescape = (s) =>
 
 // KaTeX knows the letters of Latin-1 but not the other letters of Vietnamese (U+1EA0 to U+1EF9 and
 // Ơ, ơ, Ư, ư). They come in \text{...} of the translated pages. KaTeX sets them in the font of the
-// page (chemistry3.css), so they are allowed here; every other strict fault stays an error.
-const VI = /^(Unrecognized Unicode character "|No character metrics for ')[\u01a0\u01a1\u01af\u01b0\u1ea0-\u1ef9]["']/;
+// page (chemistry3.css), so they are allowed here. The micro sign (U+00B5) of \text{µm} is allowed for the
+// same reason. Every other strict fault stays an error.
+const FREE = /^(Unrecognized Unicode character "|No character metrics for ')[\u00b5\u01a0\u01a1\u01af\u01b0\u1ea0-\u1ef9]["']/;
 const strict = (code, msg) =>
-  (code === "unknownSymbol" || code === "symbolNotInFont") && VI.test(msg) ? "ignore" : "error";
+  (code === "unknownSymbol" || code === "symbolNotInFont") && FREE.test(msg) ? "ignore" : "error";
 
 const escape = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 

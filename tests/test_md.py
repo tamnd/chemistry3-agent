@@ -494,8 +494,8 @@ def test_the_katex_list_is_what_katex_takes(tmp_path):
         pytest.skip("no node, or no KaTeX in $CHB_NODE_DIR")
     with open(os.path.join(os.path.dirname(__file__), "..", "site", "tex.mjs"), encoding="utf-8") as f:
         tex = f.read()
-    settings = [re.search(rf"^const {name} = .*?;$", tex, re.M | re.S) for name in ("VI", "strict")]
-    assert all(settings), "site/tex.mjs has no VI and strict: update this test"
+    settings = [re.search(rf"^const {name} = .*?;$", tex, re.M | re.S) for name in ("FREE", "strict")]
+    assert all(settings), "site/tex.mjs has no FREE and strict: update this test"
     script = tmp_path / "list.mjs"
     script.write_text("\n".join([
         'import { createRequire } from "node:module";',
@@ -513,7 +513,8 @@ def test_the_katex_list_is_what_katex_takes(tmp_path):
     out = json.loads(subprocess.run(["node", str(script), os.path.abspath(node_dir)], capture_output=True, text=True,
                                     check=True, timeout=300).stdout)
     assert out["version"] == KATEX_VERSION
-    assert set(out["ok"]) == KATEX_MATH
+    # The site lets µ through for \\text{µm}. In math it stays a fault of S012, because \\mu is the sign there.
+    assert set(out["ok"]) == KATEX_MATH | {0xB5}
 
 # ------------------------------------------------------------------ a command that KaTeX or LaTeX does not know (S013)
 UNITS = ["$\\unit{1/s}$", "$\\unit{N}/(\\unit{m/s})$", "$\\sqrt{2}\\,\\unit{rad/s}$"]   # the forms of M2 ch2
@@ -688,3 +689,21 @@ def test_a_reference_to_a_concept_with_a_wrong_form(handbook, ref):
     root = handbook({PAIRS: page("Pairs", f"A pair has {ref}, and `[[set> |code]]` is code.")})
     got = [(d.code, d.level, d.msg) for d in check(Book(root)) if d.path == PAIRS and "[[" in d.msg]
     assert got == [("S004", "fault", f"{ref} is no reference to a concept, so it prints as it stands")]
+
+
+def test_the_site_takes_the_micro_sign_in_words(tmp_path):
+    """site/tex.mjs itself: µ in \\text{...} is set, and a sign that KaTeX does not know stops the page."""
+    import subprocess
+    node_dir = os.environ.get("CHB_NODE_DIR", "")
+    if not shutil.which("node") or not os.path.isdir(os.path.join(node_dir, "node_modules", "katex")):
+        pytest.skip("no node, or no KaTeX in $CHB_NODE_DIR")
+    script = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "site", "tex.mjs")
+    env = os.environ | {"CHB_NODE_DIR": os.path.abspath(node_dir), "CHB_TEX_DIR": str(tmp_path / "store")}
+    for name, tex, code in (("good", "(7.84\\ \\text{µm})^2", 0), ("bad", "2 ‰", 1)):
+        page = tmp_path / name / "index.html"
+        page.parent.mkdir()
+        page.write_text(f'<!doctype html>\n<html lang="en">\n<p><span class="tex">{tex}</span></p>\n', encoding="utf-8")
+        done = subprocess.run(["node", script, str(page.parent)], env=env, capture_output=True, text=True, timeout=300)
+        assert done.returncode == code, done.stderr
+        if not code:
+            assert 'class="katex"' in page.read_text(encoding="utf-8")
