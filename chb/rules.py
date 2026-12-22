@@ -50,7 +50,7 @@ RULES = (
     Rule("S001", FAULT, "Each volume, chapter and section file exists as `series.yaml`, `volume.yaml` and "
          "`chapter.yaml` list it, and nothing else is in content/"),
     Rule("S002", FAULT, "Each chapter has the parts of its anatomy ([writing.md](writing.md), section 3); the opening "
-         "has a figure, then the list of goals"),
+         "has a figure, then the list of goals. A missing part is a warning in a draft volume"),
     Rule("S003", FAULT, "The front matter and the YAML files (volumes, chapters, concepts, notation, languages, "
          "`lean/book.json`) parse and match their schemas"),
     Rule("S004", FAULT, "Only the Markdown forms of [content-format.md](content-format.md): no raw HTML or LaTeX, no "
