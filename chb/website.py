@@ -2,6 +2,9 @@
 
     chb site build  [--site DIR] [--check]   assemble DIR/public/ from shell/ and site/, render the math, check
     chb site check  [--site DIR]             check DIR/public/, and that the computed parts of shell/ are current
+    chb site figures [--site DIR] [--browser chrome] [--fail]
+                                             open each moving figure of DIR/public/ in a headless browser and use its
+                                             sliders and buttons (livefigs.py)
     chb site gen    [--site DIR] [--check]   write the computed figures and tables into the pages of shell/
     chb site deploy [--site DIR] [--no-build] [--dry-run]
                                              build, check, pack (pack.py) and deploy DIR/public/ with wrangler
@@ -35,6 +38,7 @@ import os
 import subprocess
 import sys
 
+from . import livefigs
 from .paths import asset
 
 
@@ -46,6 +50,13 @@ def site_dir(arg: str) -> str:
     d = os.path.abspath(arg or os.environ.get("CHEMISTRY3_SITE") or ".")
     if not os.path.isdir(os.path.join(d, "shell")):
         raise SystemExit(f"chb: {d} has no shell/ folder; give the checkout of tamnd/chemistry3 with --site")
+    return d
+
+
+def public_dir(site: str) -> str:
+    d = os.path.join(site, "public")
+    if not os.path.isdir(d):
+        raise SystemExit(f"chb: {d} does not exist; run chb site build first")
     return d
 
 
@@ -77,8 +88,7 @@ def checks(site: str, root: str = "") -> int:
     """The checks of public/: the computed parts of shell/ are current (gen.py), the links, anchors and text rules
     (check_site.py), and the Content-Security-Policy of _headers allows what each page loads (csp.py)."""
     from . import csp
-    if not os.path.isdir(os.path.join(site, "public")):
-        raise SystemExit(f"chb: {site}/public does not exist; run chb site build first")
+    public_dir(site)
     from concurrent.futures import ThreadPoolExecutor
     cache = os.path.join(os.path.dirname(csp.check_cache()), "pages.json")
     with ThreadPoolExecutor(2) as pool:                  # the two scripts run while the CSP check runs here
@@ -260,6 +270,14 @@ def add_parser(sub, common) -> None:
     b.add_argument("--check", action="store_true", help="then check the output")
     c = acts.add_parser("check", help="check public/ as it is")
     c.add_argument("--site", **site)
+    f = acts.add_parser("figures", help="use each moving figure of public/ in a headless browser (needs playwright)")
+    f.add_argument("--site", **site)
+    f.add_argument("--browser", choices=livefigs.BROWSERS, default="chrome")
+    f.add_argument("--only", default="", help="only the moving figure with this name")
+    f.add_argument("--jobs", type=int, default=4, help="pages at the same time (default 4)")
+    f.add_argument("--json", default="", help="also write the figures that ran and the faults to this file")
+    f.add_argument("--summary", default="", help="add the list as Markdown to this file ($GITHUB_STEP_SUMMARY)")
+    f.add_argument("--fail", action="store_true", help="exit with 1 when there is a fault")
     g = acts.add_parser("gen", help="write the computed figures and tables of the pages of shell/")
     g.add_argument("--site", **site)
     g.add_argument("--check", action="store_true", help="fail when a computed part of shell/ is not current")
@@ -294,6 +312,9 @@ def add_parser(sub, common) -> None:
 def cmd_site(args) -> int:
     from .__main__ import edition_guard, find_root, in_ci
     site = site_dir(args.site)
+    if args.action == "figures":
+        return livefigs.command(public_dir(site), args.browser, args.only, args.jobs, args.json, args.summary,
+                                args.fail)
     args.root = getattr(args, "root", "")
     args.cmd_action = args.action
     strict = getattr(args, "strict", False) or in_ci()
