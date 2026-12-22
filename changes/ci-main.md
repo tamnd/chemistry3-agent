@@ -1,1 +1,0 @@
-- Fixed: A merge no longer stops the CI run of the merge before it on `main`.
