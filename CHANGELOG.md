@@ -4,6 +4,10 @@ All notable changes to chemistry3-agent are in this file. The format follows [Ke
 
 ## [Unreleased]
 
+### Fixed
+
+- The Vietnamese words of `chb` and of the site use the spelling of the school programme: "hoá học", "bán huỷ".
+
 ## [0.1.0] - 2026-12-22
 
 ### Added

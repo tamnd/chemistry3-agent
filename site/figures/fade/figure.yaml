@@ -3,7 +3,7 @@ inputs:
   - key: t10
     label:
       en: "Time, tenths of a half-life"
-      vi: "Thời gian, phần mười chu kỳ bán hủy"
+      vi: "Thời gian, phần mười chu kỳ bán huỷ"
     min: 0
     max: 50
     step: 1
@@ -26,13 +26,13 @@ say:
     vi: "Toàn bộ chất màu vẫn còn."
   one:
     en: "After one half-life, half of the dye is left."
-    vi: "Sau một chu kỳ bán hủy, còn lại một nửa chất màu."
+    vi: "Sau một chu kỳ bán huỷ, còn lại một nửa chất màu."
   whole:
     en: "After {t} half-lives, one part in {d} is left."
-    vi: "Sau {t} chu kỳ bán hủy, còn lại một phần {d}."
+    vi: "Sau {t} chu kỳ bán huỷ, còn lại một phần {d}."
   between:
     en: "Each half-life takes half of what is left. Nobody can say which particle is next."
-    vi: "Mỗi chu kỳ bán hủy lấy đi một nửa phần còn lại. Không ai nói được hạt nào là hạt tiếp theo."
+    vi: "Mỗi chu kỳ bán huỷ lấy đi một nửa phần còn lại. Không ai nói được hạt nào là hạt tiếp theo."
 # Each check gives the inputs and the values that the model must give (to 1e-9, or the say key).
 checks:
   - in: {t10: 0}

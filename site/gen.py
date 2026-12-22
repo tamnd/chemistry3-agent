@@ -133,16 +133,16 @@ FADE_TEXT = {
         "axis": "half-lives",
     },
     "vi": {
-        "title": "Hình 1: một chất màu phai dần, dưới ba góc nhìn, sau một chu kỳ bán hủy",
+        "title": "Hình 1: một chất màu phai dần, dưới ba góc nhìn, sau một chu kỳ bán huỷ",
         "desc": (
             "Bên trái là một cốc chất lỏng màu tím, còn một nửa độ đậm ban đầu. Ở giữa là một hộp có một trăm hạt: "
             "khoảng một nửa màu tím, các hạt còn lại là vòng tròn rỗng, xen lẫn không theo quy luật nào. Bên phải là "
             "một đường cong bắt đầu ở 100 phần trăm và giảm còn 50, 25 và 12,5 phần trăm sau một, hai và ba chu kỳ "
-            "bán hủy. Một đường bậc thang, số hạt màu tím đếm được, luôn ở gần đường cong. Một chấm đánh dấu thời "
+            "bán huỷ. Một đường bậc thang, số hạt màu tím đếm được, luôn ở gần đường cong. Một chấm đánh dấu thời "
             "điểm hiện tại."
         ),
         "views": ("điều ta thấy", "điều các hạt làm", "điều ta viết"),
-        "axis": "chu kỳ bán hủy",
+        "axis": "chu kỳ bán huỷ",
     },
 }
 
@@ -203,9 +203,9 @@ FADE_SAY = {
     },
     "vi": {
         "start": "Toàn bộ chất màu vẫn còn.",
-        "one": "Sau một chu kỳ bán hủy, còn lại một nửa chất màu.",
-        "whole": "Sau {t} chu kỳ bán hủy, còn lại một phần {d}.",
-        "between": "Mỗi chu kỳ bán hủy lấy đi một nửa phần còn lại. Không ai nói được hạt nào là hạt tiếp theo.",
+        "one": "Sau một chu kỳ bán huỷ, còn lại một nửa chất màu.",
+        "whole": "Sau {t} chu kỳ bán huỷ, còn lại một phần {d}.",
+        "between": "Mỗi chu kỳ bán huỷ lấy đi một nửa phần còn lại. Không ai nói được hạt nào là hạt tiếp theo.",
     },
 }
 
@@ -408,7 +408,7 @@ SHELVES = [
         "S",
         {
             "en": ("School chemistry", "From the kitchen to the olympiads"),
-            "vi": ("Hóa học phổ thông", "Từ nhà bếp đến các kỳ thi Olympic"),
+            "vi": ("Hoá học phổ thông", "Từ nhà bếp đến các kỳ thi Olympic"),
         },
     ),
     (
@@ -422,7 +422,7 @@ SHELVES = [
         "P",
         {
             "en": ("Physical chemistry", "Thermodynamics, kinetics, spectroscopy, surfaces, electrochemistry"),
-            "vi": ("Hóa lý", "Nhiệt động lực học, động hóa học, phổ học, bề mặt, điện hóa"),
+            "vi": ("Hoá lý", "Nhiệt động lực học, động hoá học, phổ học, bề mặt, điện hoá"),
         },
     ),
     (
@@ -432,7 +432,7 @@ SHELVES = [
                 "Quantum, theoretical and computational chemistry",
                 "Electronic structure, simulation, machine learning",
             ),
-            "vi": ("Hóa học lượng tử, lý thuyết và tính toán", "Cấu trúc electron, mô phỏng, học máy"),
+            "vi": ("Hoá học lượng tử, lý thuyết và tính toán", "Cấu trúc electron, mô phỏng, học máy"),
         },
     ),
     (
@@ -442,21 +442,21 @@ SHELVES = [
                 "Analytical chemistry and measurement",
                 "Separation, spectroscopy, mass spectrometry, crystallography, sensors",
             ),
-            "vi": ("Hóa học phân tích và đo lường", "Tách chất, quang phổ, khối phổ, tinh thể học, cảm biến"),
+            "vi": ("Hoá học phân tích và đo lường", "Tách chất, quang phổ, khối phổ, tinh thể học, cảm biến"),
         },
     ),
     (
         "I",
         {
             "en": ("Inorganic chemistry", "The elements, complexes, organometallic compounds, solids"),
-            "vi": ("Hóa học vô cơ", "Các nguyên tố, phức chất, hợp chất cơ kim, chất rắn"),
+            "vi": ("Hoá học vô cơ", "Các nguyên tố, phức chất, hợp chất cơ kim, chất rắn"),
         },
     ),
     (
         "O",
         {
             "en": ("Organic chemistry", "Structure, mechanism, synthesis, natural products"),
-            "vi": ("Hóa học hữu cơ", "Cấu trúc, cơ chế, tổng hợp, sản phẩm tự nhiên"),
+            "vi": ("Hoá học hữu cơ", "Cấu trúc, cơ chế, tổng hợp, sản phẩm tự nhiên"),
         },
     ),
     (
@@ -466,7 +466,7 @@ SHELVES = [
                 "Biochemistry, chemical biology and medicinal chemistry",
                 "Proteins, enzymes, nucleic acids, metabolism, drugs",
             ),
-            "vi": ("Hóa sinh, sinh học hóa học và hóa dược", "Protein, enzyme, nucleic acid, chuyển hóa, thuốc"),
+            "vi": ("Hoá sinh, sinh học hoá học và hoá dược", "Protein, enzyme, nucleic acid, chuyển hoá, thuốc"),
         },
     ),
     (
@@ -492,7 +492,7 @@ SHELVES = [
             ),
             "vi": (
                 "Công nghệ, xúc tác, năng lượng và công nghiệp",
-                "Phản ứng công nghiệp, pin, xúc tác, hóa học hạt nhân",
+                "Phản ứng công nghiệp, pin, xúc tác, hoá học hạt nhân",
             ),
         },
     ),
