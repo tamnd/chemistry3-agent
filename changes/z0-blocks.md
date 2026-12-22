@@ -5,3 +5,4 @@
 - Fixed: A Vietnamese PDF writes "tr." in front of the page of a link, not "p.".
 - Fixed: In an EPUB, a number with a decimal comma has no space after the comma.
 - Fixed: In an EPUB, the head of an algorithm starts at the margin, and the line numbers stand in one column.
+- Fixed: In an EPUB and on the web, a sub-entry of the index stands to the right of its entry.
