@@ -1,0 +1,1 @@
+- Added: `chb.figlib.levels`, energy levels at their heights, with jumps whose energy or wavelength is computed from the two levels.

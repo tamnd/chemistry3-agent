@@ -370,6 +370,30 @@ boxes.draw(c, "[He] 2s2 2p4", of="O", mark={"2p": (4,)}, counts=True)
 
 The helper stops when a subshell has too many electrons, when the electrons do not fit the atom, and when a box has two equal arrows. It does not know which configuration was measured. The rule of n + l gives a wrong answer for some atoms, as Cr and Cu, so take the configuration of an atom from `elements.yaml` of the handbook. The result has `.box("2p", 4)` and `.top("2p", 4)` for arrows of your own.
 
+## Energy levels and jumps
+
+`from chb.figlib import levels` draws levels at their heights, and arrows for the jumps between them. The energy and the wavelength at an arrow are computed from its two levels.
+
+```python
+a = levels.Axis(c, -14, 1, step=2)
+h = a.column({"n = 1": -13.598, "n = 2": -3.400, "n = 3": -1.511}, title="H")
+h.jump("n = 3", "n = 2", "nm")
+a.free("free electron")
+```
+
+| Function | What it does |
+| --- | --- |
+| `Axis(c, low, high, unit="eV", height=6, step=2)` | The axis of energy, in `eV` for one particle or in `kJ/mol` for one mole. `numbers=False` leaves the numbers out |
+| `Axis(c, even=[-13.6, -3.4, -1.5])` | The levels stand at equal distances, and the figure says "not to scale" |
+| `.column({name: energy}, width=2.6, title="He+", values=True, labels="left")` | Levels over each other. Call it again for a second column on the same axis. Names that would touch move apart, with a thin line to each level |
+| `.free("free electron")` | A grey field above zero, for an electron that has left the atom. Call it after the last column |
+| `column.jump(a, b, "nm", x=0.3, at=-4.4)` | An arrow from level a to level b. The label is `eV`, `kJ/mol` or `nm` for a computed number, or words. A level is a name or an energy; `x` is its place in the column, and `at` is the energy where the label stands |
+| `column.electrons("n = 1", "ud")` | The electrons of a level |
+| `column.difference(a, b, "nm")`, `convert(value, "eV", "kJ/mol")` | The numbers for an `assert` against a measured value |
+
+A wavelength is the one in a vacuum. A table of lines in air has a number that is smaller by 0.03 percent, 0.2 nm for the red line of hydrogen, so say which one the figure gives.
+
+
 ## Pictures beside the programs
 
 `chb figs` compiles the TikZ figures of a volume in one Tectonic run, cuts the pages apart and converts each to SVG. The PDF and the SVG for the build stay in `.cache/figs/<code>/`, which is not committed. The picture for readers of the repository is `figs/<code>/<name>.svg`, beside the program; a figure of the decorator form gives one SVG for each figure. The SVG is small (numbers rounded to 1/100 pt, no blank space) and the same at each run, so a commit shows only real changes. A `draw(base)` program that makes only a PNG gets `figs/<code>/<name>.png` beside it.
