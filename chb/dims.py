@@ -299,14 +299,21 @@ class Number:
 _POWER = re.compile(r"^\s*([+\-−]?)10\s*\^\s*(?:\{\s*([+\-−]?\d+)\s*\}|([+\-−]?\d+))\s*$")
 
 
+# A whole number with a comma between its groups of three, as an English page writes it: 14{,}400 and 6{,}120.
+_GROUPED = r"[1-9]\d{0,2}(?:\{,\}\d{3})+(?!\d|\{,\}\d)"
+GROUPED = re.compile(r"(?<![\d.])(?<!\{,\})" + _GROUPED)
+
+
 def parse_number(s: str) -> Number:
     """`9.81`, `-1.5e-3`, `6.02e23`, `6.02\\times10^{23}`, `9.807(3)`, and a bare power of ten, `10^4` or `10^{-3}`,
-    with one significant digit. A ValueError tells what is wrong."""
+    with one significant digit. `{,}` before groups of three digits is the comma of a large number: `14{,}400` is
+    14400. Elsewhere it is a decimal comma: `3{,}5`, `0{,}250`. A ValueError tells what is wrong."""
     p = _POWER.match(s)
     if p:
         return Number("-" if p.group(1) in ("-", "−") else "", "1", int((p.group(2) or p.group(3)).replace("−", "-")),
                       bare=True)
-    m = _NUMBER.match(s.replace("{,}", ".").replace(r"\,", ""))
+    t = GROUPED.sub(lambda g: g.group(0).replace("{,}", ""), s)
+    m = _NUMBER.match(t.replace("{,}", ".").replace(r"\,", ""))
     if not m:
         raise ValueError(f"`{s}` is not a number: write as 9.81, 6.02e23, 10^4 or 9.807(3)")
     sign = "-" if m.group(1) in ("-", "−") else ""
@@ -397,7 +404,7 @@ _SIZE = re.compile(r"\\(?:left|right|middle|[bB]ig{1,2}[lrm]?|bigg[lrm]?|Bigg[lr
 _STYLE = re.compile(r"\\(?:displaystyle|textstyle|scriptstyle|scriptscriptstyle|limits|nolimits)(?![A-Za-z])|\\!")
 _ENV = re.compile(r"\\(begin|end)\{(\w+\*?)\}")
 _WRAP_ENVS = {"aligned", "align", "align*", "split", "gathered", "gather", "equation", "multline", "alignedat"}
-_TOKEN = re.compile(r"(\d+(?:\.\d+)?|\.\d+)|(\\[A-Za-z]+|\\.)|(\s+)|(.)", re.S)
+_TOKEN = re.compile(r"(" + _GROUPED + r"(?:\.\d+)?|\d+(?:\.\d+)?|\.\d+)|(\\[A-Za-z]+|\\.)|(\s+)|(.)", re.S)
 
 
 @dataclass
@@ -427,15 +434,16 @@ def tokens(tex: str) -> list[Tok]:
             thin = 2
             continue
         if m.group(1) is not None:
+            digits = m.group(1).replace("{,}", "")      # 14{,}400 is one number
             prev = out[-1] if out else None
             if thin == 1 and prev is not None and prev.kind == "num" and \
-                    (grouped or "." in prev.text or len(prev.text) <= 3) and _group(prev.text, m.group(1)):
-                out[-1] = Tok("num", prev.text + m.group(1), prev.pos, prev.space, prev.gap)
+                    (grouped or "." in prev.text or len(prev.text) <= 3) and _group(prev.text, digits):
+                out[-1] = Tok("num", prev.text + digits, prev.pos, prev.space, prev.gap)
                 grouped = True
                 space = gap = False
                 thin = 0
                 continue
-            out.append(Tok("num", m.group(1), m.start(), space, gap))
+            out.append(Tok("num", digits, m.start(), space, gap))
             grouped = False
         elif m.group(2) is not None:
             if m.group(2) in (r"\,", r"\;", r"\:", r"\!", r"\ ", r"\>"):
@@ -1781,10 +1789,11 @@ def read(tex: str, ctx: Ctx) -> list[Result]:
 # ------------------------------------------------------------------ writing numbers and units
 
 def format_number(digits: str, exp: int = 0, decimal: str = ".", unc: str = "", more: bool = False,
-                  bare: bool = False) -> str:
+                  bare: bool = False, thousands: str = r"\,") -> str:
     """The LaTeX of a number: groups of three digits with a thin space when a part has more than four digits, the
     decimal mark of the language, \\ldots for an exact value with more digits (`more`), the uncertainty in brackets
-    and the power of ten: 6.674\\,30(15)\\times 10^{-11}. A bare power of ten (`bare`) is 10^{4}."""
+    and the power of ten: 6.674\\,30(15)\\times 10^{-11}. A bare power of ten (`bare`) is 10^{4}. `thousands` is the
+    mark between the groups before the decimal mark; the groups after it always have a thin space."""
     if bare:
         return f"10^{{{exp}}}"
     ip, _, fp = digits.partition(".")
@@ -1794,7 +1803,7 @@ def format_number(digits: str, exp: int = 0, decimal: str = ".", unc: str = "", 
             return s
         if left:
             head = len(s) % 3 or 3
-            return r"\,".join([s[:head]] + [s[i:i + 3] for i in range(head, len(s), 3)])
+            return thousands.join([s[:head]] + [s[i:i + 3] for i in range(head, len(s), 3)])
         return r"\,".join(s[i:i + 3] for i in range(0, len(s), 3))
 
     mark = "{,}" if decimal == "," else "."
@@ -1810,10 +1819,14 @@ def format_number(digits: str, exp: int = 0, decimal: str = ".", unc: str = "", 
 
 def qty_tex(value: str, unit: str, decimal: str = ".") -> str:
     """The LaTeX of \\qty{value}{unit}: the number, a space and the unit. A vector in components is written in
-    brackets, with a semicolon between the components when the decimal mark is a comma: (3, -2) and (3{,}5; -2)."""
+    brackets, with a semicolon between the components when the decimal mark is a comma: (3, -2) and (3{,}5; -2).
+    A large number has a comma between its groups when the decimal mark is a point, 14{,}400, and a thin space when
+    it is a comma, 14\\,400."""
     ns = parse_values(value)
     u = parse_unit(unit)
-    nums = [("-" if n.sign else "") + format_number(n.digits, n.exp, decimal, n.unc, bare=n.bare) for n in ns]
+    mark = r"\," if decimal == "," else "{,}"
+    nums = [("-" if n.sign else "") + format_number(n.digits, n.exp, decimal, n.unc, bare=n.bare, thousands=mark)
+            for n in ns]
     num = nums[0] if len(nums) == 1 else "(" + ("; " if decimal == "," else ", ").join(nums) + ")"
     if not u.tex:
         return num

@@ -376,3 +376,10 @@ def test_z0_fails_with_a_constant_typed_by_hand(tmp_path):
     with open(p, "w", encoding="utf-8") as f:
         f.write(text.replace("\\const[full]{c}", "299 792 458 m/s"))
     assert [x.code for x in check(Book(root)) if x.code[0] in "KU"] == ["U008"]
+
+
+def test_typed_numbers_with_a_comma_between_the_groups():
+    got = [(shown, value) for _, shown, value, *_ in constants.typed(
+        "It is 96,485 C, or $96{,}485.3$, and $6{,}5$; the pairs $(1,20)$ and 10, 200.")]
+    assert got == [("96,485", 96485), ("96{,}485.3", 96485.3), ("6{,}5", 6.5), ("1", 1), ("20", 20), ("10", 10),
+                   ("200", 200)]

@@ -216,6 +216,68 @@ def box_subscripts(text: str) -> list[Fault]:
     return out
 
 
+# A number, whole: the part before the point with its groups, and the part after it. The mark between two groups is a
+# comma, {,} in mathematics, the thin space \, or a space.
+_THIN = r"(?:\\,|[ \u2009\u202f\u00a0])"
+_GAP = r"(?:\{,\}|,|\\,|[ \u2009\u202f\u00a0])"
+_LARGE = re.compile(r"(?<![\w.])(?<!\d,)(?<!\{,\})([1-9]\d{0,2}(?:" + _GAP + r"\d{3})+|\d+)"
+                    r"(?!\d|" + _GAP + r"\d{3}(?!\d))(?:\.\d+(?:" + _THIN + r"\d{1,3}(?!\d))*)?")
+# what holds a number that is no number of the text: code, comments, links, keys, attributes, formulas and constants
+_NOT_LARGE = [_MASKS[0], re.compile(r"<!--.*?-->"), *_MASKS[2:7],
+              re.compile(r"\{[^{}\n]*[=#][^{}\n]*\}"),
+              re.compile(r"\\(?:const(?:\[[^\]]*\])?|ce|label|ref|tag)\{[^{}]*\}"),
+              *_MASKS[8:]]
+# The exact value of the speed of light in m/s has thin spaces in each language, as the long constants after a point.
+_KEPT = frozenset({"299792458"})
+
+
+def large_numbers(text: str) -> list[Fault]:
+    """W009 (a warning): a large number of an English page in another form than that of the books: a comma between the
+    groups of three from 10,000 on (14,400, and 14{,}400 in mathematics), and no mark in a number of four digits
+    (1300). The groups after the point keep their thin space."""
+    out = []
+    lines = text.split("\n")
+    front, fence, display = front_end(lines), None, False
+    for n, ln in enumerate(lines, 1):
+        if n <= front:
+            continue
+        f = re.match(r"^\s*(`{3,}|~{3,})", ln)
+        if f:
+            if fence is None:
+                fence = f.group(1)[0]
+            elif fence == f.group(1)[0]:
+                fence = None
+            continue
+        if fence:
+            continue
+        for rx in _NOT_LARGE:
+            ln = rx.sub(lambda m: "\x01" * len(m.group(0)), ln)
+        marks_of_display = ln.count("$$")
+        inside = display or marks_of_display > 0
+        if marks_of_display % 2:
+            display = not display
+        inline = [m.span() for m in _MASKS[1].finditer(ln)]
+        for m in _LARGE.finditer(ln):
+            shown = m.group(1)
+            digits = re.sub(r"\D", "", shown)
+            marks = set(re.findall(_GAP, shown))
+            math = inside or any(a <= m.start() < b for a, b in inline)
+            if not marks or digits in _KEPT or (math and "," in marks):     # 1,300 in mathematics is a list
+                continue
+            if len(digits) == 4:
+                if " " in marks and not digits.endswith("000"):             # 3 100 mL flasks
+                    continue
+                want = digits
+            elif marks == {"{,}" if math else ","}:
+                continue
+            else:
+                want = f"{int(digits):,}".replace(",", "{,}" if math else ",")
+            out.append(Fault(n, m.start() + 1, "W009", f"{shown} is not the form of a large number in English",
+                             f"write {want}, " + ("a number of four digits has no mark" if len(digits) == 4 else
+                                               "with a comma between the groups from 10,000 on")))
+    return out
+
+
 def check(text: str, words: Words) -> list[Fault]:
     out: list[Fault] = []
     total, passive, first = 0, 0, 0
@@ -261,6 +323,7 @@ def check(text: str, words: Words) -> list[Fault]:
                     first = first or n
                     break
     out += box_subscripts(text)
+    out += large_numbers(text)
     if total >= PASSIVE_MIN and passive / total > PASSIVE_SHARE:
         out.append(Fault(first, 1, "W004", f"{passive} of {total} sentences ({round(100 * passive / total)}%) are in "
                          f"the passive voice; the limit is {round(100 * PASSIVE_SHARE)}%"))

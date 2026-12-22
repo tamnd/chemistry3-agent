@@ -435,3 +435,12 @@ def test_s014_double_encoded_utf8_in_each_kind_of_file(copy):
     en = [(d.code, d.path, d.hint) for d in check(Book(copy)) if d.code == "S014"]
     assert en == [("S014", "docs/notes.md", "write “µ”"), ("S014", "docs/notes.md", "write “ô”"),
                   ("S014", "interactive/gnomons/figure.yaml", "write “ả”")]
+
+
+def test_a_large_number_of_display_math_in_the_two_languages():
+    """14{,}400 of English is 14\\,400 in Vietnamese; the comma copied from English would read as 14.4."""
+    from chb import translation
+    en = "$$\nt = 14{,}400\\ \\mathrm{s}\n$$\n"
+    one = translation.skeleton(en, 1, True)[0]
+    assert one == translation.skeleton(en.replace("{,}", "\\,"))[0]
+    assert one != translation.skeleton(en)[0]
