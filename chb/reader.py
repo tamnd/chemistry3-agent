@@ -965,9 +965,18 @@ def toc(w: Web, current: Page | None, s, with_head: bool = True) -> str:
                 sub = "<ol>" + "".join(
                     f'<li><a href="{x.url}"{" aria-current=\"page\"" if x is current else ""}>{x.title_html}</a></li>'
                     for x in items) + "</ol>"
-        rows.append(f'<li class="toc-chapter"><a href="{head.url}"{cmark}>{head.title_html}</a>{sub}</li>')
+        # the contents on the page of the volume (no current page) say which chapters are not complete yet
+        state = ("" if current is not None or finished(pg.chapter)
+                 else f' <span class="toc-state">{html.escape(s("site.chapter_begun"))}</span>')
+        rows.append(f'<li class="toc-chapter"><a href="{head.url}"{cmark}>{head.title_html}</a>{state}{sub}</li>')
     top = f'<p class="toc-head"><a href="{w.url}">{html.escape(w.volume.code)} {html.escape(w.volume.title)}</a></p>'
     return (top if with_head else "") + f'<ol class="toc-list">{"".join(rows)}</ol>'
+
+
+def finished(ch) -> bool:
+    """A chapter with all the parts of its anatomy (S002 of chb/check.py). The notes, the summary and the exercises
+    come last, so a chapter with only its first sections has begun but is not complete."""
+    return bool(ch.sections) and None not in (ch.index, ch.notes, ch.summary, ch.exercises)
 
 
 def total_chapters(v) -> int:
@@ -1165,7 +1174,7 @@ def run(book, out: str, layout: str = "", volumes: str = "all", prefix: str = "/
     faults: list[str] = []
     want = None if volumes == "all" else {c.strip() for c in volumes.split(",")}
     # a volume with a plan of chapters in volume.yaml gets its page and its card even before its first chapter:
-    # the cover, what it teaches, its state (0 of 13 chapters written) and its front matter
+    # the cover, what it teaches, its state (0 of 13 chapters complete) and its front matter
     chosen = [v for v in book.volumes if (v.chapters or v.planned) and (want is None or v.code in want)]
     book.collect()
     if os.path.isdir(out):
@@ -1282,9 +1291,11 @@ def run(book, out: str, layout: str = "", volumes: str = "all", prefix: str = "/
             if name in have:
                 dl.append(f'<a class="btn-quiet" href="{RELEASE_URL}{name}">{s(f"site.{ext}")}</a>')
         written = [ch for ch in v.chapters if ch.num in w.titles]
-        complete = bool(written) and len(written) == total_chapters(v)
+        done = sum(finished(ch) for ch in written)
+        complete = bool(written) and done == total_chapters(v)
         status = (s("site.status_complete", total=len(written)) if complete
-                  else s("site.status_draft", done=len(written), total=total_chapters(v)))
+                  else s("site.status_begun", done=done, total=total_chapters(v), begun=len(written) - done)
+                  if len(written) > done else s("site.status_draft", done=done, total=total_chapters(v)))
         tr = getattr(v, "translation", None) or {}
         if tr.get("total"):
             english_ch = [ch for ch in written if getattr(ch, "english", False)]

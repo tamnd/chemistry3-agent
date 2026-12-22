@@ -138,12 +138,12 @@ def test_the_card_of_a_draft():
     def s(key, **kw):
         return {"site.read": "Read", "site.pdf": "PDF", "site.epub": "EPUB"}[key]
     x = {"code": "A1", "title": "Linear <Algebra>", "url": "/read/a1/", "first": "/read/a1/preface/",
-         "cover_html": "<span></span>", "level_name": "Undergraduate", "status": "3 of 11 chapters written",
+         "cover_html": "<span></span>", "level_name": "Undergraduate", "status": "3 of 11 chapters complete",
          "files": {"pdf": "https://example.org/A1.pdf"}}
     card = book_card(x, s, h=2)
     assert "<h2 class=\"book-title\"><a href=\"/read/a1/\">Linear &lt;Algebra&gt;</a></h2>" in card
     assert '<a href="/read/a1/preface/">Read</a> <a href="https://example.org/A1.pdf">PDF</a>' in card
-    assert "3 of 11 chapters written" in card and "EPUB" not in card
+    assert "3 of 11 chapters complete" in card and "EPUB" not in card
 
 
 def test_a_raster_figure(tmp_path):
@@ -413,6 +413,17 @@ def test_a_picture_in_the_page_has_no_style():
     assert '<g id="p--x">b</g>' in out
     kept = reader.presentation("<svg><style>.a{fill:red}</style></svg>")
     assert kept == "<svg><style>.a{fill:red}</style></svg>"       # a real style sheet stays, and check_site reports it
+
+
+def test_a_chapter_is_complete_only_with_all_its_parts():
+    """A chapter comes to main a section at a time: it counts as complete when its last parts are there."""
+    from types import SimpleNamespace as N
+
+    from chb.reader import finished
+    parts = {"index": 1, "sections": [1], "notes": 1, "summary": 1, "exercises": 1}
+    assert finished(N(**parts))
+    for name in parts:
+        assert not finished(N(**{**parts, name: [] if name == "sections" else None}))
 
 
 def test_a_volume_before_its_first_chapter(tmp_path):
