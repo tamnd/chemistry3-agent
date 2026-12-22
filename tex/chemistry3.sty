@@ -293,6 +293,11 @@
 % mark is in the line of the picture, because the page of \label can be the page before a picture that did not fit.
 \providecommand\chbfigpage[2]{}
 \newcommand\chbfigmark[1]{\protected@write\@auxout{}{\string\chbfigpage{#1}{\thepage}}}
+% \chbtextpage{chapter}{page} in the aux file: the page where the sections of a chapter end, before its notes, summary,
+% problems and answers. The two skips add nothing: they leave the last skip as it was for the heading that follows.
+\providecommand\chbtextpage[2]{}
+\newcommand\chbtextend[1]{\par\skip@\lastskip\protected@write\@auxout{}{\string\chbtextpage{#1}{\thepage}}%
+  \ifdim\skip@=\z@\else\nobreak\vskip-\skip@\vskip\skip@\fi}
 \newcommand\chbfig[5][0.8]{\par\needspace{6\baselineskip}\addvspace{8pt plus 2pt}%
   \phantomsection\label{#5}%
   {\centering\leavevmode\chbfigmark{#5}%

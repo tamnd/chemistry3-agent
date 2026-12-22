@@ -171,6 +171,8 @@ class Book:
             conv.at(concepts.file_key(v.code, ch.folder, os.path.basename(f.path)), (vi, ch.num, k))
             out.append(conv.heading(2, f, f"{n}.{k}", f"sec:{f.slug}"))
             out.append(self._untranslated(f) + conv.file(f, "section"))
+        if not conv.collect:                       # the page of the PDF where the text ends, for the figure bar
+            out.append(f"```{{=latex}}\n\\chbtextend{{{n}}}\n```")
         conv.sec = n
         conv.at(f"{v.code}/{ch.folder}/parts", (vi, ch.num, concepts.PARTS))
         for f, part in ((ch.notes, "notes"), (ch.summary, "summary"), (ch.exercises, "exercises")):

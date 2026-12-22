@@ -72,21 +72,23 @@ Each figure has a kind, which its program gives: `@figure(..., kind="graph")`, o
 
 The site turns the colours of a figure in dark mode, so that a black line on white becomes a light line on black. A figure whose colours are part of the result must not change: dark blue starch and iodine would become pale lavender, and white hydrogen and dark carbon would change places. The reader leaves the kinds `apparatus`, `photograph`, `three-views`, `particles`, `molecule-3d` and `crystal` alone and shows them on a light panel. For any other figure whose colours are those of the things, write the line `COLOURS = "real"` at the top level of the module. `COLOURS = "drawn"` lets dark mode turn an apparatus drawing that has only lines. A figure whose colours only tell two curves apart needs no such line.
 
-`chb figs --count` prints the figures of each chapter: how many, for each page, the pages with no figure, the words for each figure, the moving ones, the kinds, and what is under the bar. `--volume P2` takes one volume, and `--format json` gives the same as JSON. It draws nothing.
+`chb figs --count` prints the figures of each chapter: how many, for each page of the text, the pages of the text with no figure, the words for each figure, the moving ones, the kinds, and what is under the bar. `--volume P2` takes one volume, and `--format json` gives the same as JSON. It draws nothing.
 
 The bar of each level is the table "The figure bar" of `docs/plan/roadmap/levels.md` in the handbook. This is the part that `chb` counts, for each chapter:
 
 | Level | Figures | Moving or 3D | Kinds |
 | --- | --- | --- | --- |
-| `elementary` | 1 for each page, and one on each page | 1 | |
-| `middle` | 1 for each page, and one on each page | 1 | `three-views` |
-| `high` | 1 for each page, and one on each page | 3 | `three-views`, `energy-profile` or `graph`, `apparatus` |
-| `undergraduate` | 1 for each page, and one on each page | 3 | `three-views` |
+| `elementary` | 1 for each page as a mean, and one on each page | 1 | |
+| `middle` | 1 for each page as a mean, and one on each page | 1 | `three-views` |
+| `high` | 1 for each page as a mean | 3 | `three-views`, `energy-profile` or `graph`, `apparatus` |
+| `undergraduate` | 1 for each page as a mean | 3 | `three-views` |
 | `graduate` | 1 for each 450 words | | `map` |
 | `research` | 1 for each 600 words | | `map` |
 
 - A chapter under the bar is F004 of `chb check`: a warning in a draft volume, a fault in a complete one. A line `# chb:allow F004 <the reason>` over `budget:` in `chapter.yaml` allows it.
-- The pages are those of the last build of the English PDF, scaled by the words when the text changed, else the `budget:` of the chapter. A star marks the pages of the budget.
+- The mean is over the pages of the text: the opening, the sections and the labs. The pages of the notes, the summary, the problems and the answers do not count, and the mean leaves out their figures too. The page where the text ends counts as a whole page.
+- At the levels `high` and `undergraduate`, a page of the text with no figure is not under the bar. It must go on with a worked example or a derivation from the page before. Only a reader can judge that, so the count prints these pages as information.
+- The pages are those of the last build of the English PDF, scaled by the words when the text changed, else the `budget:` of the chapter. A star marks the pages of the budget. When no build of this version of `chb` counted the text of the chapter, the text has its part of the pages by its words.
 - The pages with no figure are known only from a build of the same text. After a change of the text, build the volume again.
 - A figure moves when its block, or a simulation block, has `interactive=<name>` and the folder `interactive/<name>/` is there. A name with no folder yet counts as planned. A figure of the kind `molecule-3d` counts as one that moves.
 - The figures of the solutions do not count, because the book prints the solutions in an appendix.
