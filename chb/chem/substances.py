@@ -612,6 +612,8 @@ def add_parser(sub, common) -> None:
                    "its public records over the network: all, or a list of pubchem, chebi, wikidata, cod and clp")
     p.add_argument("--clp", default="", metavar="FILE", help="with --compare: the HTML of the consolidated CLP "
                    "Regulation; chb writes the file when it does not exist (28 MB)")
+    p.add_argument("--fresh", action="store_true", help="with --compare: ask for each record again, also when an "
+                   "earlier run kept it")
     p.add_argument("--only", default="", metavar="IDS", help="verify and compare only these records, as water,ethanol")
 
 
@@ -637,7 +639,7 @@ def cmd_substances(args) -> int:
             n, version = verify.verify(some, diags, args.opsin, args.inchi)
             lines.append(f"verified with InChI {version}: " + ", ".join(f"{v} {k}" for k, v in n.items()))
         if args.compare:
-            n = compare.compare(some, diags, args.clp, wanted)
+            n = compare.compare(some, diags, args.clp, wanted, args.fresh)
             lines.append("compared: " + ", ".join(f"{v} with {k}" for k, v in n.items()))
     except (verify.VerifyError, compare.CompareError) as e:
         print(f"chb substances: {e}")

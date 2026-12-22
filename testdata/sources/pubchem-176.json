@@ -1,0 +1,166 @@
+{
+ "Record": {
+  "RecordType": "CID",
+  "RecordNumber": 176,
+  "Section": [
+   {
+    "TOCHeading": "Names and Identifiers",
+    "Section": [
+     {
+      "TOCHeading": "Computed Descriptors",
+      "Section": [
+       {
+        "TOCHeading": "InChIKey",
+        "Information": [
+         {
+          "ReferenceNumber": 191,
+          "Value": {
+           "StringWithMarkup": [
+            {
+             "String": "QTBSBXVTEAMEQO-UHFFFAOYSA-N"
+            }
+           ]
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "TOCHeading": "Molecular Formula",
+      "Information": [
+       {
+        "ReferenceNumber": 4,
+        "Value": {
+         "StringWithMarkup": [
+          {
+           "String": "C2H4O2"
+          }
+         ]
+        }
+       },
+       {
+        "ReferenceNumber": 191,
+        "Value": {
+         "StringWithMarkup": [
+          {
+           "String": "C2H4O2"
+          }
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "TOCHeading": "Other Identifiers",
+      "Section": [
+       {
+        "TOCHeading": "CAS",
+        "Information": [
+         {
+          "ReferenceNumber": 3,
+          "Value": {
+           "StringWithMarkup": [
+            {
+             "String": "64-19-7"
+            }
+           ]
+          }
+         },
+         {
+          "ReferenceNumber": 30,
+          "Value": {
+           "StringWithMarkup": [
+            {
+             "String": "68475-71-8"
+            }
+           ]
+          }
+         }
+        ]
+       },
+       {
+        "TOCHeading": "Deprecated CAS",
+        "Information": [
+         {
+          "ReferenceNumber": 29,
+          "Value": {
+           "StringWithMarkup": [
+            {
+             "String": "1053656-97-5"
+            }
+           ]
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "TOCHeading": "Synonyms",
+      "Section": [
+       {
+        "TOCHeading": "Depositor-Supplied Synonyms",
+        "Information": [
+         {
+          "ReferenceNumber": 191,
+          "Value": {
+           "StringWithMarkup": [
+            {
+             "String": "acetic acid"
+            },
+            {
+             "String": "64-19-7"
+            }
+           ]
+          }
+         }
+        ]
+       },
+       {
+        "TOCHeading": "Removed Synonyms",
+        "Information": [
+         {
+          "ReferenceNumber": 191,
+          "Value": {
+           "StringWithMarkup": [
+            {
+             "String": "acetate"
+            },
+            {
+             "String": "543-80-6"
+            }
+           ]
+          }
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "Reference": [
+   {
+    "ReferenceNumber": 3,
+    "SourceName": "Australian Industrial Chemicals Introduction Scheme (AICIS)"
+   },
+   {
+    "ReferenceNumber": 29,
+    "SourceName": "ChemIDplus"
+   },
+   {
+    "ReferenceNumber": 30,
+    "SourceName": "ChemIDplus"
+   },
+   {
+    "ReferenceNumber": 4,
+    "SourceName": "Australian Industrial Chemicals Introduction Scheme (AICIS)"
+   },
+   {
+    "ReferenceNumber": 191,
+    "SourceName": "PubChem"
+   }
+  ]
+ }
+}

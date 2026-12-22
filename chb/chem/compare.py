@@ -11,13 +11,19 @@
 | Annex VI of CLP, on EUR-Lex | the CAS number, the signal word, the pictograms, the statements | reuse with source |
 
 A difference is a fault, until a person looks at it and writes the reason in `differs` of the record. A public record
-that has no value to compare is a listed item. The requests ask for many records at once, wait between two requests, and
-name no person. A CAS number that PubChem does not list is only a warning, because its synonyms come from many
-depositors.
+that has no value to compare is a listed item. A CAS number that PubChem does not list is only a warning, because its
+synonyms come from many depositors.
+
+chb reads only addresses that the robots file of the site leaves open for tools, and waits as long as the file asks:
+PubChem at `/rest/pug_view/` and not at `/rest/pug/`, and Wikidata at `/wiki/Special:EntityData/` and not at `/w/`.
+These two give one record for each request. The answers of the databases are kept in $XDG_CACHE_HOME/chb/sources (or
+~/.cache/chb/sources), so a second run asks only for the records that it does not have. `--fresh` asks for each record
+again. The requests name no person.
 """
 
 from __future__ import annotations
 
+import gzip
 import html
 import json
 import os
@@ -33,15 +39,17 @@ from .verify import atoms_of
 
 AGENT = "Mozilla/5.0 (compatible; research-script)"
 PAUSE = 1.0         # seconds between two requests
+# the sites whose robots file asks for a longer pause (Crawl-delay), read on 2026-12-22
+PAUSES = {"pubchem.ncbi.nlm.nih.gov": 5.0, "www.ebi.ac.uk": 10.0}
 TRIES = 5
 CLP_TEXT = "02008R1272-20260701"        # the consolidated text of the CLP Regulation that the records cite
 CLP_URL = f"http://publications.europa.eu/resource/celex/{CLP_TEXT}"
-PUBCHEM = "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/"
+PUBCHEM = "https://pubchem.ncbi.nlm.nih.gov/rest/pug_view/data/compound/{}/JSON?heading=Names+and+Identifiers"
 CHEBI = "https://www.ebi.ac.uk/chebi/backend/api/public/compounds/?chebi_ids="
-WIKIDATA = "https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&props=claims&ids="
+WIKIDATA = "https://www.wikidata.org/wiki/Special:EntityData/{}.json"
 # the properties of an item of Wikidata
 PROPERTIES = dict(zip(("inchikey", "cas", "pubchem", "chebi"), "P235 P231 P662 P683".split(), strict=True))
-COD = "https://www.crystallography.net/cod/"
+COD = "https://www.crystallography.net/cod/{}.cif"
 _STATEMENT = re.compile(r"EUH\d{3}[A-Z]?|H\d{3}(?:i|FD|Fd|Df|fd|D|F|d|f)?")
 
 
@@ -49,19 +57,24 @@ class CompareError(RuntimeError):
     """A source gives no answer."""
 
 
-def fetch(url: str, data: dict | None = None, headers: dict | None = None) -> bytes:
+class NoRecord(CompareError):
+    """A source has no record with this number."""
+
+
+def fetch(url: str, headers: dict | None = None) -> bytes:
     """The answer of a source. It waits before each request, and longer after an error or when the source asks."""
-    body = urllib.parse.urlencode(data).encode() if data else None
-    wait, last = PAUSE, ""
+    wait, last = PAUSES.get(urllib.parse.urlsplit(url).hostname or "", PAUSE), ""
     for _ in range(TRIES):
         time.sleep(wait)
         try:
-            req = urllib.request.Request(url, data=body, headers={"User-Agent": AGENT, **(headers or {})})
+            req = urllib.request.Request(url, headers={"User-Agent": AGENT, **(headers or {})})
             with urllib.request.urlopen(req, timeout=180) as r:
                 return r.read()
         except urllib.error.HTTPError as e:
             last = f"HTTP {e.code}"
-            if e.code in (400, 401, 403, 404):
+            if e.code in (400, 404):
+                raise NoRecord(f"{url[:120]} gives no answer: {last}") from None
+            if e.code in (401, 403):
                 break
             after = e.headers.get("Retry-After", "")
             wait = min(max(5 * wait, int(after) if after.isdigit() else 0), 120)
@@ -75,52 +88,100 @@ def batches(items: list, size: int):
         yield items[k:k + size]
 
 
+# ------------------------------------------------------------------ the cache
+
+def kept_at(name: str, i: str) -> str:
+    base = os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache")
+    return os.path.join(base, "chb", "sources", name, f"{i}.gz")
+
+
+def kept(name: str, i: str) -> bytes | None:
+    """The answer that an earlier run kept, or None."""
+    try:
+        with gzip.open(kept_at(name, i)) as f:
+            return f.read()
+    except (OSError, EOFError):     # not there, or cut short
+        return None
+
+
+def keep(name: str, i: str, raw: bytes) -> None:
+    path = kept_at(name, i)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with gzip.open(f"{path}.{os.getpid()}", "wb") as f:
+        f.write(raw)
+    os.replace(f"{path}.{os.getpid()}", path)
+
+
+def one_by_one(name: str, url: str, ids: list[str], fresh: bool):
+    """(number, answer) for each number that the source has, with one request for each answer that is not kept."""
+    for i in ids:
+        raw = None if fresh else kept(name, i)
+        if raw is None:
+            try:
+                raw = fetch(url.format(i))
+            except NoRecord:
+                continue
+            keep(name, i, raw)
+        yield i, raw
+
+
 # ------------------------------------------------------------------ the sources: {number: values}
 
-def pubchem(ids: list[str]) -> dict[str, dict]:
-    out: dict[str, dict] = {}
-    for part in batches(ids, 80):
-        cids = {"cid": ",".join(part)}
-        rows = json.loads(fetch(PUBCHEM + "property/MolecularFormula,InChIKey,Charge/JSON", cids))
-        for x in rows["PropertyTable"]["Properties"]:
-            out[str(x["CID"])] = {"atoms": atoms_of(x["MolecularFormula"]), "charge": x["Charge"],
-                                  "inchikey": {x["InChIKey"]}, "cas": set()}
-        for x in json.loads(fetch(PUBCHEM + "synonyms/JSON", cids))["InformationList"]["Information"]:
-            if str(x["CID"]) in out:
-                out[str(x["CID"])]["cas"] = {s for s in x.get("Synonym", ()) if re.fullmatch(r"\d+-\d\d-\d", s)}
-    return out
-
-
-def chebi(ids: list[str]) -> dict[str, dict]:
+def pubchem(ids: list[str], fresh: bool = False) -> dict[str, dict]:
+    """The part "Names and Identifiers" of each compound. The formula and the key are the ones that PubChem computes.
+    The CAS numbers are those of the parts "CAS" and "Depositor-Supplied Synonyms", so not those of "Removed Synonyms"."""
     out = {}
-    for part in batches(ids, 40):
-        for i, x in json.loads(fetch(CHEBI + ",".join(part))).items():
-            d = x.get("data") or {}
-            c, key = d.get("chemical_data") or {}, (d.get("default_structure") or {}).get("standard_inchi_key")
-            f = c.get("formula")
-            out[i.removeprefix("CHEBI:")] = {"atoms": atoms_of(f or "") or None,
-                                             "inchikey": {key} if key else set()}
+    for i, raw in one_by_one("pubchem", PUBCHEM, ids, fresh):
+        record = json.loads(raw)["Record"]
+        own = {x["ReferenceNumber"] for x in record.get("Reference", ()) if x.get("SourceName") == "PubChem"}
+        found: dict[str, list[tuple[bool, str]]] = {}
+        todo = list(record.get("Section", ()))
+        while todo:
+            s = todo.pop()
+            todo += s.get("Section", ())
+            for x in s.get("Information", ()):
+                found.setdefault(s["TOCHeading"], []).extend(
+                    (x.get("ReferenceNumber") in own, v["String"]) for v in x["Value"].get("StringWithMarkup", ()))
+        formula = next((v for mine, v in found.get("Molecular Formula", ()) if mine), "")
+        m = re.search(r"([+-])(\d*)$", formula)
+        names = [v for k in ("CAS", "Depositor-Supplied Synonyms") for _, v in found.get(k, ())]
+        out[i] = {"atoms": atoms_of(formula) or None, "charge": int(m[1] + (m[2] or "1")) if m else 0,
+                  "inchikey": {v for mine, v in found.get("InChIKey", ()) if mine},
+                  "cas": {v for v in names if re.fullmatch(r"\d+-\d\d-\d", v)}}
     return out
 
 
-def wikidata(ids: list[str]) -> dict[str, dict]:
+def chebi(ids: list[str], fresh: bool = False) -> dict[str, dict]:
+    got = {} if fresh else {i: raw for i in ids if (raw := kept("chebi", i)) is not None}
+    for part in batches([i for i in ids if i not in got], 40):
+        for i, x in json.loads(fetch(CHEBI + ",".join(part))).items():
+            got[i.removeprefix("CHEBI:")] = raw = json.dumps(x).encode()
+            keep("chebi", i.removeprefix("CHEBI:"), raw)
+    out = {}
+    for i, raw in got.items():
+        d = json.loads(raw).get("data") or {}
+        c, key = d.get("chemical_data") or {}, (d.get("default_structure") or {}).get("standard_inchi_key")
+        out[i] = {"atoms": atoms_of(c.get("formula") or "") or None, "inchikey": {key} if key else set()}
+    return out
+
+
+def wikidata(ids: list[str], fresh: bool = False) -> dict[str, dict]:
     def values(x, p):
-        snaks = [c["mainsnak"] for c in x.get("claims", {}).get(p, ()) if c.get("rank") != "deprecated"]
+        snaks = [c["mainsnak"] for c in (x.get("claims") or {}).get(p, ()) if c.get("rank") != "deprecated"]
         return {s["datavalue"]["value"] for s in snaks if "datavalue" in s}
 
     out = {}
-    for part in batches(ids, 50):
-        for i, x in json.loads(fetch(WIKIDATA + "|".join(part)))["entities"].items():
-            if "missing" not in x:
-                out[i] = {k: values(x, p) for k, p in PROPERTIES.items()}
+    for i, raw in one_by_one("wikidata", WIKIDATA, ids, fresh):
+        x = json.loads(raw)["entities"].get(i)
+        if x is not None:       # an item that was joined to another one answers with the number of that item
+            out[i] = {k: values(x, p) for k, p in PROPERTIES.items()}
     return out
 
 
-def cod(ids: list[str]) -> dict[str, dict]:
+def cod(ids: list[str], fresh: bool = False) -> dict[str, dict]:
     out = {}
-    for i in ids:
-        text = fetch(f"{COD}{i}.cif").decode("utf-8", "replace")
-        m = re.search(r"^_chemical_formula_sum\s+(?:'([^']*)'|(\S+))", text, re.M)
+    for i, raw in one_by_one("cod", COD, ids, fresh):
+        m = re.search(r"^_chemical_formula_sum\s+(?:'([^']*)'|(\S+))", raw.decode("utf-8", "replace"), re.M)
         out[i] = {"atoms": atoms_of((m[1] or m[2]).replace(" ", "")) if m else None}
     return out
 
@@ -157,9 +218,10 @@ def clp_text(path: str) -> str:
 
 # ------------------------------------------------------------------ the comparison
 
-def compare(records: list[Substance], diags, clp: str = "", only: tuple[str, ...] = ()) -> dict[str, int]:
+def compare(records: list[Substance], diags, clp: str = "", only: tuple[str, ...] = (),
+            fresh: bool = False) -> dict[str, int]:
     """D012 on each record and each of its sources; the number of compared records of each source. `only` names the
-    sources to ask (all when empty)."""
+    sources to ask (all when empty). `fresh` leaves the kept answers aside."""
     want = {name: [(s, s.source_ids[name]) for s in records if name in s.source_ids]
             for name in ("pubchem", "chebi", "wikidata")}
     want["cod"] = [(s, str(s["cod"])) for s in records if s["cod"] is not None]
@@ -173,7 +235,7 @@ def compare(records: list[Substance], diags, clp: str = "", only: tuple[str, ...
             table = annex(clp_text(clp))
             _missing_entries(records, table, diags)
         else:
-            table = {"pubchem": pubchem, "chebi": chebi, "wikidata": wikidata, "cod": cod}[name](ids)
+            table = {"pubchem": pubchem, "chebi": chebi, "wikidata": wikidata, "cod": cod}[name](ids, fresh)
         count[name] = len(rows)
         for s, i in rows:
             _one(s, name, i, table.get(i), diags)

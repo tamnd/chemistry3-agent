@@ -19,7 +19,20 @@ chb substances --compare --clp clp.html
 
 `--verify` computes the formula, the charge, the molar mass and the InChIKey from the SMILES of each record (D010). It gives each systematic name to OPSIN, and compares the structure that OPSIN reads (D011). A name that OPSIN cannot read is a listed item. The names of metals and of single elements are often such names.
 
-`--compare` asks the public records that the field `sources` names (D012), and changes nothing. PubChem has its terms for each depositor, so chb compares with it and copies nothing from it. The requests have many records each, with a pause between them. A full run is about 40 requests, and most of them are for the crystal structures. `--clp` keeps the text of the CLP Regulation in a file, because it has 28 MB. `--compare pubchem,wikidata` asks only these sources, and `--only water,ethanol` looks only at these records.
+`--compare` asks the public records that the field `sources` names (D012), and changes nothing. PubChem has its terms for each depositor, so chb compares with it and copies nothing from it. `--clp` keeps the text of the CLP Regulation in a file, because it has 28 MB. `--compare pubchem,wikidata` asks only these sources, and `--only water,ethanol` looks only at these records.
+
+The rule for the requests: chb reads only an address that the robots file of the site leaves open for tools, and it waits as long as that file asks.
+
+| Source | Address | Pause | Closed for tools |
+| --- | --- | --- | --- |
+| PubChem | `/rest/pug_view/`, one compound for each request | 5 seconds | `/rest/pug/` |
+| Wikidata | `/wiki/Special:EntityData/<item>.json`, one item for each request | 1 second | `/w/`, `/api/` and the other pages of `/wiki/Special:` |
+| ChEBI | `/chebi/backend/api/public/compounds/`, 40 records for each request | 10 seconds | |
+| COD | `/cod/<number>.cif`, one structure for each request | 1 second | it has no robots file |
+
+We read these files on 2026-12-22. Read them again before you change an address or add a source, and do not go around a closed address with another name of the program. PubChem and Wikidata have about 240 records each, so a first run takes 25 minutes or more.
+
+chb keeps each answer in `$XDG_CACHE_HOME/chb/sources` (or `~/.cache/chb/sources`), and the next run asks only for the records that are not there. An answer in the cache does not get old by itself: `--fresh` asks for each record again. Do not commit the cache, because it holds the full answers.
 
 ## When a source differs
 

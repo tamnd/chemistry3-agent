@@ -1,0 +1,152 @@
+{
+ "Record": {
+  "RecordType": "CID",
+  "RecordNumber": 23978,
+  "Section": [
+   {
+    "TOCHeading": "Names and Identifiers",
+    "Section": [
+     {
+      "TOCHeading": "Computed Descriptors",
+      "Section": [
+       {
+        "TOCHeading": "InChIKey",
+        "Information": [
+         {
+          "ReferenceNumber": 106,
+          "Value": {
+           "StringWithMarkup": [
+            {
+             "String": "RYGMFSIKBFXOCR-UHFFFAOYSA-N"
+            }
+           ]
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "TOCHeading": "Molecular Formula",
+      "Information": [
+       {
+        "ReferenceNumber": 7,
+        "Value": {
+         "StringWithMarkup": [
+          {
+           "String": "Cu"
+          }
+         ]
+        }
+       },
+       {
+        "ReferenceNumber": 106,
+        "Value": {
+         "StringWithMarkup": [
+          {
+           "String": "Cu"
+          }
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "TOCHeading": "Other Identifiers",
+      "Section": [
+       {
+        "TOCHeading": "CAS",
+        "Information": [
+         {
+          "ReferenceNumber": 6,
+          "Value": {
+           "StringWithMarkup": [
+            {
+             "String": "7440-50-8"
+            }
+           ]
+          }
+         }
+        ]
+       },
+       {
+        "TOCHeading": "Deprecated CAS",
+        "Information": [
+         {
+          "ReferenceNumber": 13,
+          "Value": {
+           "StringWithMarkup": [
+            {
+             "String": "133353-46-5"
+            }
+           ]
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "TOCHeading": "Synonyms",
+      "Section": [
+       {
+        "TOCHeading": "Depositor-Supplied Synonyms",
+        "Information": [
+         {
+          "ReferenceNumber": 106,
+          "Value": {
+           "StringWithMarkup": [
+            {
+             "String": "COPPER"
+            },
+            {
+             "String": "7440-50-8"
+            }
+           ]
+          }
+         }
+        ]
+       },
+       {
+        "TOCHeading": "Removed Synonyms",
+        "Information": [
+         {
+          "ReferenceNumber": 106,
+          "Value": {
+           "StringWithMarkup": [
+            {
+             "String": "cobre"
+            },
+            {
+             "String": "13517-00-5"
+            }
+           ]
+          }
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "Reference": [
+   {
+    "ReferenceNumber": 6,
+    "SourceName": "Australian Industrial Chemicals Introduction Scheme (AICIS)"
+   },
+   {
+    "ReferenceNumber": 13,
+    "SourceName": "ChemIDplus"
+   },
+   {
+    "ReferenceNumber": 7,
+    "SourceName": "Australian Industrial Chemicals Introduction Scheme (AICIS)"
+   },
+   {
+    "ReferenceNumber": 106,
+    "SourceName": "PubChem"
+   }
+  ]
+ }
+}
