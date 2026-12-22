@@ -149,6 +149,7 @@ def _deploy(tmp_path, env_file: str, extra: dict | None = None) -> subprocess.Co
     npx.write_text('#!/usr/bin/env bash\necho "npx $*"\n'
                    '[ -n "${CLOUDFLARE_API_TOKEN:-}" ] && [ -n "${CLOUDFLARE_ACCOUNT_ID:-}" ] \\\n'
                    '  && echo "npx: secrets set"\n'
+                   '[ -z "${OTHER_SECRET:-}" ] || echo "npx: got another secret"\n'
                    "exit 0\n")
     npx.chmod(npx.stat().st_mode | stat.S_IEXEC)
     env = {k: v for k, v in os.environ.items() if not k.startswith("CLOUDFLARE_")}
@@ -161,10 +162,12 @@ def _deploy(tmp_path, env_file: str, extra: dict | None = None) -> subprocess.Co
 def test_the_deploy_reads_chemistry3_env_and_prints_no_secret(tmp_path):
     token, account = "t0k3n-of-the-deploy-test", "acct-of-the-deploy-test"
     env_file = tmp_path / "deploy.env"
-    env_file.write_text(f"CLOUDFLARE_API_TOKEN={token}\nCLOUDFLARE_ACCOUNT_ID={account}\n")
+    env_file.write_text(f"CLOUDFLARE_API_TOKEN={token}\nCLOUDFLARE_ACCOUNT_ID={account}\n"
+                        "export OTHER_SECRET=not-for-wrangler\n")
     out = _deploy(tmp_path, str(env_file))
     assert out.returncode == 0, out.stderr
     assert "npx -y wrangler@4 deploy" in out.stdout and "npx: secrets set" in out.stdout
+    assert "another secret" not in out.stdout   # wrangler gets only the two names that it needs
     assert token not in out.stdout + out.stderr and account not in out.stdout + out.stderr
 
 
