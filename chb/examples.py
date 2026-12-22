@@ -188,6 +188,17 @@ class Values(quantities.Scope):
             self.missing.append(key)
         return q
 
+    def standard(self, key: str, base: str, text: str) -> dims.Q | None:
+        mark = f"{key}°"
+        if mark in self.known:
+            return self.known[mark]
+        if mark in self.later:
+            return self.later[mark]
+        q = super().standard(key, base, text)
+        if q is not None and q.dims != frozenset((dims.ONE,)) and mark not in self.missing:
+            self.missing.append(mark)
+        return q
+
     def _named(self, key: str, text: str) -> constants.Constant | None:
         """The constant with the symbol `key` when each entry of `key` at the place names it: e, the entry "elementary
         charge" of E1, is the constant e."""

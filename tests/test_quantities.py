@@ -298,7 +298,7 @@ def test_good_formulas(tex):
     ("T = 2\\pi\\sqrt{\\ell g}", "U003"),
     ("\\displaystyle x = v", "U003"),
     ("x := v", "U003"),
-    ("\\theta = x^\\circ", "U004"),
+    ("\\theta = x^\\circ", "U003"),
     ("\\mathbf{v} = \\qty{(3, 4)}{m}", "U003"),
     ("\\mathbf{v} = (3, 4)\\ \\mathrm{m}", "U003"),
     ("\\mathbf{F} = (\\qty{0}{N}, \\qty{10}{N})\\, t", "U003"),
@@ -312,6 +312,45 @@ def test_good_formulas(tex):
 ])
 def test_wrong_formulas(tex, code):
     assert code in faults(tex)
+
+
+@pytest.mark.parametrize("tex", [
+    "E^\\circ = \\qty{1.10}{J}",
+    "E^{\\circ} = \\qty{1.10}{J}",
+    "E^\\ominus = \\qty{1.10}{J}",
+    "E^\\circ_\\mathrm{cell} = \\qty{1.10}{J}",
+    "E_\\mathrm{cell}^\\circ = E^\\circ_1 - E^\\circ_2",
+    "p^\\circ = \\qty{1}{bar}",
+    "\\theta = \\ln\\frac{p}{p^\\circ}",
+    "\\theta = \\left(\\frac{p_1}{p^\\circ}\\right)^2",
+    "\\Delta E^\\circ = E - E^\\circ",
+    "E^\\circ(T) = E + F x",
+    "\\sin\\theta^\\circ = 0.5",           # a pure number with a circle is still a number of degrees
+])
+def test_a_circle_is_the_mark_of_a_standard_value(tex):
+    assert faults(tex) == []
+
+
+@pytest.mark.parametrize("tex, code", [
+    ("E^\\circ = \\qty{1.10}{N}", "U003"),
+    ("E^\\circ_\\mathrm{cell} = \\qty{1.10}{N}", "U003"),
+    ("p^\\circ = \\qty{1}{J}", "U003"),
+    ("\\theta = \\ln p^\\circ", "U004"),
+    ("\\theta = \\exp(E^\\circ)", "U004"),
+    ("E = E^\\circ + p^\\circ", "U003"),
+    ("\\theta = (E)^\\circ", "U004"),
+    ("z^\\circ = \\qty{1}{J}", "U002"),
+])
+def test_a_standard_value_with_a_wrong_unit(tex, code):
+    assert code in faults(tex)
+
+
+def test_a_standard_symbol_with_an_entry_of_its_own(tmp_path):
+    root = make(tmp_path, {"quantities.yaml": QUANTITIES +
+                           "- {symbol: 'p^\\circ', name: standard force, dim: M L T^-2, unit: N, home: Y1}\n"})
+    assert faults("p^\\circ = \\qty{1}{N}", root=root) == []
+    assert faults("p^\\circ = \\qty{1}{Pa}", root=root) == ["U003"]
+    assert faults("p = \\qty{1}{Pa}", root=root) == []
 
 
 def test_a_symbol_takes_the_entry_of_its_chapter():
