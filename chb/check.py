@@ -233,15 +233,17 @@ def _summary_length(v, diags: Diags):
 
 def _anatomy(v, diags: Diags):
     """S002: a chapter has its opening (index.md) with a figure and then a list of goals, at least one section,
-    notes, a summary and exercises."""
+    notes, a summary and exercises. A missing part is a warning in a draft volume, so that a chapter can come to main
+    a section at a time, and a fault in a complete one."""
+    say = diags.warn if v.draft else diags.fault
     for ch in v.chapters:
         missing = [name for name, f in (("index.md", ch.index), ("notes.md", ch.notes), ("summary.md", ch.summary),
                                         ("exercises.md", ch.exercises)) if f is None]
         if not ch.sections:
             missing.insert(0, "section file")
         if missing:
-            diags.fault(ch.yaml_rel, 1, 1, "S002", f"chapter {ch.num} has no {', no '.join(missing)}",
-                        "a chapter has an opening, sections, notes, a summary and exercises")
+            say(ch.yaml_rel, 1, 1, "S002", f"chapter {ch.num} has no {', no '.join(missing)}",
+                "a chapter has an opening, sections, notes, a summary and exercises")
         if ch.index is None:
             continue
         body = ch.index.body

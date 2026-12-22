@@ -207,7 +207,8 @@ def gh(*args: str, check: bool = True) -> subprocess.CompletedProcess:
 SOFT = ("B001", "B002")
 # The faults that stop a minor release but not a patch release: S002, a chapter that has no notes, summary or
 # problems yet. A volume is written a chapter part at a time, and a patch release ships the draft of the volume in
-# progress (docs/releasing.md of the handbook); its notes list each chapter that is not whole.
+# progress (docs/releasing.md of the handbook); its notes list each chapter that is not whole. In a draft volume
+# `chb check` gives S002 as a warning. It counts here all the same.
 DRAFT = ("S002",)
 
 
@@ -226,8 +227,9 @@ def faults(book, patch: bool = False, diags=None) -> tuple[list, int, list]:
     if diags is None:
         diags = check(book, None)
     codes = SOFT + (DRAFT if patch else ())
-    bad = [d for d in diags if d.level == "fault" and d.code not in codes]
-    soft = [d for d in diags if d.level == "fault" and d.code in codes]
+    found = [d for d in diags if d.level == "fault" or d.level == "warning" and d.code in DRAFT]
+    bad = [d for d in found if d.code not in codes]
+    soft = [d for d in found if d.code in codes]
     for d in bad + soft:
         print(d, file=sys.stderr)
     nf, nw = counts(diags)
@@ -235,7 +237,7 @@ def faults(book, patch: bool = False, diags=None) -> tuple[list, int, list]:
     drafts = len(soft) - budgets
     print(f"chb check: {nf} faults, {nw} warnings"
           + (f"; {budgets} of the faults are page budgets, which do not stop a release" if budgets else "")
-          + (f"; {drafts} of the faults are chapters in progress (S002), which do not stop a patch release"
+          + (f"; {drafts} missing parts of chapters in progress (S002), which do not stop a patch release"
              if drafts else ""), file=sys.stderr)
     return bad, nw, soft
 

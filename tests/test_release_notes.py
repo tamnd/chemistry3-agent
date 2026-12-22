@@ -158,7 +158,13 @@ def test_a_chapter_in_progress_stops_a_minor_release_only(monkeypatch, capsys):
     monkeypatch.setattr(check, "check", lambda book, only=None: diags)
     bad, nw, soft = release.faults(None, patch=True)
     assert bad == [] and nw == 1 and [d.code for d in soft] == ["S002"]
-    assert "1 of the faults are chapters in progress (S002)" in capsys.readouterr().err
+    assert "1 missing parts of chapters in progress (S002)" in capsys.readouterr().err
+    bad, _, soft = release.faults(None)
+    assert [d.code for d in bad] == ["S002"] and soft == []
+    # in a draft volume chb check gives a warning: the result for a release is the same
+    diags[0] = Diag("content/M1/12-orbits/chapter.yaml", 1, 1, "S002", "warning", "chapter 12 has no notes.md")
+    bad, _, soft = release.faults(None, patch=True)
+    assert bad == [] and [d.code for d in soft] == ["S002"]
     bad, _, soft = release.faults(None)
     assert [d.code for d in bad] == ["S002"] and soft == []
 

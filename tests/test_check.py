@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import os
 import shutil
+from pathlib import Path
 
 import pytest
 from conftest import make
@@ -277,6 +278,16 @@ def test_the_anatomy_of_a_chapter(handbook):
     idx = page("Small numbers", "- count\n\n::: figure fig:dots {fig=y1-dots alt=\"Three dots.\"}\nDots.\n:::")
     assert found(handbook({"content/Y1-counting/01-small-numbers/index.md": idx})) == [
         ("S002", "content/Y1-counting/01-small-numbers/index.md", 5)]
+
+
+def test_a_chapter_in_progress_in_a_draft_volume(handbook):
+    """A missing part of a chapter is a warning in a draft volume and a fault in a complete one."""
+    root = handbook({"content/Y1-counting/01-small-numbers/notes.md": None})
+    vol = Path(root) / "content/Y1-counting/volume.yaml"
+    text = vol.read_text()
+    for status, level in (("draft", "warning"), ("complete", "fault")):
+        vol.write_text(text + f"status: {status}\n")
+        assert [d.level for d in check(Book(root)) if d.code == "S002"] == [level]
 
 
 def test_a_summary_with_fewer_items_than_sections(handbook):
