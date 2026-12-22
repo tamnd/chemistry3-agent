@@ -1,2 +1,0 @@
-- Changed: `chb check` runs its parts (the text rules, each volume, and the dry run of each volume in each language) in processes side by side, as many as the computer has cores (`$CHB_CHECK_JOBS`; one on a Mac). The diagnostics and their order are the same as with one process.
-- Fixed: the reader and `chb check` read the `figure.yaml` of each moving figure once in a run, not again for each page that shows a moving figure. This was most of the time of the dry run of the web pages.
