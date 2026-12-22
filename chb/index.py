@@ -30,10 +30,11 @@ from dataclasses import dataclass, field
 
 from .util import tex
 
-# the words of pseudocode and the small words that bold only stresses
+# the words of pseudocode and the small words that bold only stresses. No word of chemistry is here: "yield" is a
+# word of pseudocode too, but here it is the yield of a reaction
 STOP = {"if", "then", "else", "else if", "elif", "do", "for", "for each", "for all", "while", "repeat", "until",
         "loop", "return", "then return", "procedure", "function", "to", "and", "or", "not", "end", "continue",
-        "break", "yield", "in", "is", "are", "no", "all", "each", "one", "only", "both", "every", "never", "always",
+        "break", "in", "is", "are", "no", "all", "each", "one", "only", "both", "every", "never", "always",
         "must", "may", "before", "after", "once", "twice", "first", "last", "next", "same", "other", "none"}
 
 _CODE = re.compile(r"`[^`\n]*`")

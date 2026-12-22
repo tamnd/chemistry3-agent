@@ -94,6 +94,14 @@ def test_bold_terms_and_their_homes(handbook):
     assert got == [("C002", CONCEPTS), ("C002", Y1CH), ("C002", Y1CH)]
 
 
+def test_yield_is_a_bold_term_at_its_home(handbook):
+    # "yield" is a word of pseudocode too, and C002 did not find it at the home of the concept
+    extra = {CONCEPTS: SET + "- id: yield\n  term: yield\n  home: Y1/01-small-numbers/02-pairs\n",
+             Y1CH: "title: Small numbers\n" + ONE_FIGURE + "budget: 10\nconcepts: [set, yield]\n",
+             PAIRS: page("Pairs", "The **yield** is the part of the product that you get.")}
+    assert [d for d in check(Book(handbook(extra))) if d.code.startswith("C")] == []
+
+
 def test_the_registry_is_checked(handbook):
     extra = {CONCEPTS: SET + "- id: sum\n  term: sum\n  requires: [set, group, ring]\n"
                              "- id: group\n  term: group\n  requires: [sum]\n"

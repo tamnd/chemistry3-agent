@@ -51,6 +51,14 @@ def test_hits_of_a_line():
     assert index.key("**Euler** paths of length $n$,") == "euler paths of length"
 
 
+def test_words_of_chemistry_are_terms():
+    # one word that a chapter defines in bold; "yield" was once refused as a word of pseudocode
+    for w in ("yield", "Yield", "base", "salt", "solution", "mole", "phase", "state", "bond", "shell", "period",
+              "group", "order", "rate", "work", "heat", "system", "cell", "charge", "acid", "ion", "element"):
+        assert index.is_term(w), w
+    assert [h.text for h in index.hits("The **yield** is what you get, **not** what you want.")] == ["yield"]
+
+
 def test_display_keeps_proper_names():
     case = Counter({"root": 5, "^Euler": 4, "euler": 0})
     assert index.display("Root vector", True, case) == "root vector"

@@ -1,0 +1,1 @@
+- Fixed: `chb check` accepts **yield** as the bold term of a concept (C001, C002), and the index lists it. It was on the list of the words of pseudocode.
