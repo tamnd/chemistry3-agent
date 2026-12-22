@@ -4,6 +4,10 @@ All notable changes to chemistry3-agent are in this file. The format follows [Ke
 
 ## [Unreleased]
 
+### Added
+
+- The registries of constants and quantities may be folders: `chb` reads `constants/*.yaml` and `quantities/*.yaml` as well as the single files `constants.yaml` and `quantities.yaml`. A fault names the file of the folder, and an entry in two files is a fault (U001, U006).
+
 ## [0.0.1] - 2026-12-22
 
 ### Added

@@ -96,18 +96,18 @@ RULES = (
     Rule("C008", FAULT, "A symbol is not used with two meanings in one scope (from the registry)"),
     Rule("C009", LISTED, "Open promises: forward references to concepts with no home"),
 
-    Rule("U001", FAULT, "Each entry of `quantities.yaml` has a symbol, a name, a dimension, a unit of that dimension "
+    Rule("U001", FAULT, "Each entry of `quantities/` has a symbol, a name, a dimension, a unit of that dimension "
          "and a home, once for each home"),
-    Rule("U002", FAULT, "Each symbol of a checked formula is in `quantities.yaml` or `constants.yaml`"),
+    Rule("U002", FAULT, "Each symbol of a checked formula is in `quantities/` or `constants/`"),
     Rule("U003", FAULT, "The sides of each relation and the terms of each sum have the same dimension"),
     Rule("U004", FAULT, "The argument of exp, log, sin and the other functions, and each exponent, is a pure number"),
     Rule("U005", FAULT, "Each `\\qty{value}{unit}` has a number and a unit of SI symbols, and each `\\unit{unit}` a "
          "unit of SI symbols"),
-    Rule("U006", FAULT, "Each entry of `constants.yaml` has a symbol, a name, a value, an uncertainty or `exact`, an "
+    Rule("U006", FAULT, "Each entry of `constants/` has a symbol, a name, a value, an uncertainty or `exact`, an "
          "SI unit, a source and a version"),
-    Rule("U007", FAULT, "Each `\\const{key}` names a constant of `constants.yaml`, with no option or a number of "
+    Rule("U007", FAULT, "Each `\\const{key}` names a constant of `constants/`, with no option or a number of "
          "digits or `full`"),
-    Rule("U008", FAULT, "A number typed by hand is not the value of a constant of `constants.yaml`"),
+    Rule("U008", FAULT, "A number typed by hand is not the value of a constant of `constants/`"),
 
     Rule("N001", FAULT, "Each printed result of an example or an estimate can be computed from the inputs of its "
          "block"),

@@ -1,7 +1,7 @@
-"""The constants of constants.yaml, `\\const{}`, `\\qty{}{}` and `\\unit{}` (docs/content-format.md of the handbook,
-section 6, and docs/plan/44-numbers-and-data.md).
+"""The constants of constants.yaml or constants/*.yaml, `\\const{}`, `\\qty{}{}` and `\\unit{}` (docs/content-format.md
+of the handbook, section 6, and docs/plan/44-numbers-and-data.md).
 
-constants.yaml is a mapping from the key that `\\const{key}` takes to an entry with `symbol`, `name`, `value`,
+A file of constants is a mapping from the key that `\\const{key}` takes to an entry with `symbol`, `name`, `value`,
 `uncertainty`, `unit`, `source` and `version`, and two optional fields: `digits`, the significant digits that
 `\\const{key}` prints at every level, and `note`. `load` reads it; the units check (quantities.py) takes the dimension
 and the value of a constant from it, by its key in `\\const{}` and by its symbol in the mathematics of the text.
@@ -36,7 +36,7 @@ from dataclasses import dataclass
 
 import yaml
 
-from . import dims
+from . import dims, registry
 
 # U001 to U008 and N001 to N003: warnings while the writers convert the text, faults from chb v0.2.0 on
 UNITS_ARE_FAULTS = False
@@ -63,6 +63,7 @@ class Constant:
     source: str
     version: str
     line: int
+    path: str = "constants.yaml"
     number: dims.Number | None = None
     si: dims.Unit | None = None
     sym_key: str = ""    # the key of the symbol, as k_B; empty when the symbol is not one symbol
@@ -85,23 +86,39 @@ def parse_value(s: str) -> dims.Number:
     return dims.parse_number(s.replace("...", ""))
 
 
-def load(root: str) -> tuple[dict[str, Constant], list[tuple[int, str]]] | None:
-    """The constants of `root`/constants.yaml and the problems of the file as (line, message); None without the file."""
-    path = os.path.join(root, "constants.yaml")
-    if not os.path.exists(path):
+def load(root: str) -> tuple[dict[str, Constant], list[tuple[str, int, str]]] | None:
+    """The constants of constants.yaml and constants/*.yaml, and the problems of the files as (path, line, message);
+    None when there is no file."""
+    rels = registry.files(root, "constants")
+    if not rels:
         return None
-    text = open(path, encoding="utf-8").read()
+    out: dict[str, Constant] = {}
+    problems: list[tuple[str, int, str]] = []
+    for rel in rels:
+        with open(os.path.join(root, rel), encoding="utf-8") as f:
+            got, bad = _load_file(rel, f.read())
+        problems += [(rel, line, msg) for line, msg in bad]
+        for key, c in got.items():
+            if key in out:
+                problems.append((rel, c.line, f"the constant {key} is also in {out[key].path}, line {out[key].line}"))
+            else:
+                out[key] = c
+    return out, problems
+
+
+def _load_file(rel: str, text: str) -> tuple[dict[str, Constant], list[tuple[int, str]]]:
+    """The constants of one file and its problems as (line, message)."""
     problems: list[tuple[int, str]] = []
     try:
         node = yaml.compose(text)
         data = yaml.safe_load(text)
     except yaml.YAMLError as e:
         mark = getattr(e, "problem_mark", None)
-        return {}, [((mark.line + 1) if mark else 1, f"constants.yaml is not YAML: {e}")]
+        return {}, [((mark.line + 1) if mark else 1, f"{rel} is not YAML: {e}")]
     if data is None:
         return {}, []
     if not isinstance(data, dict):
-        return {}, [(1, "constants.yaml must be a mapping from the key of \\const{} to an entry")]
+        return {}, [(1, f"{rel} must be a mapping from the key of \\const{{}} to an entry")]
     lines = {k.value: k.start_mark.line + 1 for k, _ in node.value} if isinstance(node, yaml.MappingNode) else {}
     out: dict[str, Constant] = {}
     for key, e in data.items():
@@ -121,7 +138,7 @@ def load(root: str) -> tuple[dict[str, Constant], list[tuple[int, str]]] | None:
             if missing:
                 continue
         c = Constant(str(key), str(e["symbol"]), str(e["name"]), str(e["value"]), str(e["uncertainty"]),
-                     str(e["unit"]), str(e["source"]), str(e["version"]), line)
+                     str(e["unit"]), str(e["source"]), str(e["version"]), line, rel)
         c.note = str(e.get("note") or "")
         if "digits" in e:
             d = e["digits"]
@@ -293,13 +310,14 @@ def segments(md: str) -> list[tuple[bool, str]]:
 # ------------------------------------------------------------------ the checks
 
 def check_file(root: str, diags) -> dict[str, Constant] | None:
-    """The constants of constants.yaml, with a fault U006 for each problem of the file; None without the file."""
+    """The constants of the handbook, with a fault U006 for each problem of their files; None when there is no
+    file."""
     got = load(root)
     if got is None:
         return None
     consts, problems = got
-    for line, msg in problems:
-        say(diags)("constants.yaml", line, 1, "U006", msg,
+    for rel, line, msg in problems:
+        say(diags)(rel, line, 1, "U006", msg,
                    f"each constant has {', '.join(FIELDS)}; the value and the uncertainty are numbers as 6.67430e-11, "
                    "the unit is SI")
     return consts

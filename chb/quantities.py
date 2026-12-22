@@ -25,14 +25,16 @@ A_\\mathrm{c}, the area of a cross-section of M2/06, is not a value of the ampli
 with the index n holds at the place, as b_n (a Fourier coefficient) in M2/08, b_3 there is its value for n = 3: b_n
 comes before the letter b.
 
-A handbook without quantities.yaml has no units check. A volume with `units: natural` in its volume.yaml has none
-either: its table puts the units back (a later check).
+quantities.yaml may be a folder of files, quantities/*.yaml, and constants.yaml a folder constants/*.yaml
+(registry.py). A handbook without quantities has no units check. A volume with `units: natural` in its volume.yaml has
+none either: its table puts the units back (a later check).
 
 The codes:
 
 - U001: an entry of quantities.yaml that is not right: a field is missing, the dimension or the unit does not parse,
   the unit has another dimension, the home is not a volume or a chapter folder, `chapters` is not a list of
-  chapter folders, `global` is not true or false, or the entry is there twice;
+  chapter folders, `global` is not true or false, or the entry is there twice, in one file or in
+  two;
 - U002 to U004: the faults of dims.py, at the line of the formula. constants.py gives U005 for each `\\qty` of the
   text.
 """
@@ -45,7 +47,7 @@ from dataclasses import dataclass, field
 
 import yaml
 
-from . import constants, dims, notation
+from . import constants, dims, notation, registry
 from .concepts import closure
 from .content import Volume
 from .diag import Diags
@@ -156,13 +158,12 @@ def load_notes(root: str) -> dict[str, dict[str, list[Note]]]:
 
 
 def load(root: str, diags: Diags | None = None) -> Quantities | None:
-    """The entries of `root`/quantities.yaml and the constants of constants.yaml; None without quantities.yaml. The
-    faults of quantities.yaml go to `diags` (U001)."""
-    path = os.path.join(root, "quantities.yaml")
-    if not os.path.exists(path):
+    """The entries of quantities.yaml and quantities/*.yaml, and the constants of the handbook; None when there is no
+    file of quantities. The faults of the files go to `diags` (U001)."""
+    rels = registry.files(root, "quantities")
+    if not rels:
         return None
     diags = diags if diags is not None else Diags()
-    rel = "quantities.yaml"
     out = Quantities(notes=load_notes(root))
     got = constants.load(root)
     if got is not None:
@@ -170,22 +171,31 @@ def load(root: str, diags: Diags | None = None) -> Quantities | None:
         for c in out.constants.values():
             if c.sym_key and c.sym_key not in out.const_by_symbol:
                 out.const_by_symbol[c.sym_key] = c
-    text = open(path, encoding="utf-8").read()
+    seen: dict[tuple[str, str], tuple[str, int]] = {}
+    for rel in rels:
+        _load_file(root, rel, out, seen, diags)
+    return out
+
+
+def _load_file(root: str, rel: str, out: Quantities, seen: dict[tuple[str, str], tuple[str, int]],
+               diags: Diags) -> None:
+    """Adds the entries of one file to `out`. `seen` has the file and the line of each symbol and home."""
+    with open(os.path.join(root, rel), encoding="utf-8") as f:
+        text = f.read()
     try:
         node = yaml.compose(text)
         data = yaml.safe_load(text)
     except yaml.YAMLError as e:
         mark = getattr(e, "problem_mark", None)
-        constants.say(diags)(rel, (mark.line + 1) if mark else 1, 1, "U001", f"quantities.yaml is not YAML: {e}")
-        return out
+        constants.say(diags)(rel, (mark.line + 1) if mark else 1, 1, "U001", f"{rel} is not YAML: {e}")
+        return
     if data is None:
-        return out
+        return
     if not isinstance(data, list):
-        constants.say(diags)(rel, 1, 1, "U001", "quantities.yaml must be a list of entries",
+        constants.say(diags)(rel, 1, 1, "U001", f"{rel} must be a list of entries",
                              "each entry is `- symbol: ...` with name, dim, unit and home")
-        return out
+        return
     lines = [n.start_mark.line + 1 for n in node.value] if isinstance(node, yaml.SequenceNode) else []
-    seen: dict[tuple[str, str], int] = {}
     for k, e in enumerate(data):
         line = lines[k] if k < len(lines) else 1
 
@@ -193,7 +203,7 @@ def load(root: str, diags: Diags | None = None) -> Quantities | None:
             constants.say(diags)(rel, line, 1, "U001", msg, hint)
 
         if not isinstance(e, dict):
-            bad("an entry of quantities.yaml must be a mapping", f"give {', '.join(FIELDS)}")
+            bad(f"an entry of {rel} must be a mapping", f"give {', '.join(FIELDS)}")
             continue
         missing = [f for f in FIELDS if e.get(f) in (None, "")]
         extra = sorted(set(map(str, e)) - set(FIELDS) - set(OPTIONAL))
@@ -227,10 +237,12 @@ def load(root: str, diags: Diags | None = None) -> Quantities | None:
             bad(f"the home {home} of {sym} is not a volume or a chapter folder", "write M1 or M1/12-orbits")
             continue
         if (key, home) in seen:
-            bad(f"{sym} has two entries with the home {home} (the first at line {seen[key, home]})",
+            path0, line0 = seen[key, home]
+            where = f"at line {line0}" if path0 == rel else f"in {path0}, line {line0}"
+            bad(f"{sym} has two entries with the home {home} (the first {where})",
                 "keep one entry for a symbol in a home")
             continue
-        seen[key, home] = line
+        seen[key, home] = (rel, line)
         chapters = e.get("chapters") or []
         if not isinstance(chapters, list) or not all(isinstance(c, str) and "/" in c and HOME.match(c)
                                                      for c in chapters):
@@ -243,7 +255,6 @@ def load(root: str, diags: Diags | None = None) -> Quantities | None:
         ent = Entry(sym, key, str(e["name"]), dim, unit, home, line, tuple(chapters), is_global)
         out.entries.append(ent)
         out.by_key.setdefault(key, []).append(ent)
-    return out
 
 
 def _names(meaning: str, c: constants.Constant) -> bool:
