@@ -125,10 +125,10 @@ I8|Lanthanides and Actinides|graduate||400|I2,Q1|||78,70
 I9|Clusters and Molecular Magnetism|graduate||400|I6||C6|77,78
 I10|Low-Valent Main Group Chemistry and Small Molecules|research||400|I3,I5|||29,78
 I11|Nitrogen Fixation and Multielectron Chemistry|research||420|I4,I7|||67,78,6
-I12|The Chemistry of Superheavy Elements|research||360|I8,P10|||70,78
+I12|The Chemistry of Superheavy Elements|research||360|I8,P10||H18|70,78
 I13|Photoactive Complexes of Earth-Abundant Metals|research||380|I6,P9|||74,78
 I14|Single-Molecule Magnets and Molecular Qubits|research||400|I8,I9,P15|||77
-I15|High-Pressure Chemistry|research||380|I5,M2|||78,69,75
+I15|High-Pressure Chemistry|research||380|I5,M2||C7|78,69,75
 O1|Organic Chemistry I|undergraduate|1|500|F4,P1|||21,23
 O2|Organic Chemistry II|undergraduate|2|500|O1,P2|||21,25
 O3|Physical Organic Chemistry|undergraduate|3|440|O2,P4|||22
@@ -178,18 +178,18 @@ B25|Antimicrobials, Resistance and Vaccines|research||420|B11,B13,B14|||1,10,15
 B26|Peptide Hormones, Metabolism and Obesity Medicines|research||400|B9,B11,B13|||2,13,14
 B27|The Chemistry of Venoms, Oceans and Unusual Life|research||380|B14,B15,O10|||12,26,4
 M1|Polymer Chemistry|undergraduate|3|440|O2,P3,P4|||35
-M2|Solid State Chemistry|undergraduate|4|440|I2,P3|||75,78
+M2|Solid State Chemistry|undergraduate|4|440|I2,P3|A3||75,78
 M3|Materials Chemistry|undergraduate|4|460|M1,M2|||76,57,66
 M4|Physical Chemistry of Polymers|graduate||460|M1,P6||C4|35,36
 M5|Nanochemistry|graduate||440|M3,P8|||66,76
 M6|Soft Matter, Liquid Crystals and Self-Assembly|graduate||420|M1,P8|||75,66
 M7|Ceramics, Glass and Cement|graduate||440|M3|||57,58
 M8|Metals, Alloys and Corrosion|graduate||440|M3,P7|||55,56,72
-M9|Organic Electronics, Dyes and Pigments|graduate||420|M3,P9|||41,76
+M9|Organic Electronics, Dyes and Pigments|graduate||420|M3,P19|||41,76
 M10|Porous Materials|graduate||420|M3,P8|||66,78
 M11|Semiconductor and Thin-Film Chemistry|graduate||420|M3,P8||C5|76,75
 M12|Biomaterials|graduate||400|M3,B1|||63,38
-M13|Battery Materials|research||440|T15|||52,72
+M13|Battery Materials|research||440|T15,P12|||52,72
 M14|Perovskites and Photovoltaic Materials|research||420|M9,M11|||52,76
 M15|Reticular Chemistry: MOFs and COFs|research||440|M10,A6|||66,75,78
 M16|Two-Dimensional Materials and MXenes|research||400|M5|||76,66,57
@@ -213,12 +213,12 @@ E9|Cosmochemistry and Astrochemistry|graduate||440|E4,P5||A2|53,73
 E10|Isotope Geochemistry|graduate||420|E4,P10|||53,70
 E11|Fragrance, Flavour and Cosmetics|graduate||400|E3,O4|||62,17
 E12|Chemistry of Art and Archaeology|graduate||400|A3,I1|||20,53,42
-E13|Aerosols, Clouds and Climate|research||400|E5||B6|59
+E13|Aerosols, Clouds and Climate|research||400|E5||B6,B11|59
 E14|PFAS and the Forever Chemicals Problem|research||380|E6,O13|||59,61,60,4
 E15|Microplastics and Emerging Contaminants|research||380|E6,M1|||61,4,59
-E16|The Carbon Cycle and Carbon Removal|research||420|E8,E10|||53,61
+E16|The Carbon Cycle and Carbon Removal|research||420|E8,E10||B11|53,61
 E17|Interstellar Chemistry|research||400|E9||A5|73,53
-E18|Planets, Exoplanets and the Deep Earth|research||400|E9,E10||A9|53
+E18|Planets, Exoplanets and the Deep Earth|research||400|E9,E10||A9,A17|53
 E19|Future Food Systems|research||400|E3,E7,B15|||17,18,19,5
 E20|Smell, Taste and the Chemical Senses|research||380|E11,B7,F10|||62,17
 T1|Chemical Engineering Principles|undergraduate|2|420|P2,F1|||48
@@ -251,7 +251,7 @@ T27|The Chemistry of Chip Making|research||420|M11,P9,T12|||74,76,41
 T28|Biorefineries and Materials from Wood|research||400|T13,T14|||43,44,40,16
 T29|Sustainable Coatings, Detergents and Adhesives|research||380|T12|||42,46
 T30|Electrofuels, Hydrogen and Clean Combustion|research||400|T9,T15|||51,52
-T31|New Nuclear Fuel Cycles and Fusion Chemistry|research||380|T16,I8|||71,70
+T31|New Nuclear Fuel Cycles and Fusion Chemistry|research||380|T16,I8|N4||71,70
 X1|The Origins of Life|research||440|B8,E9,P17|||6,20,53,26
 X2|Autonomous Laboratories|research||400|F8,F10,T18|||47,65,79
 X3|Artificial Intelligence for Molecular Discovery|research||420|F9,F10,O4|||21,65,1
