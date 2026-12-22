@@ -10,6 +10,7 @@ authors = [{ name = "Duc-Tam Nguyen" }]
 dependencies = ["PyYAML>=6.0.4", "Pillow>=13", "fonttools>=4.69", "numpy>=2.3"]
 
 [project.optional-dependencies]
+browser = ["playwright>=1.66"]
 plots = ["matplotlib>=3.10"]
 structures = ["rdkit>=2026.9.3"]
 

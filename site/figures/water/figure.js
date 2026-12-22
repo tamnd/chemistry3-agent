@@ -30,7 +30,7 @@ chbFigure("water", (function () {
         say: edge ? "edge" : facing > 1 - 1e-9 ? "flat" : "turned" };
     },
     draw: function (v, m, t) {
-      return S.paint(S.molecule(WATER, { turn: v.turn, tilt: v.tilt, cx: 160, cy: 92, scale: 100 }, t.f2));
+      return S.paint(S.molecule(WATER, { turn: v.turn, tilt: v.tilt, cx: 160, cy: 92, scale: 86 }, t.f2));
     },
   };
 })());
