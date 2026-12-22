@@ -1,4 +1,4 @@
-"""The safety check (H001 to H007), after docs/plan/41-experiments.md and docs/plan/52-hazard-policy.md in the handbook.
+"""The safety check (H001 to H008), after docs/plan/41-experiments.md and docs/plan/52-hazard-policy.md in the handbook.
 
 - H001 (fault): a home lab and a supervised lab have a ::: safety block, with text, that names the hazards and how to
   avoid them. A safety block of any lab has text.
@@ -23,6 +23,14 @@
 - H007 (fault): a text, a figure, a data set or a program that names a class of style/restricted.yaml has a safety
   review of this version of the file in style/reviews.yaml. A handbook with no list gets a warning.
 
+- H008 (warning): a sentence outside a lab that tells the reader to do something with a substance or a material that
+  asks for care: "Put a piece of aluminium into a solution with copper ions". A reader can follow it, and no safety box
+  stands beside it. A material that style/materials.yaml gives without `adult` and `ghs`, as salt or vinegar, asks for
+  no care here. For the other materials of the list, a safety box above the sentence on the page or a lab that the
+  paragraph names (@lab:...) is enough. The words are `order:` of the language, and only English has them. The check
+  does not see an order with no name of a thing in it ("put the bottles outside") and none in the form of a story ("you
+  add silver nitrate"), because most of those are problems on paper.
+
 chb/hazards.py has the form of the files of style/. No chb:allow comment allows H004 and H007: a material goes on the
 list, and a text gets its review, in a pull request that a person reads. The checks read words. They do not see a
 danger that the text describes in other words, so a person reads each safety box too.
@@ -43,8 +51,10 @@ import yaml
 
 from . import blocks, constants, content, hazards
 from .blocks import YES
+from .chem import substances
 from .diag import Diags
 from .paths import HERE
+from .style import front_end
 
 ADULT_LEVELS = ("elementary", "middle")     # the volumes where heat, tools and small parts ask for an adult
 ADULT_KINDS = ("activity", "home")          # the labs that the reader does with things
@@ -65,6 +75,7 @@ class Words:
     never: dict[str, list[re.Pattern]]      # what a lab never uses, in the words of the message
     together: dict[str, list[list[re.Pattern]]]   # pairs that a lab never uses together
     box: dict[str, list[re.Pattern]]        # what the safety block of a home lab says
+    order: dict[str, list[str]]             # the words of an order to the reader (H008)
 
 
 def _tones() -> dict[str, str]:
@@ -122,6 +133,7 @@ def words(lang: str, root: str) -> Words:
         together={k: [[_pattern(str(w)) for w in side] for side in v]
                   for k, v in (data.get("together") or {}).items()},
         box={k: [_pattern(str(w)) for w in v] for k, v in (data.get("box") or {}).items()},
+        order={k: [str(w) for w in v] for k, v in (data.get("order") or {}).items()},
     )
 
 
@@ -152,10 +164,12 @@ def _all(b) -> list[str]:
 
 
 def check_volume(book, v, conv, diags: Diags):
-    """H001 to H006 for the labs of the volume v, from what the converter read (conv.blocks), and H007 for its files."""
+    """H001 to H006 for the labs of the volume v, from what the converter read (conv.blocks), and H007 and H008 for its
+    files."""
     cache: dict[str, Words] = {}
     allowed = hazards.materials(book.root)
     check_restricted(book, v, diags)
+    check_orders(book, v, diags)
     for b in conv.blocks:
         if b.kind != "lab":
             continue
@@ -444,3 +458,111 @@ def _scan(root: str, folder: str, lang: str, diags: Diags):
                             "ask for the review of docs/plan/52-hazard-policy.md in a pull request with the label "
                             f"safety; after it, {hazards.REVIEWS} gets the file with the class {c.slug} and the hash "
                             f"{now}")
+
+
+class Orders:
+    """H008: finds the sentences that tell the reader to do something with a thing that asks for care."""
+
+    def __init__(self, order: dict[str, list[str]], materials, records):
+        def one_of(ws):
+            return "|".join(re.escape(w) for w in sorted(ws, key=len, reverse=True)) or r"(?!)"
+
+        listed = {w.lower(): m.adult or bool(m.ghs) for m in materials for w in m.said("en")}
+        self.handled = {w for w, care in listed.items() if care}            # the materials that ask for care
+        self.care = set(self.handled)
+        on_paper = set(order.get("paper names", ()))
+        for s in records:
+            names = [s.names.get("en"), s.names.get("iupac"), *(s.names.get("common") or [])]
+            if s["kit"] in (None, "none") or s.ghs.get("pictograms"):
+                self.care.update(n.lower() for n in names if isinstance(n, str) and len(n) > 2
+                                 and n.lower() not in on_paper and n.lower() not in listed)
+            if s["kit"] in (None, "none") and s["kind"] != "ion" and str(s["formula"]) not in on_paper:
+                self.care.add(f"\\ce{{{s['formula']}}}".lower())
+        # every name is in the pattern, so that a longer harmless name ("warm water") hides a shorter one
+        self.thing = re.compile(rf"(?<![\w-])(?:{one_of(self.care | set(listed))})(?![\w-])", re.I)
+        do, handle = order.get("do", []), order.get("handle", [])
+        self.start = re.compile(rf"[\W_]*(?:(?:{one_of(order.get('before', []))}),?\s+)*"
+                                rf"({one_of(do + handle)})(?=\s)", re.I)
+        self.do = set(do)
+        self.paper = re.compile(rf"\b(?:{one_of(order.get('paper', []))})\b|\$[^$]*[=/][^$]*\$|@(?:fig|der|eq|tab|sim):"
+                                r"|`", re.I)
+        self.may = re.compile(rf"\byou (?:can|may)\b[^.;:]*?\b({one_of(order.get('fire', []))})\s+"
+                              r"(?:it|them|the|a|an|this|that|these|those|some|your)\b", re.I)
+
+    def __call__(self, sentence: str) -> tuple[str, bool]:
+        """What the order is, as "put ... aluminium", or "", and whether a home lab may use the thing."""
+        s = re.sub(r"\[([^\[\]]*)\]\{[^{}]*\}", r"\1", sentence)         # [ammonia]{.idx} is ammonia
+        if m := self.start.match(s):
+            verb = m[1].lower()
+            for x in self.thing.finditer(s, m.end()):
+                name = x[0].lower()
+                between = s[m.end():x.start()]
+                if name not in self.care or (verb not in self.do and name not in self.handled):
+                    continue
+                if name not in self.handled and self.paper.search(s):
+                    continue
+                if verb in ("take", "make") and not _PIECE.search(between):
+                    continue
+                if verb in ("light", "warm", "cool", "heat") and between.strip() and not _OBJECT.match(between):
+                    continue                # "heat drives the water out" and "warm water holds less gas"
+                return f"{verb} ... {x[0]}", name in self.handled
+        if (m := self.may.search(s)) and not self.paper.search(s):
+            return f"you may {m[1].lower()} it", False
+        return "", False
+
+
+_PIECE = re.compile(r"\d|\b(?:pieces?|balls?|spoons?|teaspoons?|cups?|drops?|strips?|pinch)\b", re.I)
+_OBJECT = re.compile(r"\s*(?:an?|the|some|it|them|your|this|that|these|those|one|two|three|four|\d[\d.]*|\\qty)\b",
+                     re.I)
+_SENTENCE = re.compile(r"(?<=[.!?:;])[\"”*_)]*\s+")
+_MARK = re.compile(r"\s*(?:[-*>]|\d+\.|#+)\s+(?:\[.\]\s*)?")
+_FENCE = re.compile(r"\s*(:{3,})\s*\{?\.?([\w-]*)")
+
+
+def check_orders(book, v, diags: Diags):
+    """H008 for the text of the volume v outside its labs."""
+    lang = book.lang.folder if book.lang is not None else "en"
+    order = words(lang, book.root).order
+    if not order:
+        return
+    find = Orders(order, hazards.materials(book.root).items.values(), substances.load(book.root))
+    for folder, dirs, names in os.walk(v.dir):
+        dirs[:] = sorted(d for d in dirs if not d.startswith("."))
+        for name in sorted(names):
+            if name.endswith(".md"):
+                path = os.path.join(folder, name)
+                with open(path, encoding="utf-8", errors="replace") as f:
+                    lines = f.read().split("\n")
+                for line, col, what in orders(lines, find):
+                    diags.warn(os.path.relpath(path, book.root).replace(os.sep, "/"), line, col, "H008",
+                               f"an order to the reader outside a lab ({what}), with no safety box beside it",
+                               "tell it as what a chemist does or sees, or make it a step of a lab; for a material of "
+                               "a home lab, refer to the lab whose safety box holds here (@lab:...)")
+
+
+def orders(lines: list[str], find: Orders) -> list[tuple[int, int, str]]:
+    """(line, column, order) for each order of a page outside a lab. For a material of style/materials.yaml, a safety
+    box above it on the page or a lab that the paragraph names is enough; for another substance it is not."""
+    out, open_blocks, code, box = [], [], False, False
+    for i, ln in enumerate(lines[(top := front_end(lines)):], top + 1):
+        if ln.lstrip().startswith("```"):
+            code = not code
+        if code:
+            continue
+        if m := _FENCE.match(ln):
+            if m[2]:
+                open_blocks.append(m[2])
+                box = box or m[2] == "safety"            # the box is for the rest of the page too
+            elif open_blocks:
+                open_blocks.pop()
+            continue
+        if "lab" in open_blocks or ln.lstrip().startswith(("|", "<!--")):
+            continue
+        at = m.end() if (m := _MARK.match(ln)) else 0
+        for gap in [*_SENTENCE.finditer(ln, at), None]:
+            end = gap.start() if gap else len(ln)
+            what, home = find(ln[at:end])
+            if what and not (home and (box or "@lab:" in ln)):
+                out.append((i, at + 1, what))
+            at = gap.end() if gap else end
+    return out

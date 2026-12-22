@@ -18,7 +18,7 @@ The names were changed by one program over all files: `phb` to `chb`, `PHB` to `
 | Covers | Motifs of physics | Motifs of chemistry; the shelves F and B keep theirs, the gas speeds of T moved to P, and the crystals of C moved to M |
 | Roadmap | Fields `math3` and `physh` | Fields `math3`, `phys3` and `cas`, with the checks of the pages, the titles and the 80 sections of Chemical Abstracts |
 | Blocks | "Physics blocks" | "Science blocks", the same kinds with the same rule codes |
-| Labs | The kits `phone`, `maker`, `optics` and `extras`; the rules H001 to H003 | The six kits of the chemistry plan, the supervised lab, the materials and the pictograms of a lab (`hazards.py`), and the rules H004 to H007 |
+| Labs | The kits `phone`, `maker`, `optics` and `extras`; the rules H001 to H003 | The six kits of the chemistry plan, the supervised lab, the materials and the pictograms of a lab (`hazards.py`), and the rules H004 to H008 |
 | Computed examples | The inputs of the block and the constants (N001 to N005) | Also the values of a reaction from a thermodynamic table (`thermo.py`, N006 to N008) |
 | Moving figures | `orbit`, `projectile`, `gnomons` | `fade` (a dye that fades, in three views) and `titration` (a weak acid and a strong base) in place of the first two; `gnomons` stays in the test handbook |
 

@@ -290,6 +290,8 @@ RULES = (
     Rule("H007", "fault, warning", "A file that names a class of `style/restricted.yaml` has a safety review of this "
          "version in `style/reviews.yaml` (fault); a handbook has a restricted list (warning). No `chb:allow` comment "
          "allows the fault"),
+    Rule("H008", WARNING, "Outside a lab, no sentence tells the reader to do something with a substance or a material "
+         "that asks for care, unless the page or the paragraph has a safety box or a lab for it (only in English)"),
 
     Rule("M001", FAULT, "Each record of `structures/` is a molecule that chb can draw: the SMILES has the formula and "
          "the charge of the record, the lines and the dots have all the valence electrons, each formal charge is "
