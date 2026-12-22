@@ -70,7 +70,7 @@ import re
 import sys
 from dataclasses import dataclass
 
-from . import blocks, budget, constants, examples, languages, lean, notation, prose, quantities, safety, style
+from . import blocks, budget, constants, examples, languages, lean, notation, prose, quantities, registry, safety, style
 from .book import Book
 from .chem import check as chem
 from .content import _line_of
@@ -253,6 +253,17 @@ def _moving(book: Book, diags: Diags):
             continue        # a fault of a figure that chb ships: the tests of chb catch it
         where = f"{interactive.FOLDER}/{m.group(1)}/figure.yaml" if m else interactive.FOLDER
         diags.fault(where, 1, 1, "K006", msg)
+
+
+def _molecules(book: Book, diags: Diags):
+    """M001: each record of structures/ is a molecule with the formula, the charge and the electrons that it states.
+    M002: the arrows of each record of mechanisms/ give its next state."""
+    from . import mechanism, molecule
+
+    for top, code, check in (("structures", "M001", molecule.record_faults), ("mechanisms", "M002", mechanism.faults)):
+        for rel in registry.files(book.root, top):
+            for msg in molecule.read_record(os.path.join(book.root, rel), check)[1]:
+                diags.fault(rel, 1, 1, code, msg)
 
 
 def _pictures(book: Book, code: str, diags: Diags):
@@ -628,6 +639,7 @@ def run_checks(book: Book, codes: list[str] | None = None, web_pages: bool = Tru
     languages.check_strings(book.root, book.diags)
     _blurbs(book, book.diags)
     _moving(book, book.diags)
+    _molecules(book, book.diags)
     _encoding(book, book.diags)
     if codes is None:
         _uncited(book, cited, book.diags)

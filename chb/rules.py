@@ -42,6 +42,7 @@ FAMILIES = (
     ("X", "Code listings"),
     ("K", "Science blocks"),
     ("H", "Safety"),
+    ("M", "Molecules and mechanisms"),
 )
 
 RULES = (
@@ -221,6 +222,12 @@ RULES = (
          "parts, or water and electricity has `adult=true` (With an adult)"),
     Rule("H003", FAULT, "An activity or a home lab uses nothing from the never list of section 41.6 of "
          "`docs/plan/41-experiments.md` (mains, high voltage, strong acids, pressure vessels and others)"),
+
+    Rule("M001", FAULT, "Each record of `structures/` is a molecule that chb can draw: the SMILES has the formula and "
+         "the charge of the record, the lines and the dots have all the valence electrons, each formal charge is "
+         "right, and the places of the atoms show the hands and the sides of the SMILES"),
+    Rule("M002", FAULT, "The arrows of each state of a record of `mechanisms/` start at electrons and give the next "
+         "state: the same atoms, bonds, lone pairs and charges"),
 )
 
 DOC = "docs/quality.md"

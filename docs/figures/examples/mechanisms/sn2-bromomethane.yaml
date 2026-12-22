@@ -1,0 +1,10 @@
+id: sn2-bromomethane
+name: hydroxide ion and bromomethane
+states:
+  - smiles: "[OH-:1].[CH3:2][Br:3]"
+    xy: {1: [0, 0], 2: [2, 0], 3: [3, 0]}
+    arrows:
+      - {from: 1, to: 1-2}
+      - {from: 2-3, to: 3}
+  - smiles: "[OH:1][CH3:2].[Br-:3]"
+    xy: {1: [0, 0], 2: [1, 0], 3: [2.4, 0]}

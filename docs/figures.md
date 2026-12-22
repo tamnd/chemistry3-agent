@@ -75,6 +75,7 @@ Other modules:
 - `elements`: the colours of the elements, described below.
 - `physics`: the physics kit, described below.
 - `chem`: the chemistry kit, described below.
+- `molecules`: molecules, Lewis structures, Newman projections and mechanisms from records, described below.
 - `mpl`: `setup`, `new`, `save` and `accent` for matplotlib, with the fonts of the book and output that is the same at each run.
 
 The old forms of a program still work: a module with a function `tikz()` that gives back the body of a TikZ picture, or with `draw(base)` that writes `base.pdf` and `base.svg` (or `base.png`) itself. `picture(canvas, w, h)` gives the TikZ of a canvas for a `tikz()` function.
@@ -149,11 +150,84 @@ The graphs are drawn in a `Frame` of the physics kit: `f = ph.Frame(...)`, then 
 - Use `show="symbol"` when a ball has a radius of 7 pt or more, and `show="mark"` with a `key` when it is smaller.
 - The shapes of the common small molecules are in `particles.CENTRED`. They are flat models: only the angle of water is a measured one. Give `shapes={"X": [(symbol, x, y), ...]}` for another molecule.
 
+## Molecules and mechanisms
+
+`from chb.figlib import molecules`
+
+A molecule in a figure comes from a record, and a figure program never has the places of atoms. A record is a small YAML file in `structures/` of the handbook, named by its id. `chb structure` writes a new one:
+
+```text
+$ chb structure carvone-r "(R)-carvone" "CC1=CC[C@H](CC1=O)C(C)=C"
+structures/carvone-r.yaml: C10H14O, charge 0
+  atom 5 (C) is R
+Compare the formula, the charge and the hands with a source: the SMILES is not checked against the name.
+```
+
+```yaml
+id: nitrate
+name: nitrate ion
+formula: NO3
+charge: -1
+smiles: "[N+](=O)([O-])[O-]"
+pairs: [0, 2, 3, 3]
+layout:
+  by: rdkit 2026.09.3
+  xy:
+    - [0, 0]
+    - ...
+```
+
+| Field | What it is |
+| --- | --- |
+| `formula`, `charge` | The atoms in the order of Hill, with no charge in the formula, and the charge as a number |
+| `smiles` | The bonds, the charges and the hands. Its order gives the numbers of the atoms, from 1 |
+| `pairs` | The lone pairs of each atom, as a person counts them. The field is optional, and a record for a Lewis structure has it |
+| `open` | The atoms with fewer than 8 electrons on purpose: the carbon of a radical or of a carbocation |
+| `layout` | Who made the places, and a place for each atom. The unit is one bond |
+
+The command needs RDKit for the layout, and nothing else does: run `uv sync --extra structures` once, or `uv run --extra structures chb structure ...`. The places stay in the record, so `chb figs` and `chb check` read them with no RDKit, and a new version of RDKit does not move a picture. `--turn 30` and `--flip` turn and mirror a layout. `chb` reads the SMILES of the common molecules of a course: brackets, charges, isotopes, rings, aromatic atoms, `@` and `@@` at tetrahedral centres, and `/` and `\` at double bonds. It does not read the marks of square planar and octahedral centres.
+
+The canvas of a molecule has one unit for one centimetre, and a bond has the same length in each figure (0.72 cm, or 0.92 cm between two letters). When the molecule does not fit in the `size` of the figure, `chb figs` stops and prints the two sizes.
+
+| Function | What it draws |
+| --- | --- |
+| `structure(path)`, `mechanism(path)` | Nothing: they read a record and stop at a fault. The path is from the root of the handbook, as `"structures/water.yaml"` |
+| `skeletal(c, mol)` | The skeletal formula, with a wedge at each centre that has a hand. `highlight=(2, 3, 4)` puts atoms in the accent, `h=(3,)` draws the hydrogens of an atom, `letters=(1,)` writes a carbon as CH3, `pairs="all"` shows the lone pairs, `aromatic="circle"` draws the circle, and `numbers=True` shows the numbers while you write |
+| `lewis(c, mol)` | The Lewis structure, with each lone pair, each unpaired electron and each formal charge |
+| `newman(c, mol, bond=(2, 3), torsion=(1, 4), angle=60)` | The Newman projection along a bond, with the angle from group 1 to group 4, clockwise |
+| `row(c, [a, "+", b, "->", p])` | A reaction in one line. It stops when the atoms or the charge do not balance. A number before a molecule is its coefficient |
+| `steps(c, m, rows=(2, 2))`, `state(c, m, 1)` | A mechanism with its curved arrows, or one state of it |
+
+Each function gives back what it drew, so that a program can put a mark beside an atom: `d = molecules.skeletal(c, mol)`, then `c.text(d.atom(5), "C5")`.
+
+The program does not choose the wedges. The SMILES has the hand, the layout has the places, and `chb` computes which bond is solid or hashed. The numbers of `numbers=True` are the ones of the record, and not the ones of the name.
+
+### Mechanisms
+
+A mechanism is a record in `mechanisms/` with its states in order. Each atom has a number that it keeps, and each arrow says where the electrons start and where they go:
+
+```yaml
+id: sn2-bromomethane
+name: hydroxide ion and bromomethane
+states:
+  - smiles: "[OH-:1].[CH3:2][Br:3]"
+    xy: {1: [0, 0], 2: [2, 0], 3: [3, 0]}
+    arrows:
+      - {from: 1, to: 1-2}
+      - {from: 2-3, to: 3}
+  - smiles: "[OH:1][CH3:2].[Br-:3]"
+    xy: {1: [0, 0], 2: [1, 0], 3: [2.4, 0]}
+```
+
+`1` is a lone pair of atom 1, and `2-3` is the bond of atoms 2 and 3. An arrow to `1-2` makes that bond, or makes it double. `electrons: 1` gives a half arrow. A hydrogen that moves has its own number, `[H:4]`. `leaves: [1, 2]` and `enters: [4, 5]` name the atoms of a molecule that goes or comes between two states, and `then: "<->"` puts the arrow of resonance after a state.
+
+The check moves the electrons of the arrows and compares the answer with the next state: the atoms, the bonds, the lone pairs, the unpaired electrons and each formal charge. It refuses an arrow that starts at a proton or where there is no pair, a pair that two arrows use, a carbon with five bonds, and a product that does not follow. The figure, `chb figs` and `chb check` (M001 for structures, M002 for mechanisms) use the same check. It counts electrons only. It does not know whether a reaction happens, whether its steps are the real ones, or whether a centre turns over: a mechanism needs a source, and a person reads it.
+
 ## Pictures beside the programs
 
 `chb figs` compiles the TikZ figures of a volume in one Tectonic run, cuts the pages apart and converts each to SVG. The PDF and the SVG for the build stay in `.cache/figs/<code>/`, which is not committed. The picture for readers of the repository is `figs/<code>/<name>.svg`, beside the program; a figure of the decorator form gives one SVG for each figure. The SVG is small (numbers rounded to 1/100 pt, no blank space) and the same at each run, so a commit shows only real changes. A `draw(base)` program that makes only a PNG gets `figs/<code>/<name>.png` beside it.
 
-A figure is drawn again only when what it comes from changes. The stamp in `.cache/figs/<code>/<name>.hash` covers the program, its helpers, the preamble of the volume and, for a program that imports `chb.figlib`, the source of the library. The helpers of a program are the files `_*.py` of its folder and each module of the folder that it imports, as `figs/S23/header.py` for `from header import ...`, with the modules those import. A module of the folder that another program imports and that has no figure (no `@figure`, `tikz()` or `draw(base)`) is a helper, not a figure. The source hash covers the files of `data/` and `sims/` that the program and its helpers read too, so a new table of data or a new output of a simulation draws the figure again, and F003 of `chb check` finds a picture drawn from the old files. chb finds those files by the string constants of the program and of its helpers: `os.path.join(ROOT, "data", "E1", "millikan1913", "extract", "table20.csv")` names `data/E1/millikan1913/extract/table20.csv`. When the program makes a name (`metal + ".csv"`) or lists a folder, each file of the deepest folder that it names counts. Only a folder of a volume that a constant names counts, so a label "data" takes no file. A record of phb 0.1.6 and before has the hash with no data files, and F003 finds its picture stale. When the data files did not change after the picture was drawn, `chb figs --rehash --volume <code>` writes the new hash into the record and draws nothing. So a change of a helper, of a data file or of the style of the library draws the figures again, and the cache does not need to be cleared by hand.
+A figure is drawn again only when what it comes from changes. The stamp in `.cache/figs/<code>/<name>.hash` covers the program, its helpers, the preamble of the volume and, for a program that imports `chb.figlib`, the source of the library. The helpers of a program are the files `_*.py` of its folder and each module of the folder that it imports, as `figs/S23/header.py` for `from header import ...`, with the modules those import. A module of the folder that another program imports and that has no figure (no `@figure`, `tikz()` or `draw(base)`) is a helper, not a figure. The source hash covers the files of `data/` and `sims/` that the program and its helpers read too, so a new table of data or a new output of a simulation draws the figure again, and F003 of `chb check` finds a picture drawn from the old files. chb finds those files by the string constants of the program and of its helpers: `os.path.join(ROOT, "data", "E1", "millikan1913", "extract", "table20.csv")` names `data/E1/millikan1913/extract/table20.csv`. When the program makes a name (`metal + ".csv"`) or lists a folder, each file of the deepest folder that it names counts. Only a folder of a volume that a constant names counts, so a label "data" takes no file. The records of `structures/` and `mechanisms/` that the program names count too. A record of phb 0.1.6 and before has the hash with no data files, and F003 finds its picture stale. When the data files did not change after the picture was drawn, `chb figs --rehash --volume <code>` writes the new hash into the record and draws nothing. So a change of a helper, of a data file or of the style of the library draws the figures again, and the cache does not need to be cleared by hand.
 
 Each picture carries a record of where it comes from:
 
@@ -263,3 +337,4 @@ model: function (v) {
 - `uv sync --extra plots` installs matplotlib for `backend="mpl"`. The TikZ figures need only numpy, Tectonic and poppler (`pdfseparate`, `pdftocairo`; the package `poppler-utils` on Debian and Ubuntu, `poppler` in Homebrew). Without one of them `chb figs` stops with the name of the program and its package.
 - `uv run python scripts/gallery.py` draws every example of `docs/figures/examples/` into small PNGs in `docs/figures/` and writes [figures/gallery.md](figures/gallery.md).
 - `uv run pytest tests/test_figlib.py tests/test_figlib_physics.py` tests the geometry, the depth order, the colour check, the canvas, the kits (the physics kit too), the records and F003.
+- `uv run pytest tests/test_molecule.py tests/test_mechanism.py tests/test_figlib_molecules.py` tests the molecules. RDKit reads the drawings back and must find the same molecule with the same hands.
