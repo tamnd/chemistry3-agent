@@ -92,6 +92,7 @@ OPERATORS = frozenset("""
     hom id im inf ker lcm lim liminf limsup ln lnot log lub max min mod nul null nullity op ord proj rank rk rot rref
     sec sgn sign sin sinh span sup supp tan tanh tr trace Var Cov Pr Re Im Hom Ker End Aut GL SL
     km cm mm nm kg mg ms min ml mL kWh Hz kHz dB mph kmh
+    aq mol mmol bar
     """.split())
 TEXT_CMD = re.compile(r"\\(text|textrm|textit|textbf|textsf|texttt|textup|mbox|mathrm)\s*(?=\{)")
 VOWEL = re.compile(r"[aeiouyAEIOUY]")

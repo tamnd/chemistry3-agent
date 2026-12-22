@@ -9,6 +9,12 @@ All notable changes to chemistry3-agent are in this file. The format follows [Ke
 - The registries of constants and quantities may be folders: `chb` reads `constants/*.yaml` and `quantities/*.yaml` as well as the single files `constants.yaml` and `quantities.yaml`. A fault names the file of the folder, and an entry in two files is a fault (U001, U006).
 - `\ce{...}` for formulas and equations: charges, isotopes, hydrates, states, oxidation numbers, bonds, arrows and conditions. One parser, `chb/chem/formula.py`, gives the value that the PDF, the EPUB, the web pages and the checks use. It also gives the atoms, the charge and the molar mass of a formula, from the standard atomic weights of 2024 of the IUPAC. [docs/formulas.md](docs/formulas.md) has the syntax. The new family of codes Q starts with Q001, a `\ce{...}` that does not parse.
 - `chb.figlib.elements`: the colours of the elements, the same in every figure. The sixteen common elements stay apart for the four kinds of sight that the library checks, and each has a mark for a ball that is too small for its symbol. The module also has one colour for each role: positive and negative charge, heat in and heat out, reactant and product.
+- `chb.figlib.chem`, the chemistry kit, with its first part: the three views of an event, beakers, gases, liquids and solids with counted particles, and crystals from their lattice. An equation or a reaction that loses an atom is an error.
+- The gallery of the figure library has a second picture of an example in Vietnamese when `docs/figures/examples/vi/` has its labels.
+
+### Changed
+
+- `aq`, `mol`, `mmol` and `bar` in the math of a figure label are not words to translate.
 
 ## [0.0.1] - 2026-12-22
 
