@@ -1,0 +1,1 @@
+- Added: `chb.figlib.domains`, the groups of electrons round an atom: the five arrangements, lone pairs as lobes, angles, and dipole arrows with their computed sum. `chbSpace.lobe` draws the same lobe in a moving figure, and `space.js` knows the colours of Be, B, Si, As, Se and Xe.
