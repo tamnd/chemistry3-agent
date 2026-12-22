@@ -16,7 +16,7 @@ synonyms come from many depositors.
 
 chb reads only addresses that the robots file of the site leaves open for tools, and waits as long as the file asks:
 PubChem at `/rest/pug_view/` and not at `/rest/pug/`, and Wikidata at `/wiki/Special:EntityData/` and not at `/w/`.
-These two give one record for each request. The answers of the databases are kept in $XDG_CACHE_HOME/chb/sources (or
+These two give one record for each request. The answers are kept in $XDG_CACHE_HOME/chb/sources (or
 ~/.cache/chb/sources), so a second run asks only for the records that it does not have. `--fresh` asks for each record
 again. The requests name no person.
 """
@@ -129,7 +129,7 @@ def one_by_one(name: str, url: str, ids: list[str], fresh: bool):
 
 def pubchem(ids: list[str], fresh: bool = False) -> dict[str, dict]:
     """The part "Names and Identifiers" of each compound. The formula and the key are the ones that PubChem computes.
-    The CAS numbers are those of the parts "CAS" and "Depositor-Supplied Synonyms", so not those of "Removed Synonyms"."""
+    The CAS numbers are those of "CAS" and "Depositor-Supplied Synonyms", so not those of "Removed Synonyms"."""
     out = {}
     for i, raw in one_by_one("pubchem", PUBCHEM, ids, fresh):
         record = json.loads(raw)["Record"]
@@ -204,12 +204,16 @@ def annex(text: str) -> dict[str, dict]:
     return out
 
 
-def clp_text(path: str) -> str:
-    """The consolidated text from the file `path`; without the file, from EUR-Lex (28 MB), kept at `path` if given."""
+def clp_text(path: str, fresh: bool = False) -> str:
+    """The consolidated text from the file `path`; without the file, from the cache or from EUR-Lex (28 MB). It is
+    written to `path` if given. EUR-Lex has the text only as XHTML, and answers 404 to a request for `text/html`."""
     if path and os.path.isfile(path):
         with open(path, encoding="utf-8") as f:
             return f.read()
-    raw = fetch(CLP_URL, headers={"Accept": "text/html", "Accept-Language": "eng"})
+    raw = None if fresh else kept("clp", CLP_TEXT)
+    if raw is None:
+        raw = fetch(CLP_URL, headers={"Accept": "application/xhtml+xml", "Accept-Language": "eng"})
+        keep("clp", CLP_TEXT, raw)
     if path:
         with open(path, "wb") as f:
             f.write(raw)
@@ -232,7 +236,7 @@ def compare(records: list[Substance], diags, clp: str = "", only: tuple[str, ...
             continue
         ids = sorted({i for _, i in rows})
         if name == "clp":
-            table = annex(clp_text(clp))
+            table = annex(clp_text(clp, fresh))
             _missing_entries(records, table, diags)
         else:
             table = {"pubchem": pubchem, "chebi": chebi, "wikidata": wikidata, "cod": cod}[name](ids, fresh)

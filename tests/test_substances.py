@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import copy
 import datetime
+import io
 import json
 import os
 import re
@@ -406,6 +407,25 @@ def test_a_second_run_asks_only_for_what_it_does_not_have(tmp_path, monkeypatch)
             with open(os.path.join(folder, f), "r+b") as g:
                 g.truncate(20)
     assert run(records) == (first, 7)
+
+
+def test_the_clp_text_is_asked_for_as_xhtml_and_only_once(tmp_path, monkeypatch):
+    asked = []
+
+    def office(req, timeout):                   # the publications office has the text only as XHTML
+        asked.append(req.full_url)
+        if req.headers["Accept"] != "application/xhtml+xml":
+            raise compare.urllib.error.HTTPError(req.full_url, 404, "Not Found", {}, None)
+        return io.BytesIO((ROW + POWDER).encode())
+    monkeypatch.setattr(compare.time, "sleep", lambda s: None)
+    monkeypatch.setattr(compare.urllib.request, "urlopen", office)
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
+    assert set(compare.annex(compare.clp_text(""))) == {"607-002-00-6", "029-024-00-X"}
+    path = tmp_path / "clp.html"
+    assert compare.clp_text(str(path)) == compare.clp_text("") == path.read_text(encoding="utf-8")
+    assert asked == [compare.CLP_URL]
+    compare.clp_text("", fresh=True)
+    assert len(asked) == 2
 
 
 def test_the_addresses_are_open_for_tools_and_the_pause_is_the_one_of_the_site(monkeypatch):
