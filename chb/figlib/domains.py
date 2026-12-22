@@ -14,7 +14,7 @@ The view is that of `models`: x goes right, y goes up, z comes toward the reader
 centimetres for one angstrom.
 
 A lobe says where a lone pair is, and that it takes room. It is not the surface of a density. A dipole arrow goes from
-the negative end to the positive end, as IUPAC has it. Atoms
+the negative end to the positive end. Atoms
 have the numbers of the record, from 1, and the hydrogens that the record does not write come after them.
 """
 
