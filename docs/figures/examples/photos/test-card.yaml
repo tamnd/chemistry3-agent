@@ -1,0 +1,8 @@
+what: A test card, drawn by a program. It is no photograph. The ruler has 50 marks of 1 mm, and the disc is 20 mm wide.
+source: own
+author: the authors of Chemistry 3.0
+licence: CC0 1.0
+changed: "no"
+date: 2026-12-22
+date_read: 2026-12-22
+scale: {from: [50, 420], to: [550, 420], length: 50 mm}

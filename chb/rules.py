@@ -206,6 +206,9 @@ RULES = (
          "warning"),
     Rule("F008", "fault, warning", "Each figure program gives the kind of its figure, for the count of `chb figs "
          "--count` (a warning), and the kind is one of the list of chb (fault)"),
+    Rule("F009", FAULT, "Each photograph of `photos/` has a record beside it: what it shows, its source, author and "
+         "licence, what was changed, the date when the source was read, and its scale; a changed picture under CC "
+         "BY-SA has its own licence"),
 
     Rule("W001", FAULT, "No em dash, no en dash, no ellipsis character"),
     Rule("W002", FAULT, "No word of the banned list"),
