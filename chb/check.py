@@ -872,10 +872,14 @@ def figure_labels_stored(book: Book, v, diags: Diags) -> None:
     """figure_labels, from check_store()/figlabels/ when nothing that it reads changed: chb, the language, and the
     files of figs/<code>/ (the programs, their helpers and the pictures beside them) and of the sidecars,
     i18n/<folder>/figs/<code>/, and the Python files of the folder of another volume that a file of the volume names
-    as `os.path.join(..., "..", "D1")` (d3kit.py of D3 imports from D1). figure_labels runs every program of the
-    volume: on server1 that was 3 of the 4 minutes of a vi check after an edit of one section."""
+    as `os.path.join(..., "..", "D1")` (d3kit.py of D3 imports from D1), and the files of data/, structures/ and so
+    on that the programs read (figs.read_files()): two branches with the same figs/ can have other data.
+    figure_labels runs every program of the volume: on server1 that was 3 of the 4 minutes of a vi check after an
+    edit of one section."""
     import glob
     import hashlib
+
+    from . import figs
 
     lang = book.lang
     h = hashlib.sha256()
@@ -896,6 +900,8 @@ def figure_labels_stored(book: Book, v, diags: Diags) -> None:
         for f in sorted(glob.glob(os.path.join(book.root, "figs", c, "*.py"))):
             with contextlib.suppress(OSError):
                 h.update(os.path.relpath(f, book.root).encode() + b"\0" + open(f, "rb").read() + b"\0")
+    for rel, sha in figs.read_files(book.root, v.code).items():     # F003 compares the hash of these files too
+        h.update(rel.encode() + b"\0" + sha)
     key = h.hexdigest()
     f = os.path.join(check_store(), "figlabels", key[:2], f"{key}.json")
     try:

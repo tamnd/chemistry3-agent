@@ -370,26 +370,46 @@ def _chain(node: ast.AST) -> list[ast.AST]:
     return [node]
 
 
+_FOLDERS: dict[tuple, frozenset[tuple[str, str]]] = {}
+
+
+def _path_parts(path: str) -> frozenset[tuple[str, str]]:
+    """The folders that a Python file has in a path below data/ or sims/, each with that top folder: ("data", "P2")
+    of the string "data/P2/..." and of ROOT / "data" / "P2". The top is "" when the path does not name it, as in
+    DATA / "P2". Kept in a process by the path, size and time of the file: the programs of a volume share their
+    helpers, and a volume has hundreds of programs."""
+    try:
+        st = os.stat(path)
+        key = (os.path.abspath(path), st.st_size, st.st_mtime_ns)
+        if key in _FOLDERS:
+            return _FOLDERS[key]
+        tree = ast.parse(open(path, "rb").read(), path)
+    except (OSError, SyntaxError, ValueError):
+        return frozenset()
+    text = re.compile(rf"(?:^|[/\\])({'|'.join(DATA_TOPS)})[/\\]([^/\\]+)")
+    out: set[tuple[str, str]] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Constant) and isinstance(node.value, str):
+            out.update(text.findall(node.value))
+        if not isinstance(node, (ast.BinOp, ast.Call)):
+            continue
+        parts = [x.value if isinstance(x, ast.Constant) and isinstance(x.value, str) else "" for x in _chain(node)]
+        if len(parts) < 2:
+            continue
+        top = ""
+        for w in (w for part in parts for w in re.split(r"[/\\]", part) if w):
+            if w in DATA_TOPS:
+                top = w
+            else:
+                out.add((top, w))
+    _FOLDERS[key] = frozenset(out)
+    return _FOLDERS[key]
+
+
 def _names_volume(path: str, top: str, code: str) -> bool:
     """Whether a Python file has the folder top/code as a path: the string "data/P2/...", or "P2" as a part of a path
     that the file joins (ROOT / "data" / "P2", DATA / "P2"). The same word alone is no folder: "F2" is fluorine."""
-    try:
-        tree = ast.parse(open(path, "rb").read(), path)
-    except (OSError, SyntaxError, ValueError):
-        return False
-    text = re.compile(rf"(?:^|[/\\]){re.escape(top)}[/\\]{re.escape(code)}(?:[/\\]|$)")
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Constant) and isinstance(node.value, str) and text.search(node.value):
-            return True
-        parts = [str(x.value) if isinstance(x, ast.Constant) else "" for x in _chain(node)]
-        if len(parts) < 2:
-            continue
-        words = [w for p in parts for w in (re.split(r"[/\\]", p.strip("/\\")) if p else [""])]
-        for i, w in enumerate(words):
-            before = [x for x in words[:i] if x in DATA_TOPS]
-            if w == code and (not before or before[-1] == top):
-                return True
-    return False
+    return not {(top, code), ("", code)}.isdisjoint(_path_parts(path))
 
 
 def _all_files(d: str) -> list[str]:
@@ -449,6 +469,22 @@ def data_files(p: Program, every: bool = False) -> list[str]:
         if top in words:
             out += _named(os.path.join(root, top), words)
     return sorted({os.path.relpath(f, root).replace(os.sep, "/") for f in out})
+
+
+def read_files(root: str, code: str) -> dict[str, bytes]:
+    """The files outside figs/ that the programs of a volume read, with their sha256: data_files(), and the tables of
+    the elements, of thermo/ and of substances/ that a program names. The checks that keep a result of the programs
+    of a volume have them in the key."""
+    out: set[str] = set()
+    for p in programs(root, code):
+        out.update(data_files(p), data_files(p, every=True))
+        words = frozenset().union(*(_strings(f) for f in [p.path, *helpers(p)]))
+        if "elements.yaml" in words and os.path.isfile(os.path.join(root, "elements.yaml")):
+            out.add("elements.yaml")
+        for top in ("thermo", "substances"):
+            if top in words:
+                out.update(os.path.relpath(f, root) for f in _named(os.path.join(root, top), words))
+    return {f.replace(os.sep, "/"): _file_hash(os.path.join(root, f)) for f in sorted(out)}
 
 
 def _file_hash(path: str) -> bytes:
@@ -986,7 +1022,7 @@ def stale(root: str, p: Program, suffix: str = "") -> str:
     rec = read_record(path)
     if rec is None:
         return f"the picture {os.path.relpath(path, root)} has no record of its program"
-    if rec.get("sha256") not in (source_hash(p), legacy_hash(p)):
+    if rec.get("sha256") != source_hash(p) and rec.get("sha256") != legacy_hash(p):
         return (f"the picture {os.path.relpath(path, root)} was drawn from another version of its program: the "
                 "sha256 in its record is not the hash of the program, its helpers and the data files that they read")
     side = sidecar_hash(root, p, suffix) if suffix else ""

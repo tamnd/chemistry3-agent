@@ -188,6 +188,27 @@ def test_i006_runs_the_programs_of_a_volume_only_when_its_figures_or_sidecars_ch
     assert os.listdir(os.path.join(checkmod.check_store(), "figlabels"))
 
 
+def test_the_stored_labels_follow_the_data_that_the_programs_read(copy, monkeypatch):
+    """A check of a branch with a new file of data/ stored F003 for a picture of P2. The check of another branch, with
+    the same figs/ and without that file, took the stored fault, although its picture was current."""
+    monkeypatch.setenv("CHB_NO_CHECK_CACHE", "1")
+    prog = os.path.join(copy, "figs", "Z0", "z0-pairs.py")
+    os.makedirs(os.path.join(copy, "data", "Z0", "pairs"))
+    write(copy, "data/Z0/pairs/a.csv", "x\n1\n")
+    write(copy, "figs/Z0/z0-pairs.py", open(prog, encoding="utf-8").read() + '\nTABLES = ("data", "Z0", "pairs")\n')
+    p = next(p for p in figs.programs(copy, "Z0") if p.name == "z0-pairs")
+    shown = os.path.join(copy, "figs", "Z0", "z0-pairs.vi.svg")
+    text = open(shown, encoding="utf-8").read()
+    write(copy, "figs/Z0/z0-pairs.vi.svg", re.sub(r'"sha256": "[0-9a-f]+"', f'"sha256": "{figs.source_hash(p)}"', text))
+    assert f003(copy) == []
+    write(copy, "data/Z0/pairs/b.csv", "x\n2\n")
+    assert len(f003(copy)) == 1
+    os.remove(os.path.join(copy, "data", "Z0", "pairs", "b.csv"))
+    assert f003(copy) == []
+    write(copy, "data/Z0/pairs/a.csv", "x\n3\n")
+    assert len(f003(copy)) == 1
+
+
 def test_i005_in_a_sidecar(copy):
     write(copy, SIDE, '"left over": "côn thừa"\n')               # not in NFC
     assert any(d.code == "I005" and d.path == SIDE for d in check(Book(copy, "vi")))
