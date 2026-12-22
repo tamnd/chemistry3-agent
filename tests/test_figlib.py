@@ -17,7 +17,7 @@ from conftest import pictures, write
 
 from chb import figlib, figs
 from chb.figlib import geom, space, style
-from chb.figlib.tikz import Canvas, text_size
+from chb.figlib.tikz import Canvas, text_size, tint
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -96,6 +96,22 @@ def test_colour_helpers():
     assert r"\definecolor{accent}{HTML}{0F6868}" in pre and r"\definecolor{mutedtext}{HTML}{4B5563}" in pre
     assert style.contrast("accent") > 4.5
     assert style.contrast("mutedtext") > style.contrast("muted") > 4.5
+
+
+def test_a_hex_colour_works_in_each_part_of_a_drawing():
+    assert tint("#1D4ED8", 0.5) == "{rgb,255:red,142;green,166;blue,236}"
+    c = Canvas()
+    hue = "#1D4ED8"
+    c.point((0, 0), color=hue)
+    c.angle((0, 0), (1, 0), (0, 1), color=hue, fill=True)
+    c.right_angle((0, 0), (1, 0), (0, 1), color=hue)
+    c.tick((1, 0), color=hue)
+    c.equal_marks((0, 0), (1, 0), color=hue)
+    c.brace((0, 1), (1, 1), "a", color=hue)
+    c.region([(0, 0), (1, 0), (0, 1)], color=hue)
+    out = c.tikz(4, 3)
+    assert out.count("rgb,255") == 8
+    assert "[{" not in out          # TikZ takes a colour without a key only when it is a name
 
 
 def test_labels_have_a_least_size_and_grey_words_are_darker():
