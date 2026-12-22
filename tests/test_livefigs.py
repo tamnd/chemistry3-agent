@@ -41,6 +41,8 @@ CASES = {
     "high": bad('y="20"', 'y="4"'),
     "wide-vi": bad('"độ cao"', '"một nhãn dài hơn nhiều so với cả bức tranh này"'),
     "still": bad("(20 + v.a)", "20"),
+    "answer": bad("(20 + v.a)", "20").replace("return {y", "return {say: v.a > 5 ? 'big' : 'small', y"),
+    "hole": bad("return {y", "return {say: 'hole', y"),
     "throws": bad("return {y", "if (v.a === 10) throw new Error('no such place'); return {y"),
     "silent": bad("chbFigure(", "void ("),
     "fetches": bad("return {y", "fetch('https://example.org/x').catch(function () {}); return {y"),
@@ -57,7 +59,9 @@ def write(root, path: str, text: str) -> None:
 def page(name: str, script: str = "", lang: str = "en", extra: str = "") -> str:
     fig = interactive.Figure(name, "", inputs=[{"key": "a", "label": {"en": "a"}, "min": 0, "max": 10, "step": 1,
                                                 "start": 2}],
-                             readout=[{"key": "y", "label": {"en": "y"}, "unit": {"en": ""}, "digits": 1}])
+                             readout=[{"key": "y", "label": {"en": "y"}, "unit": {"en": ""}, "digits": 1}],
+                             say={"small": {"en": "It is {a}."}, "big": {"en": "It is large."},
+                                  "hole": {"en": "It is {z} high."}})
     body = f'<figure id="fig-{name}" data-figure="{name}"><img class="fig-img" alt="a dot"></figure>{extra}'
     body, used = interactive.apply(body, {name: fig}, lang, "Move it.", "Reset")
     return (f'<!doctype html><html lang="{lang}"><head><meta charset="utf-8"><title>{name}</title>'
@@ -104,7 +108,8 @@ def test_a_good_figure_has_no_fault_and_runs_in_both_languages(results):
     ("nan", "number", '<circle cx="NaN">', ["en", "vi"]),
     ("nan", "console", "Expected length", ["en", "vi"]),
     ("words", "number", "a label says: height undefined", ["en"]),
-    ("readout", "number", "the readout says: y = NaN", ["en", "vi"]),
+    ("readout", "number", "the readout has NaN: y = NaN", ["en", "vi"]),
+    ("hole", "number", "the readout has {z}: It is {z} high.", ["en", "vi"]),
     ("wide", "label", 'the label "height" is', ["en"]),
     ("high", "label", 'the label "độ cao" is', ["vi"]),
     ("wide-vi", "label", "at the side", ["vi"]),
@@ -123,6 +128,11 @@ def test_a_planted_fault_is_found(results, name, kind, words, langs):
                                          ("silent", {"start"})])
 def test_a_planted_fault_gives_no_other_kind(results, name, kinds):
     assert {k for k, *_ in faults(results, name)} == kinds
+
+
+def test_a_slider_that_changes_the_sentence_only_is_no_fault(results):
+    """The answer to a question comes in words: `small` also has {a}, which the runtime takes from the inputs."""
+    assert faults(results, "answer") == []
 
 
 def test_the_exit_code_and_the_summary(results):

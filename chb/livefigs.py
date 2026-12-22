@@ -112,11 +112,16 @@ PROBE = r"""() => {
       b.classList.contains("fig-reset")]),
     look: (n) => {
       const f = figs()[n], svg = f.querySelector("svg.fig-live-svg");
-      const out = { picture: "", state: "", words: [], outside: [], values: {} };
+      const out = { picture: "", state: "", words: [], outside: [], values: {}, say: "" };
       inputs(f).forEach((i) => { out.values[i.getAttribute("data-key")] = Number(i.value); });
       const said = Array.from(f.querySelectorAll(".readout")).map((e) => e.textContent).join(" ");
       out.state = hash(said + JSON.stringify(out.values));
-      if (BAD.test(said) || /\{[A-Za-z_]\w*\}/.test(said)) out.words.push("the readout says: " + short(said));
+      out.say = Array.from(f.querySelectorAll(".ro-say")).map((e) => e.textContent).join(" ");
+      const cells = Array.from(f.querySelectorAll(".readout .ro-eq, .readout .ro-say"));
+      (cells.length ? cells : Array.from(f.querySelectorAll(".readout"))).forEach((e) => {
+        const hole = BAD.exec(e.textContent) || /\{[A-Za-z_]\w*\}/.exec(e.textContent);
+        if (hole) out.words.push("the readout has " + hole[0].trim() + ": " + short(e.textContent));
+      });
       if (!svg) return out;
       out.picture = hash(svg.innerHTML);
       const box = svg.getBoundingClientRect(), view = svg.viewBox.baseVal;
@@ -320,7 +325,7 @@ class Visit:
     async def move(self, n: int, keys: list[str]) -> None:
         for k, key in enumerate(keys):
             await self.call("all", n, "start")
-            pictures, states = set(), set()
+            pictures, says = set(), set()
             if not await self.call("focus", n, k):
                 self.fault("control", f"the keyboard does not reach the slider {key}")
             for where, press in (("low", "Home"), ("high", "End"), ("middle", "")):
@@ -330,7 +335,7 @@ class Visit:
                     await self.call("put", n, k, where)
                 got = await self.look(n)
                 pictures.add(got["picture"])
-                states.add(got["state"])
+                says.add(re.sub(r"[\d.,]+", "#", got["say"]))
             for others in ("middle", "high", "low"):
                 if len(pictures) > 1 or len(keys) == 1:
                     break
@@ -338,8 +343,11 @@ class Visit:
                 for where in ("low", "middle", "high"):
                     await self.call("all", n, others)
                     await self.call("put", n, k, where)
-                    pictures.add((await self.look(n))["picture"])
-            if len(pictures) < 2:
+                    got = await self.look(n)
+                    pictures.add(got["picture"])
+                    says.add(re.sub(r"[\d.,]+", "#", got["say"]))
+            # a slider that shows the answer in words changes the sentence and not the picture
+            if len(pictures) < 2 and len(says) < 2:
                 self.fault("still", f"the picture does not change when the slider {key} moves")
         for where in corners(len(keys)):
             await self.call("all", n, where)

@@ -27,11 +27,11 @@
   // A coordinate of the SVG, with two decimals.
   function f2(x) { return Number(x).toFixed(2); }
 
-  // A text of figure.yaml with {key} for the values of the model.
-  function fill(text, m, digits, comma) {
+  // A text of figure.yaml with {key} for the values of the model `m`, or of the inputs `v` when the model has no such key.
+  function fill(text, m, v, digits, comma) {
     return text.replace(/\{([A-Za-z_][A-Za-z0-9_]*)\}/g, function (all, key) {
-      if (!(key in m)) return all;
-      var x = m[key];
+      if (!(key in m) && !(key in v)) return all;
+      var x = key in m ? m[key] : v[key];
       if (typeof x !== "number") return String(x);
       return num(x, key in digits ? digits[key] : Number.isInteger(x) ? 0 : 2, comma);
     });
@@ -117,7 +117,7 @@
       });
       if (say) {
         var text = m.say ? say.getAttribute("data-say-" + m.say) : null;
-        say.textContent = text ? fill(text, m, digits, comma) : "";
+        say.textContent = text ? fill(text, m, v, digits, comma) : "";
       }
       var said = readout ? readout.textContent.replace(/\s+/g, " ").trim() : "";
       inputs.forEach(function (input) { input.setAttribute("aria-valuetext", said || input.value); });

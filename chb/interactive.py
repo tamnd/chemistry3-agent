@@ -363,7 +363,13 @@ process.stdin.on("data", (c) => { data += c; }).on("end", async () => {
         for (const k of f.readout) {
           if (m[k] === undefined) out.push(`${f.name}: the model gives no ${k} for the readout`);
         }
-        if (m.say && !f.say.includes(m.say)) out.push(`${f.name}: the model says ${m.say}, which is not in say:`);
+        if (m.say && !(m.say in f.say)) out.push(`${f.name}: the model says ${m.say}, which is not in say:`);
+      }
+      const holes = Object.values(f.say[m.say] || {}).join(" ").match(/\{[A-Za-z_]\w*\}/g) || [];
+      for (const k of new Set(holes)) {
+        if (!(k.slice(1, -1) in m) && !(k.slice(1, -1) in v)) {
+          out.push(`${f.name}: ${what}: the sentence ${m.say} has ${k}, which is no value of the model and no input`);
+        }
       }
       for (const [k, want] of Object.entries(c.out)) {
         const got = m[k];
@@ -407,7 +413,7 @@ def check_models(figs: dict[str, Figure], node: str | None = None, go: str | Non
                {"name": f.name, "script": os.path.abspath(f.script), "checks": f.checks, "sim": f.sim,
                 "uses": f.uses and os.path.abspath(os.path.join(shipped(), f"{f.uses}.js")),
                 "start": {x["key"]: x["start"] for x in f.inputs}, "readout": [x["key"] for x in f.readout],
-                "say": list(f.say)} for f in figs.values()]}
+                "say": f.say} for f in figs.values()]}
     if bundles and job["exec"] is None:
         return faults + [f"{f.name}: no wasm_exec.js of Go to run the bundle {f.sim}" for f in figs.values() if f.sim]
     r = subprocess.run([node, "-e", NODE_CHECK], input=json.dumps(job), capture_output=True, text=True, timeout=300)
