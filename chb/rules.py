@@ -244,11 +244,25 @@ RULES = (
     Rule("K007", PLANNED, "A model lists its assumptions, and a section tests it"),
     Rule("K008", PLANNED, "The test of each simulation passes"),
     Rule("K009", PLANNED, "An experiment names its data source when the reader uses the data"),
-    Rule("H001", FAULT, "A home lab has a `::: safety` block, and a safety block has text"),
+    Rule("H001", FAULT, "A home lab and a supervised lab have a `::: safety` block, and a safety block has text"),
     Rule("H002", FAULT, "In an elementary or a middle volume, an activity or a home lab with heat, a sharp tool, small "
-         "parts, or water and electricity has `adult=true` (With an adult)"),
-    Rule("H003", FAULT, "An activity or a home lab uses nothing from the never list of section 41.6 of "
-         "`docs/plan/41-experiments.md` (mains, high voltage, strong acids, pressure vessels and others)"),
+         "parts, glass, water and electricity, or a material that the allowed list marks `adult: true` has "
+         "`adult=true` (With an adult)"),
+    Rule("H003", FAULT, "An activity or a home lab uses nothing from the never list of "
+         "`docs/plan/41-experiments.md` (mains, strong acids, chlorine bleach, organic solvents, pressure vessels and "
+         "others) and no pair that is dangerous together (alcohol and a flame, electrolysis and salt water, a gas and "
+         "a closed vessel)"),
+    Rule("H004", FAULT, "A home lab names its materials (`materials=`), and each one is on the allowed list "
+         "`style/materials.yaml` at the level of the volume, in the amount, the concentration and the kit of the "
+         "list; the text names no other material of the list and no larger quantity; the kits and a supervised lab "
+         "keep to their levels. No `chb:allow` comment allows it"),
+    Rule("H005", FAULT, "The safety block of a home lab says how to throw things away and names the poison centre or "
+         "the emergency number, and from middle school on it asks for safety glasses"),
+    Rule("H006", FAULT, "A safety block shows the pictograms of the materials of its lab (`ghs=GHS02,GHS07`); a home "
+         "lab shows none that is not for a home; a supervised lab gives its pictograms or `ghs=none`"),
+    Rule("H007", "fault, warning", "A file that names a class of `style/restricted.yaml` has a safety review of this "
+         "version in `style/reviews.yaml` (fault); a handbook has a restricted list (warning). No `chb:allow` comment "
+         "allows the fault"),
 
     Rule("M001", FAULT, "Each record of `structures/` is a molecule that chb can draw: the SMILES has the formula and "
          "the charge of the record, the lines and the dots have all the valence electrons, each formal charge is "

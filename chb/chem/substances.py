@@ -46,12 +46,12 @@ from dataclasses import dataclass, field
 import yaml
 
 from .. import registry
+from ..blocks import KITS
 from . import formula as chem
 
 KINDS = ("molecular", "ionic", "ion", "metal", "network", "coordination", "polymer")
 NEED_COD = ("metal", "network", "coordination")     # the InChI does not tell diamond from graphite
 STATES = ("solid", "liquid", "gas", "aqueous")
-KITS = ("kitchen", "pharmacy", "measuring", "light", "electric", "models")
 SOURCES = {"pubchem": r"[1-9]\d*", "chebi": r"[1-9]\d*", "wikidata": r"Q[1-9]\d*"}
 REQUIRED = ("id", "names", "formula", "kind", "molar_mass", "state", "ghs", "kit", "home", "sources")
 OPTIONAL = ("smiles", "inchikey", "cod", "cas", "restricted", "differs", "note")

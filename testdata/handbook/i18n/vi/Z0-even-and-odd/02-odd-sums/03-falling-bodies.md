@@ -1,7 +1,7 @@
 ---
 title: Vật rơi
 source: content/Z0-even-and-odd/02-odd-sums/03-falling-bodies.md
-source_hash: 72a1e95c
+source_hash: 99270d8f
 translator: the tests of chb
 reviewed_by: ""
 ---
@@ -40,10 +40,10 @@ Chương trình cộng tốc độ của mỗi bước vào quãng đường, r�
 Nhiều người nghĩ rằng một hòn đá nặng rơi nhanh hơn một hòn đá nhẹ. Khi không có không khí, cả hai đi được cùng quãng đường trong cùng thời gian. Hai quả cầu có khối lượng khác nhau trong @lab:ramp cho thấy điều đó.
 :::
 
-::: lab lab:ramp (Số lẻ trên mặt dốc) {kind=home kit=kitchen adult=true}
+::: lab lab:ramp (Số lẻ trên mặt dốc) {kind=home kit=kitchen materials=none adult=true}
 Dựa một tấm kệ dài lên một chồng sách và thả một viên bi lăn xuống từ trạng thái đứng yên. Vỗ tay theo một nhịp đều, và ở mỗi tiếng vỗ, một người giúp dán một mẩu băng dính ở chỗ viên bi đang ở. Đo khoảng cách giữa các mẩu băng dính: chúng tăng theo $1$, $3$, $5$ và $7$ lần khoảng cách đầu tiên. Làm lại với một quả cầu nặng hơn và so sánh các mẩu băng dính.
 
 ::: safety
-Đặt tấm kệ thấp và trên sàn nhà, để nó không thể đổ lên chân. Nhặt hết bi sau buổi thực hành: chúng là những vật nhỏ mà trẻ nhỏ có thể nuốt phải.
+Đeo kính bảo hộ. Đặt tấm kệ thấp và trên sàn nhà, để nó không thể đổ lên chân. Nhặt hết bi sau buổi thực hành: chúng là những vật nhỏ mà trẻ nhỏ có thể nuốt phải. Bỏ băng dính đã dùng vào thùng rác. Nếu có người nuốt phải bi hoặc bị thương, hãy gọi số cấp cứu ở nơi bạn sống.
 :::
 :::

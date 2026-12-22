@@ -172,6 +172,17 @@ BASE = {
         Three.
         :::
     """,
+    "style/restricted.yaml": """
+        explosives:
+          name: {en: explosives, vi: chất nổ}
+          words: {en: [explosive, explosives], vi: [chất nổ]}
+    """,
+    "style/materials.yaml": """
+        vinegar:
+          name: {en: vinegar, vi: giấm}
+          kit: kitchen
+          limits: {elementary: {amount: 100 mL, concentration: 5 %}}
+    """,
     "content/Y2-adding/volume.yaml": """
         code: Y2
         slug: adding
