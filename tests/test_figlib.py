@@ -89,11 +89,11 @@ def test_colour_helpers():
     style.use_volume("A1")
     a = style.accent()
     style.use_volume("S1")
-    assert style.accent() == a == "A1381B"          # the rust red of the site, in every volume
+    assert style.accent() == a == "0F6868"          # the teal of the site, in every volume
     assert style.shelf_accent("S1") != style.shelf_accent("A1")
-    assert style.hexof("rust") == "A1381B" and style.ACCENT_DARK == "F2A07F"
+    assert style.hexof("teal") == "0F6868" and style.ACCENT_DARK == "7CCFCB"
     pre = style.preamble_colours("A1")
-    assert r"\definecolor{accent}{HTML}{A1381B}" in pre and r"\definecolor{mutedtext}{HTML}{4B5563}" in pre
+    assert r"\definecolor{accent}{HTML}{0F6868}" in pre and r"\definecolor{mutedtext}{HTML}{4B5563}" in pre
     assert style.contrast("accent") > 4.5
     assert style.contrast("mutedtext") > style.contrast("muted") > 4.5
 

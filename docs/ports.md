@@ -18,7 +18,7 @@ The names were changed by one program over all files: `phb` to `chb`, `PHB` to `
 | Covers | Motifs of physics | Motifs of chemistry; the shelves F and B keep theirs, the gas speeds of T moved to P, and the crystals of C moved to M |
 | Roadmap | Fields `math3` and `physh` | Fields `math3`, `phys3` and `cas`, with the checks of the pages, the titles and the 80 sections of Chemical Abstracts |
 | Blocks | "Physics blocks" | "Science blocks", the same kinds with the same rule codes |
-| Moving figures | `orbit`, `projectile`, `gnomons` | The same three, until the first moving figures of chemistry take the place of the first two |
+| Moving figures | `orbit`, `projectile`, `gnomons` | `fade` (a dye that fades, in three views) and `titration` (a weak acid and a strong base) in place of the first two; `gnomons` stays in the test handbook |
 
 ## A fix that comes from phb or mhb
 

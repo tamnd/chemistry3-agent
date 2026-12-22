@@ -280,7 +280,9 @@ def test_stamp_marks_each_page(tmp_path):
     assert data["handbook_ref"] == "3fa7d463bce1658b1a67f4cb5a5eca54ad525dc4"      # not "main"
 
 
-def test_handbook_ref_is_the_release_tag_else_the_commit(tmp_path):
+def test_handbook_ref_is_the_release_tag_else_the_commit(tmp_path, monkeypatch):
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", os.devnull)     # a git that signs each tag asks for a message
+
     def git(*a):
         r = subprocess.run(["git", "-C", str(tmp_path), *a], capture_output=True, text=True, check=True)
         return r.stdout.strip()

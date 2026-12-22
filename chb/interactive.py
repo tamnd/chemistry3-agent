@@ -5,7 +5,7 @@ A moving figure is a folder with two files:
     figure.yaml   the inputs (sliders), the readout, the sentences of the readout and the checks of the model
     figure.js     chbFigure("<name>", {view, model, draw}): the model and the drawing, in JavaScript
 
-chb ships the figures of site/figures/ (orbit, projectile), and a handbook adds its own in interactive/<name>/. A
+chb ships the figures of site/figures/ (fade, titration), and a handbook adds its own in interactive/<name>/. A
 figure of the text names one with `interactive=<name>` (md.py); the PDF and the EPUB show the still picture of
 `fig=`, and the web page shows the same picture, with the controls of this module under it, which
 site/figures/figures.js starts. docs/figures.md tells a writer how to add one.

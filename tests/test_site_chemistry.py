@@ -60,11 +60,11 @@ def test_the_shelf_map_has_the_248_volumes_of_the_12_shelves():
 
 
 def test_gen_fills_the_map_page_of_the_shell(tmp_path):
-    """The markers that the shell of tamnd/chemistry3 must hold: gen:orbit, gen:orbit-readout, gen:projectile,
-    gen:projectile-readout and gen:shelf-map, and each of them with -vi, on some page of shell/ outside
+    """The markers that the shell of tamnd/chemistry3 must hold: gen:fade, gen:fade-readout, gen:titration,
+    gen:titration-readout and gen:shelf-map, and each of them with -vi, on some page of shell/ outside
     shell/layout/."""
     shell = tmp_path / "shell"
-    names = ("orbit", "orbit-readout", "projectile", "projectile-readout")
+    names = ("fade", "fade-readout", "titration", "titration-readout")
     for sfx, folder in (("", shell), ("-vi", shell / "vi")):
         (folder / "map").mkdir(parents=True)
         (folder / "about").mkdir()
@@ -80,7 +80,7 @@ def test_gen_fills_the_map_page_of_the_shell(tmp_path):
     for code in SHELVES:
         assert f'<span class="code">{code}</span> <span class="name">{covers.SHELF_NAMES[code]}</span>' in page
         assert f'<span class="code">{code}</span> <span class="name">{vi(f"shelf.{code}")}</span>' in page_vi
-    assert 'class="fig-svg fig-orbit"' in (shell / "about" / "index.html").read_text()
+    assert 'class="fig-svg fig-fade"' in (shell / "about" / "index.html").read_text()
     assert "Hình 2" in (shell / "vi" / "about" / "index.html").read_text()
     out = subprocess.run([sys.executable, website.tool("gen.py"), "--check", str(tmp_path)], capture_output=True,
                          text=True)

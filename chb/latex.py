@@ -2,7 +2,7 @@
 
 The Markdown of the volume goes through pandoc with filters/chb.lua to body.tex. Then the fixes for XeTeX: fallback
 fonts for the characters that the main fonts lack, braces round bare scripts, break points in long names, and an empty
-group at the start of each script. main.tex sets the words, the rust accent and the metadata of the volume and inputs
+group at the start of each script. main.tex sets the words, the teal accent and the metadata of the volume and inputs
 body.tex, and Tectonic makes the PDF.
 """
 

@@ -20,7 +20,7 @@ from .util import book_accent
 
 
 def volume_css(vol: Volume, outdir: str) -> str:
-    """web/book.css with the blue of the template replaced by the accent of the books (the rust red), and its
+    """web/book.css with the blue of the template replaced by the accent of the books (the teal), and its
     darker, lighter and tinted forms."""
     hue = book_accent(vol.code)
     rgb = [int(hue[i:i + 2], 16) for i in (0, 2, 4)]

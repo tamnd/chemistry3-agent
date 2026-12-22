@@ -1,0 +1,44 @@
+# A weak acid and a strong base (Figure 2 of the about page; chapters 8 and 9 of P2). figure.js draws it.
+inputs:
+  - key: V
+    label:
+      en: "Base added, <var>V</var> (mL)"
+      vi: "Thể tích base đã thêm, <var>V</var> (mL)"
+    min: 0
+    max: 40
+    step: 0.5
+    start: 12.5
+readout:
+  - key: V
+    label: "<var>V</var>"
+    unit: "mL"
+    digits: 1
+  - key: pH
+    label: "pH"
+    digits: 2
+say:
+  acid:
+    en: "Only the weak acid and water."
+    vi: "Chỉ có acid yếu và nước."
+  buffer:
+    en: "A buffer: the acid and its base are together, and the pH moves slowly."
+    vi: "Một dung dịch đệm: acid và base liên hợp cùng có mặt, và pH thay đổi chậm."
+  half:
+    en: "Half of the acid has reacted, and the pH is the pKa of the acid."
+    vi: "Một nửa lượng acid đã phản ứng, và pH bằng pKa của acid."
+  end:
+    en: "The equivalence point: all the acid has reacted, and the solution is basic, not neutral."
+    vi: "Điểm tương đương: toàn bộ acid đã phản ứng, và dung dịch có tính base, không trung tính."
+  base:
+    en: "The base is in excess, and it alone sets the pH."
+    vi: "Base dư, và chỉ mình nó quyết định pH."
+# The values come from the cubic equation for [H+], solved apart from the figure with 50 digits.
+checks:
+  - in: {V: 0}
+    out: {pH: 2.882862536135044643, say: acid}
+  - in: {V: 12.5}
+    out: {pH: 4.760452344012249352, say: half}
+  - in: {V: 25}
+    out: {pH: 8.729537177573083815, say: end}
+  - in: {V: 30}
+    out: {pH: 11.95860745234496478, say: base}
