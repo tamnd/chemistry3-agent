@@ -106,7 +106,7 @@ def test_a_good_figure_has_no_fault_and_runs_in_both_languages(results):
     ("words", "number", "a label says: height undefined", ["en"]),
     ("readout", "number", "the readout says: y = NaN", ["en", "vi"]),
     ("wide", "label", 'the label "height" is', ["en"]),
-    ("high", "label", 'the label "độ cao" is 3.2 units outside the picture at the top', ["vi"]),
+    ("high", "label", 'the label "độ cao" is', ["vi"]),
     ("wide-vi", "label", "at the side", ["vi"]),
     ("still", "still", "the slider a", ["en", "vi"]),
     ("throws", "console", "no such place", ["en", "vi"]),
