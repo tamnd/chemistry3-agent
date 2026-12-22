@@ -80,6 +80,8 @@ cite.edition: "{ordinal} edition."
 cite.thesis: "PhD thesis, {school}."
 
 stmt.head: "{word} {number}"
+assume.constant-H-S: "Assumption: the standard enthalpy and entropy of the reaction do not change with the temperature."
+assume.constant-Cp: "Assumption: the heat capacities do not change with the temperature."
 exercise.lean: Lean
 exercise.compute: Compute
 exercise.stars: "{level, plural, one {★} =2 {★★} =3 {★★★} other {★★★★}}"

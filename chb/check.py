@@ -27,7 +27,8 @@ Each diagnostic has a code of the list of codes, a file, a line and a column. Th
    the program of a simulation, the link of a misconception, and the date and the sources of a state; and
    the units check of quantities.py (U001 for quantities.yaml, U002 to U004 for the formulas), and the checks of
    constants.py (U005 for \\qty, U006 for constants.yaml, U007 for \\const, U008 for a constant typed by hand),
-   the check of the examples and estimates of examples.py (N001 to N005), the check of the formulas and equations of
+   the check of the examples and estimates of examples.py (N001 to N005) and of the values that they take from the
+   thermodynamic tables of thermo.py (N006 to N008), the check of the formulas and equations of
    chem/check.py (Q001: each \\ce{} parses, Q002 and Q003: the atoms and
    the charge balance, Q004: the stated oxidation numbers), and the safety check of the labs of
    safety.py (H001 to H007): a safety block in each home lab, an adult where the lab needs one, nothing from the
@@ -70,7 +71,21 @@ import re
 import sys
 from dataclasses import dataclass
 
-from . import blocks, budget, constants, examples, languages, lean, notation, prose, quantities, registry, safety, style
+from . import (
+    blocks,
+    budget,
+    constants,
+    examples,
+    languages,
+    lean,
+    notation,
+    prose,
+    quantities,
+    registry,
+    safety,
+    style,
+    thermo,
+)
 from .book import Book
 from .chem import check as chem
 from .content import _line_of
@@ -608,6 +623,7 @@ def run_checks(book: Book, codes: list[str] | None = None, web_pages: bool = Tru
     all_codes = [v.code for v in book.volumes]
     qs = quantities.load(book.root, book.diags)
     consts = constants.check_file(book.root, book.diags)
+    tables = thermo.load(book.root, book.diags)
     for v in book.volumes:
         if codes is not None and v.code not in codes:
             continue
@@ -623,7 +639,7 @@ def run_checks(book: Book, codes: list[str] | None = None, web_pages: bool = Tru
         blocks.check_volume(book, v, conv, book.diags)
         quantities.check_volume(book, v, book.diags, qs)
         constants.check_volume(book, v, book.diags, consts)
-        examples.check_volume(book, v, book.diags, qs)
+        examples.check_volume(book, v, book.diags, qs, tables)
         chem.check_volume(book, v, book.diags)
         safety.check_volume(book, v, conv, book.diags)
     # the tables of symbols of every volume, also with `codes`: a new form in notation/registry.yaml can take the

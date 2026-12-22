@@ -23,7 +23,7 @@ import re
 from collections import Counter
 from dataclasses import dataclass, field
 
-from . import blocks, constants, hazards, index
+from . import blocks, constants, hazards, index, thermo
 from .diag import Diags
 from .refs import CITE, Refs
 
@@ -1613,6 +1613,9 @@ class Converter:
             return
         if o.kind == "proof":
             self._qed()
+        if o.kind in ("example", "estimate") and o.attrs.get("assume") in thermo.ASSUME:
+            self._out.append("")
+            self._meta([self.s(f"assume.{o.attrs['assume']}")])
         if o.kind == "exercise" and o.label:
             self._links([("answer", f"ans-{label_id(o.label)}"), ("solution", f"sol-{label_id(o.label)}"),
                          ("hint", f"hint-{label_id(o.label)}")], self.state.solved.get(o.label, set()))

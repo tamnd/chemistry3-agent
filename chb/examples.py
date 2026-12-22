@@ -32,6 +32,14 @@ The units of the values are the business of the units check (U003): a value whos
 the formula is not compared. A handbook without quantities.yaml, and a volume with `units: natural`, have neither
 check.
 
+The standard values of a reaction, as $\\Delta_\\mathrm{r} H^\\circ$ and $K$, come from the thermodynamic table of
+the volume, when the handbook has thermo/ (thermo.py has the symbols and the assumptions). chb computes them from the
+equation of the reaction in the block, so the block prints them with no input:
+
+    ::: example ex:ammonia (The synthesis of ammonia)
+    For \\ce{N2(g) + 3H2(g) -> 2NH3(g)} the table gives $\\Delta_\\mathrm{r} H^\\circ = \\qty{-91.88}{kJ/mol}$.
+    :::
+
 The codes:
 
 - N001: a printed result that chb cannot compute: a symbol of the formula has no value in the block, or the reader
@@ -52,16 +60,21 @@ The codes:
   sections (*-lab.md) and the lab blocks, outside the example and estimate blocks, N005 reads each relation whose
   side holds only numbers and whose next side, after = or \\approx, is a printed value: $6653 - 6378 = \\qty{274}{km}$
   gives 275 km. chb needs no inputs there, only the numbers of the page. A side after \\approx is rough on purpose
-  and is not read; bare numbers are in the unit of the printed value, or that unit times a power of ten.
+  and is not read; bare numbers are in the unit of the printed value, or that unit times a power of ten;
+- N006: a printed value of a reaction or of a species that is not the one of the thermodynamic table at the printed
+  precision, a formula of such a value that gives another one, or a printed uncertainty, as 5(7), that is not the one
+  of the table. In an estimate the value is within a factor of 3;
+- N007: a value of a reaction that chb cannot compute from the table: no equation in the block, an equation that does
+  not balance, a species or a state that the table does not have, or a temperature with no assumption.
 """
 
 from __future__ import annotations
 
 import math
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
-from . import constants, dims, notation, quantities
+from . import constants, dims, notation, quantities, thermo
 from .concepts import closure
 from .content import Volume
 from .diag import Diags
@@ -69,6 +82,7 @@ from .diag import Diags
 KINDS = ("example", "estimate")
 PAGE_KINDS = ("lab",)               # the blocks whose numbers-only relations N005 reads outside the solutions
 WARNINGS = ("N004", "N005")         # the codes that are warnings at all times
+TABLE = ("N006", "N007")            # the codes of the thermodynamic table, which are faults at all times
 DEFAULTS = {"g": "g"}               # a symbol with no input in the block that takes the value of a constant
 FACTOR = 3.0
 _EXACT = {"=", "≈", "≃"}            # the relations that print the result at its precision
@@ -81,7 +95,10 @@ _HINTS = {"N001": "give each input in the block as $x = \\qty{value}{unit}$, or 
           "N004": "if this is the result again, compute it again; if it is a new value of the symbol, say so with "
                   "`<!-- chb:allow N004 reason -->`",
           "N005": "print the value that this step uses to more digits, so that the numbers on the page give the "
-                  "printed result; round only the result"}
+                  "printed result; round only the result",
+          "N006": "print the value that the table gives, or change the table when its source has another value",
+          "N007": "give the equation of the reaction with the states, take the species from the table of the volume, "
+                  "and for another temperature say {assume=\"constant-H-S\"} or {assume=\"constant-Cp\"} on the block"}
 
 
 @dataclass
@@ -132,6 +149,12 @@ class Values(quantities.Scope):
         self.vectors: set[str] = set()      # the symbols whose value is a vector in components
         self.vec = False                    # the statement reads a vector
         self.units: dict[str, str] = {}     # the unit of the last printed value of each symbol, as `\mathrm{m}`
+        self.thermo = thermo.Block(None)    # the symbols of thermodynamics of the block
+
+    def number(self, key: str, later: bool = False) -> float | None:
+        """The value of a symbol of the block at this place; with `later`, also an input that comes after it."""
+        q = self.known.get(key) or (self.later.get(key) if later or key != "T" else None)
+        return q.val if q is not None else None
 
     def saw_vector(self) -> None:
         self.vec = True
@@ -140,6 +163,12 @@ class Values(quantities.Scope):
         return key in self.known or key in self.later or key in self.vectors or super().own(key)
 
     def symbol(self, key: str, base: str, text: str) -> dims.Q | None:
+        if key in self.thermo.symbols:
+            if not self.thermo.plain(key):
+                return self.thermo.value(key, self.number)[0]
+            if key not in self.known and key not in self.later and key not in self.missing:
+                self.missing.append(key)
+            return self.known.get(key) or self.later.get(key) or dims.Q.of(self.thermo.dim(key))
         # a bold symbol takes its own value first (\boldsymbol{\ell} = \ell\hat{\mathbf{x}}), else that of its letter
         bold = quantities.bold_key(key) if text in quantities.BOLD else None
         mine = bold if bold is not None and (bold in self.known or bold in self.later or bold in self.vectors) else key
@@ -244,7 +273,7 @@ def _later(fs: list[quantities.Formula], scope: Values, expand) -> dict[str, dim
     results: set[str] = set()
     vectors: set[str] = set()
     for fm in fs:
-        for s in dims.statements(expand(f"$${fm.tex}$$")[2:-2]) or []:
+        for s in dims.statements(_tex(fm, scope, expand)) or []:
             scope.faults, scope.missing = [], []
             for r in dims.read(s, scope) or []:
                 key = _key(r.side_tex[0]) if r.side_tex else None
@@ -252,7 +281,7 @@ def _later(fs: list[quantities.Formula], scope: Values, expand) -> dict[str, dim
                     mass = _mass_parameter(r, scope)
                     if mass is not None:
                         inputs.setdefault(*mass)
-                if key is None or len(r.sides) < 2:
+                if key is None or len(r.sides) < 2 or scope.thermo.of_table(key):
                     continue
                 if len(r.sides) == 2 and vector(r.side_tex[1]) and r.rels[0] in _EXACT | _ROUGH:
                     vectors.add(key)
@@ -303,25 +332,101 @@ def _show(x: float, p: Printed) -> str:
     return f"{x:.{sig}g}{u}"
 
 
+def _tex(fm: quantities.Formula, scope: Values, expand) -> str:
+    """The mathematics of a formula, with the macros of the notation and the symbols of thermodynamics replaced."""
+    return scope.thermo.rewrite(expand(f"$${fm.tex}$$")[2:-2], (fm.line, fm.col))
+
+
 def check_block(fs: list[quantities.Formula], estimate: bool, scope: Values, expand) -> list[tuple[int, str, str]]:
     """The faults (line, code, message) of the formulas of one block, in the order of the text."""
     out: list[tuple[int, str, str]] = []
     scope.later = _later(fs, scope, expand)
     for fm in fs:
-        tex = expand(f"$${fm.tex}$$")[2:-2]
-        parts = dims.statements(tex)
+        parts = dims.statements(_tex(fm, scope, expand))
         for s in parts or []:
             scope.faults = []
             scope.missing = []
             scope.vec = False
+            scope.thermo.trouble = []
+            scope.thermo.statement = s
             res = dims.read(s, scope)
             if not res:
                 if r"\qty" in s and re.search(r"=|\\approx|\\simeq|\\sim(?![a-z])", s):
                     out.append((fm.line, "N001", f"chb cannot read the result `{' '.join(s.split())}`"))
                 continue
             for r in res:
-                out.extend((fm.line, c, m) for c, m in _result(r, estimate, scope))
-    return out
+                got = _table_result(r, estimate, scope) if scope.thermo.of_table(_key(r.side_tex[0])) else \
+                    _result(r, estimate, scope) + _balance_point(r, scope)
+                if scope.thermo.trouble and any(printed(t) is not None for t in r.side_tex):
+                    got = [("N007", f"chb cannot compute {' '.join(s.split())}: {x}") for x in scope.thermo.trouble] + \
+                        [(c, m) for c, m in got if c != "N001"]
+                out.extend((fm.line, c, m) for c, m in got)
+    return [(line, c, scope.thermo.restore(m)) for line, c, m in out]
+
+
+def _table_result(r: dims.Result, estimate: bool, scope: Values) -> list[tuple[str, str]]:
+    """N006 for a relation whose left side is a value of the thermodynamic table: each printed value is that value,
+    and each formula gives it."""
+    ref, unc = scope.thermo.value(_key(r.side_tex[0]), scope.number)
+    shown = [printed(t) for t in r.side_tex]
+    if ref.val is None or all(p is None for p in shown[1:]):
+        return []
+    refs = [ref]                    # the value of the table, and those of the formulas, which agree with it
+    page: list[int] = []
+    faults: list[tuple[str, str]] = []
+    for i in range(1, len(r.sides)):
+        q, p = r.sides[i], shown[i]
+        if p is None:
+            if q.val is None or r.rels[i - 1] != "=":
+                continue
+            if numbers_only(r.side_tex[i]):
+                page.append(i)
+            elif q.dims is None or ref.dims & q.dims:
+                if abs(q.val - ref.val) > max(unc or 0.0, 1e-3 * abs(ref.val)):
+                    return [("N006", f"the formula {r.side_tex[i]} gives {q.val:.5g} in SI units, and the table gives "
+                                     f"{ref.val:.5g}")]
+                refs.append(q)
+            continue
+        if p.unit.dim not in ref.dims:
+            continue                    # the units check gives U003
+        x = _in_unit(ref, p)
+        exact = replace(p, number=replace(p.number, unc=""))    # the uncertainty of a value is no room for its digits
+        if estimate or r.rels[i - 1] in _ROUGH:
+            if not (ref.val and 1 / FACTOR <= p.si / ref.val <= FACTOR):
+                faults.append(("N006", f"the printed value {p.text} is not within a factor of 3 of {_show(x, p)}, the "
+                                       "value of the table"))
+        elif r.rels[i - 1] in _EXACT:
+            if not any(_matches(v, exact) for v in refs):
+                faults.append(("N006", f"the printed value {p.text} is not {_show(x, p)}, the value of the table, at "
+                                       f"the printed precision (±{exact.tolerance():.2g})"))
+                continue
+            faults.extend(_rounded_step(r, page, exact, x))
+            if p.number.unc:
+                faults.extend(_uncertainty(p, unc))
+    return faults
+
+
+def _uncertainty(p: Printed, unc: float | None) -> list[tuple[str, str]]:
+    if unc is None:
+        return [("N007", f"chb cannot compute the uncertainty of {p.text}: the table gives none for one of its values")]
+    u = unc / p.unit.factor
+    if abs(int(p.number.unc) * p.number.ulp - u) <= p.number.ulp * (1 + 1e-9):
+        return []
+    return [("N006", f"the uncertainty of {p.text} is not {u:.2g}, the one that the table gives")]
+
+
+def _balance_point(r: dims.Result, scope: Values) -> list[tuple[str, str]]:
+    """N007 for a temperature from the values of the table, as $T = \\Delta_\\mathrm{r} H^\\circ / \\Delta_\\mathrm{r}
+    S^\\circ$, far from the temperature of the table, in a block that does not assume that they are constant."""
+    table, key = scope.thermo.table, _key(r.side_tex[0])
+    q = scope.known.get(key) if key else None
+    if table is None or q is None or not q.val or key not in scope.results or scope.thermo.assume == thermo.ASSUME[0] \
+            or not (key or "").startswith("T") or not any("X_{" in t for t in r.side_tex[1:]):
+        return []
+    if q.dims is None or dims.base("Θ") not in q.dims or abs(q.val - table.temperature) <= thermo.NEAR:
+        return []
+    return [("N007", f"the formula of {r.side_tex[0]} takes the values at {table.temperature:g} K for {q.val:.4g} K, "
+                     "and the block does not say {assume=\"constant-H-S\"}")]
 
 
 def _equation(key: str | None, p: Printed, sides: list[str]) -> bool:
@@ -531,11 +636,36 @@ def blocks(fs: list[quantities.Formula]) -> list[tuple[str, list[quantities.Form
     return [by[k] for k in sorted(by)]
 
 
-def check_volume(book, v: Volume, diags: Diags, qs: quantities.Quantities | None = None) -> None:
-    """N001 to N005 at the line of each result of the example and estimate blocks of `v`, and N005 in the solutions
-    and the labs (page_steps()). N004 and N005 are warnings at all times."""
+def _opens(fs: list[quantities.Formula]) -> int:
+    """The line where the example or estimate block of the formulas `fs` opens."""
+    return next(at for k, at in zip(reversed(fs[0].kinds), reversed(fs[0].opens), strict=False) if k in KINDS)
+
+
+def thermo_block(table: thermo.Table | str | None, fs: list[quantities.Formula], lines: list[str], line0: int,
+                 expand) -> thermo.Block:
+    """The symbols of thermodynamics of the block of the formulas `fs`, in a body with the lines `lines` from `line0`:
+    its equations, and the assumption of its first line."""
+    from .md import attrs
+    first = _opens(fs)
+    body, depth = [], 0
+    for ln in lines[first - line0:]:
+        depth += -1 if quantities.CLOSE.match(ln.strip()) else 1 if quantities.OPEN.match(ln.strip()) else 0
+        if depth == 0:
+            break
+        body.append(ln)
+    assume = attrs(body[0].strip().rstrip("}")).get("assume", "")
+    return thermo.Block(table, [(first + ln, col, s) for ln, col, s in thermo.equations(body)], assume,
+                        [expand(f"$${fm.tex}$$")[2:-2] for fm in fs])
+
+
+def check_volume(book, v: Volume, diags: Diags, qs: quantities.Quantities | None = None,
+                 tables: dict[str, thermo.Table] | None = None) -> None:
+    """N001 to N007 at the line of each result of the example and estimate blocks of `v`, and N005 in the solutions
+    and the labs (page_steps()). N004 and N005 are warnings at all times, and N006 and N007 faults. `tables` has the
+    thermodynamic tables of the handbook (thermo.load)."""
     if qs is None or quantities.natural(book.root, v):
         return
+    table = thermo.of_volume(book.root, v, tables, diags)
     vols = closure(book.volumes, v.code)
     expand = book.notation.expand
     for f in v.files:
@@ -548,6 +678,12 @@ def check_volume(book, v: Volume, diags: Diags, qs: quantities.Quantities | None
             diags.warn(f.rel, line, 1, "N005", msg, PAGE_HINT)
         for kind, fs in blocks(every):
             scope = Values(qs, place, vols)
+            scope.thermo = thermo_block(table, fs, f.body.split("\n"), f.line0, expand)
+            if scope.thermo.assume and scope.thermo.assume not in thermo.ASSUME:
+                diags.fault(f.rel, _opens(fs), 1, "N007",
+                            f"assume={scope.thermo.assume} is no assumption that chb knows",
+                            f"write assume=\"{thermo.ASSUME[0]}\" or assume=\"{thermo.ASSUME[1]}\"")
             for line, code, msg in check_block(fs, kind == "estimate", scope, expand):
-                (diags.warn if code in WARNINGS else constants.say(diags))(f.rel, line, 1, code, msg, _HINTS[code])
+                say = diags.warn if code in WARNINGS else diags.fault if code in TABLE else constants.say(diags)
+                say(f.rel, line, 1, code, msg, _HINTS[code])
 
