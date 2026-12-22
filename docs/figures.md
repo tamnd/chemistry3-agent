@@ -391,6 +391,7 @@ a.free("free electron")
 
 A wavelength is the one in a vacuum. A table of lines in air has a number that is smaller by 0.03 percent, 0.2 nm for the red line of hydrogen, so say which one the figure gives.
 
+
 ## Pictures beside the programs
 
 `chb figs` compiles the TikZ figures of a volume in one Tectonic run, cuts the pages apart and converts each to SVG. The PDF and the SVG for the build stay in `.cache/figs/<code>/`, which is not committed. The picture for readers of the repository is `figs/<code>/<name>.svg`, beside the program; a figure of the decorator form gives one SVG for each figure. The SVG is small (numbers rounded to 1/100 pt, no blank space) and the same at each run, so a commit shows only real changes. A `draw(base)` program that makes only a PNG gets `figs/<code>/<name>.png` beside it.

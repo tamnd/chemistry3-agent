@@ -1,0 +1,73 @@
+{
+ "entities": {
+  "Q47512": {
+   "type": "item",
+   "id": "Q47512",
+   "claims": {
+    "P235": [
+     {
+      "mainsnak": {
+       "snaktype": "value",
+       "property": "P235",
+       "datavalue": {
+        "value": "QTBSBXVTEAMEQO-UHFFFAOYSA-N",
+        "type": "string"
+       }
+      },
+      "rank": "normal"
+     }
+    ],
+    "P231": [
+     {
+      "mainsnak": {
+       "snaktype": "value",
+       "property": "P231",
+       "datavalue": {
+        "value": "64-19-7",
+        "type": "string"
+       }
+      },
+      "rank": "normal"
+     }
+    ],
+    "P662": [
+     {
+      "mainsnak": {
+       "snaktype": "value",
+       "property": "P662",
+       "datavalue": {
+        "value": "176",
+        "type": "string"
+       }
+      },
+      "rank": "normal"
+     },
+     {
+      "mainsnak": {
+       "snaktype": "value",
+       "property": "P662",
+       "datavalue": {
+        "value": "21980959",
+        "type": "string"
+       }
+      },
+      "rank": "deprecated"
+     }
+    ],
+    "P683": [
+     {
+      "mainsnak": {
+       "snaktype": "value",
+       "property": "P683",
+       "datavalue": {
+        "value": "15366",
+        "type": "string"
+       }
+      },
+      "rank": "normal"
+     }
+    ]
+   }
+  }
+ }
+}

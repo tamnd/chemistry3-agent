@@ -7,7 +7,9 @@ from __future__ import annotations
 
 import copy
 import datetime
+import io
 import json
+import os
 import re
 
 import pytest
@@ -293,29 +295,32 @@ POWDER = ("<tr><td><p>029-024-00-X</p></td><td><p>copper</p></td><td></td><td><p
           "<td><p>GHS09</p><p>Wng</p></td><td><p>H410</p></td><td></td><td></td></tr>")
 
 
-def answers(url: str, data=None, headers=None) -> bytes:
+SAVED = os.path.join(os.path.dirname(__file__), "..", "testdata", "sources")
+
+
+def saved(name: str) -> bytes:
+    """An answer of PubChem or Wikidata of 2026-12-22, cut to the fields that chb reads."""
+    try:
+        with open(os.path.join(SAVED, name + ".json"), "rb") as f:
+            return f.read()
+    except FileNotFoundError:
+        raise compare.NoRecord(name) from None
+
+
+def answers(url: str, headers=None) -> bytes:
     """What the public databases say about the four records."""
     if url.startswith(compare.CLP_URL):
         return (ROW + POWDER).encode()
-    if "synonyms" in url:
-        cas = {175: "71-50-1", 176: "64-19-7", 23978: "7440-50-8", 24014: "7447-39-4"}
-        return json.dumps({"InformationList": {"Information": [{"CID": k, "Synonym": ["x", v]} for k, v in cas.items()]
-                                               }}).encode()
-    if "pubchem" in url:
-        rows = [(175, "C2H3O2-", ACETATE, -1), (176, "C2H4O2", ACETIC, 0), (23978, "Cu", COPPER, 0),
-                (24014, "Cl2Cu", CHLORIDE, 0)]
-        rows = [{"CID": c, "MolecularFormula": f, "InChIKey": r["inchikey"], "Charge": q} for c, f, r, q in rows]
-        return json.dumps({"PropertyTable": {"Properties": rows}}).encode()
+    if m := re.fullmatch(r"https://pubchem\.ncbi\.nlm\.nih\.gov/rest/pug_view/data/compound/(\d+)/JSON\?.*", url):
+        return saved(f"pubchem-{m[1]}")
+    if m := re.fullmatch(r"https://www\.wikidata\.org/wiki/Special:EntityData/(Q\d+)\.json", url):
+        return saved(f"wikidata-{m[1]}")
     if "chebi" in url:
         def one(f, r):
             return {"data": {"chemical_data": {"formula": f}, "default_structure":
                              {"standard_inchi_key": r["inchikey"]} if r else None}}
-        return json.dumps({"CHEBI:30089": one("C2H3O2", ACETATE), "CHEBI:15366": one("C2H4O2", None)}).encode()
-    if "wikidata" in url:
-        def claim(v):
-            return [{"rank": "normal", "mainsnak": {"datavalue": {"value": v}}}]
-        claims = {"P235": ACETIC["inchikey"], "P231": "64-19-7", "P662": "176", "P683": "15366"}
-        return json.dumps({"entities": {"Q47512": {"claims": {p: claim(v) for p, v in claims.items()}}}}).encode()
+        rows = {"30089": one("C2H3O2", ACETATE), "15366": one("C2H4O2", None)}
+        return json.dumps({f"CHEBI:{i}": rows[i] for i in url.split("=")[-1].split(",")}).encode()
     if url.endswith("9008468.cif"):
         return b"data_9008468\n_chemical_formula_sum             'Cu'\n"
     raise AssertionError(url)
@@ -323,6 +328,7 @@ def answers(url: str, data=None, headers=None) -> bytes:
 
 def compared(tmp_path, monkeypatch, k=0, **change) -> list[tuple[str, str]]:
     monkeypatch.setattr(compare, "fetch", answers)
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
     rs = copy.deepcopy(RECORDS)
     rs[2]["differs"] = {"clp": "The entry is for the powder."}
     for key, v in change.items():
@@ -364,6 +370,77 @@ def test_planted_differences(tmp_path, monkeypatch, k, change, level, text):
 def test_an_accepted_difference(tmp_path, monkeypatch):
     found = compared(tmp_path, monkeypatch, 0, sources=["chebi:15366"], differs={"chebi": "An example."})
     assert not [m for x, m in found if x == "fault"], found
+
+
+def test_the_readers_of_pubchem_and_wikidata(tmp_path, monkeypatch):
+    monkeypatch.setattr(compare, "fetch", answers)
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path))
+    assert compare.pubchem(["175", "176", "1"]) == {
+        "175": {"atoms": {"C": 2, "H": 3, "O": 2}, "charge": -1, "inchikey": {ACETATE["inchikey"]}, "cas": {"71-50-1"}},
+        "176": {"atoms": {"C": 2, "H": 4, "O": 2}, "charge": 0, "inchikey": {ACETIC["inchikey"]},
+                "cas": {"64-19-7", "68475-71-8"}}}      # not the deprecated and not the removed numbers
+    assert compare.wikidata(["Q47512", "Q1"]) == {"Q47512": {
+        "inchikey": {ACETIC["inchikey"]}, "cas": {"64-19-7"}, "pubchem": {"176"}, "chebi": {"15366"}}}
+
+
+def test_a_second_run_asks_only_for_what_it_does_not_have(tmp_path, monkeypatch):
+    asked = []
+    monkeypatch.setattr(compare, "fetch", lambda url, headers=None: asked.append(url) or answers(url))
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
+    records = substances.load(book(tmp_path))
+    names = ("pubchem", "chebi", "wikidata", "cod")
+
+    def run(some, **kw) -> tuple[list[str], int]:
+        asked.clear()
+        d = Diags()
+        compare.compare(some, d, only=names, **kw)
+        return [x.msg for x in d], len(asked)
+
+    first, n = run(records[1:])
+    assert n == 6                               # three compounds, one batch of ChEBI, one item and one structure
+    assert run(records[1:]) == (first, 0)
+    assert run(records)[1] == 2                 # the new record: PubChem and ChEBI
+    assert run(records) == (first, 0)
+    assert run(records, fresh=True) == (first, 7)
+    for folder, _, files in os.walk(tmp_path / "cache"):
+        for f in files:                         # a file that is cut short is asked for again
+            with open(os.path.join(folder, f), "r+b") as g:
+                g.truncate(20)
+    assert run(records) == (first, 7)
+
+
+def test_the_clp_text_is_asked_for_as_xhtml_and_only_once(tmp_path, monkeypatch):
+    asked = []
+
+    def office(req, timeout):                   # the publications office has the text only as XHTML
+        asked.append(req.full_url)
+        if req.headers["Accept"] != "application/xhtml+xml":
+            raise compare.urllib.error.HTTPError(req.full_url, 404, "Not Found", {}, None)
+        return io.BytesIO((ROW + POWDER).encode())
+    monkeypatch.setattr(compare.time, "sleep", lambda s: None)
+    monkeypatch.setattr(compare.urllib.request, "urlopen", office)
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
+    assert set(compare.annex(compare.clp_text(""))) == {"607-002-00-6", "029-024-00-X"}
+    path = tmp_path / "clp.html"
+    assert compare.clp_text(str(path)) == compare.clp_text("") == path.read_text(encoding="utf-8")
+    assert asked == [compare.CLP_URL]
+    compare.clp_text("", fresh=True)
+    assert len(asked) == 2
+
+
+def test_the_addresses_are_open_for_tools_and_the_pause_is_the_one_of_the_site(monkeypatch):
+    urls = [compare.PUBCHEM, compare.WIKIDATA, compare.CHEBI, compare.COD]
+    assert not [u for u in urls if re.search(r"/rest/pug/|wikidata\.org/w/", u)]
+    waits = []
+    monkeypatch.setattr(compare.time, "sleep", waits.append)
+
+    def gone(req, timeout):
+        raise compare.urllib.error.HTTPError(req.full_url, 404, "gone", {}, None)
+    monkeypatch.setattr(compare.urllib.request, "urlopen", gone)
+    for u in urls:
+        with pytest.raises(compare.NoRecord, match="HTTP 404"):
+            compare.fetch(u.format("1"))
+    assert waits == [5, 1, 10, 1]               # one request each: a missing record is not asked for again
 
 
 def test_fetch_waits_and_stops(monkeypatch):
