@@ -4,6 +4,8 @@
 
 - particles: species, molecules, beakers and boxes with counted particles, the three views of an event.
 - crystal: crystals from their lattice.
+- reactions: concentration and time, titration curves, the graph of Arrhenius, energy profiles.
+- spectra: NMR spectra and vibration bands from their numbers.
 - elements: the colours of the elements, under the same names (ch.atom, ch.colour, ch.role).
 """
 
@@ -48,3 +50,15 @@ from .particles import (  # noqa: F401
     three_views,
     total,
 )
+from .reactions import (  # noqa: F401
+    Step,
+    Titration,
+    Weak,
+    arrhenius,
+    course,
+    half_life,
+    indicator,
+    ph,
+    profile,
+)
+from .spectra import Diatomic, Signal, nmr, sample, spectrum, transmittance  # noqa: F401
