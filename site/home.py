@@ -35,7 +35,7 @@ WORDS = {
            "read": "Read", "pdf": "PDF", "epub": "EPUB", "languages": "Languages",
            "english_only": "Not translated yet", "read_en": "Read in English"},
     "vi": {"school": "Phổ thông", "school_sub": "Từ những thí nghiệm đầu tiên đến hết trung học phổ thông.",
-           "university": "Đại học", "university_sub": "Những năm đầu của ngành hóa học ở đại học.",
+           "university": "Đại học", "university_sub": "Những năm đầu của ngành hoá học ở đại học.",
            "beyond": "Sau đại học", "beyond_sub": "Cao học và nghiên cứu.",
            "read": "Đọc", "pdf": "PDF", "epub": "EPUB", "languages": "Ngôn ngữ",
            "english_only": "Chưa dịch", "read_en": "Đọc bằng tiếng Anh"},

@@ -117,7 +117,7 @@ def test_the_home_page_has_a_card_for_a_volume_of_each_shelf(tmp_path, lang):
         part = {"elementary": school, "undergraduate": university}.get(LEVELS[k], beyond)
         assert f'class="cover shelf-{k} cloth-{k}1"' in part
         assert f'<li class="spine shelf-{k} cloth-{k}2"><span class="spine-code">{k}2</span>' in out
-    sub = "The first years of a degree in chemistry." if lang == "en" else "Những năm đầu của ngành hóa học ở đại học."
+    sub = "The first years of a degree in chemistry." if lang == "en" else "Những năm đầu của ngành hoá học ở đại học."
     assert sub in out and "toán" not in out and "mathematics" not in out
     assert "style=" not in out
 

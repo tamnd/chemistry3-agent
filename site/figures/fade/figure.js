@@ -45,7 +45,7 @@ chbFigure("fade", (function () {
       out.push('<text class="num" x="' + (X0 - 6) + '" y="' + (y + 4) + '" text-anchor="end">' + pct + "%</text>");
     });
     out.push('<text class="num" x="' + (X0 + 5 * SX + 6) + '" y="' + (Y0 + 28) + '" text-anchor="end">' +
-      (vi ? "chu kỳ bán hủy" : "half-lives") + "</text>");
+      (vi ? "chu kỳ bán huỷ" : "half-lives") + "</text>");
     out.push('<polyline class="ref" points="' + X0 + "," + (Y0 - 50) + " " + (X0 + SX) + "," + (Y0 - 50) + " " +
       (X0 + SX) + "," + Y0 + '"/>');
     var pts = [];
