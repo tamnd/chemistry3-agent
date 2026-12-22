@@ -687,6 +687,99 @@ def addition(c):
     molecules.steps(c, molecules.mechanism("mechanisms/propene-hbr.yaml"))
 ```
 
+## models.py
+
+Models that stand in space (chb.figlib.models): the still pictures of the figures that turn on the web.
+
+### fig-water-turns
+
+One rigid molecule from three sides, with the measured places of its atoms. The angle on the page changes, and the angle of the molecule does not. On the web this is `interactive=water`.
+
+![fig-water-turns](fig-water-turns.png)
+
+In Vietnamese:
+
+![fig-water-turns in Vietnamese](fig-water-turns.vi.png)
+
+```python
+@figure("fig-water-turns", size=(FULL, 1.25), panels=3, share=False,
+        alt="Water as a red ball with two white balls, from the front, half turned, and along the plane of the "
+            "molecule, where one H covers the other.")
+def water_turns(a, b, c):
+    water = molecules.structure("structures/water.yaml")
+    for canvas, turn, words in ((a, 0, "from the front"), (b, 50, "turned by $50^\\circ$"), (c, 90, "from the side")):
+        models.molecule(canvas, water, turn=turn, tilt=10, scale=1.05)
+        canvas.caption = words
+```
+
+### fig-benzene-pi
+
+The six pi orbitals of benzene by the method of Hückel, from the lowest. The size of a ball is the share of the atom, and teal and white are the two signs. On the web this is `interactive=benzene`.
+
+![fig-benzene-pi](fig-benzene-pi.png)
+
+In Vietnamese:
+
+![fig-benzene-pi in Vietnamese](fig-benzene-pi.vi.png)
+
+```python
+@figure("fig-benzene-pi", size=(FULL, 3.3), panels=6, cols=3, share=False,
+        alt="Benzene six times, with teal and white balls above and below its carbon atoms. In the lowest orbital "
+            "all the balls above are teal. The number of changes of sign across the ring grows to three.")
+def benzene_pi(*panels):
+    benzene = molecules.structure("structures/benzene.yaml")
+    for canvas, (x, _, coefficients) in zip(panels, orbitals.ring(6), strict=True):
+        models.pi_orbital(canvas, benzene, coefficients, scale=0.4)
+        canvas.caption = f"$E = \\alpha {x:+.0f}\\beta$".replace("1", "")
+```
+
+### fig-carvone-hands
+
+Two molecules that are mirror images, then one on the other after the best rotation. The misfit is the root mean square distance of the C and O atoms. On the web this is `interactive=carvone`.
+
+![fig-carvone-hands](fig-carvone-hands.png)
+
+In Vietnamese:
+
+![fig-carvone-hands in Vietnamese](fig-carvone-hands.vi.png)
+
+```python
+@figure("fig-carvone-hands", size=(FULL, 1.5), panels=3, share=False, ratios=(1.15, 1.15, 1),
+        alt="The two hands of carvone as mirror images, and the second one in teal on the first one: the rings meet "
+            "and the side groups do not.")
+def carvone_hands(r, s, both):
+    one, two = (molecules.structure(f"structures/carvone-{h}.yaml") for h in "rs")
+    models.molecule(r, one, turn=25, tilt=15, scale=0.46)
+    r.caption = "(R)-carvone"
+    models.molecule(s, two, turn=180 - 25, tilt=15, scale=0.46)      # its record is the mirror image z to -z
+    s.caption = "(S)-carvone"
+    places, misfit = models.fit(one, two)
+    ghost = models.pieces(both, two, 25, 15, 0.5, hydrogens=False, xyz=places, ghost=True)
+    models.molecule(both, one, turn=25, tilt=15, scale=0.5, hydrogens=False, more=ghost)
+    both.caption = f"a misfit of {misfit:.2f} \\r{{A}}"
+```
+
+### fig-orbitals
+
+Each dot is one place of the electron, drawn from the square of the exact function. Teal is plus and black is minus. The scale bars differ. On the web this is `interactive=orbital`.
+
+![fig-orbitals](fig-orbitals.png)
+
+In Vietnamese:
+
+![fig-orbitals in Vietnamese](fig-orbitals.vi.png)
+
+```python
+@figure("fig-orbitals", size=(FULL, 1.95), panels=4, share=False,
+        alt="Clouds of dots for four orbitals of hydrogen: 1s a small ball, 2s a ball with a core of the other sign, "
+            "2p z two halves, 3d z2 two lobes and a ring.")
+def orbitals_of_hydrogen(*panels):
+    for canvas, (n, l, m, scale, bar) in zip(panels, ((1, 0, 0, 0.26, 2), (2, 0, 0, 0.1, 5), (2, 1, 0, 0.1, 5),
+                                                      (3, 2, 0, 0.055, 10)), strict=True):
+        models.cloud(canvas, n, l, m, scale=scale, bar=bar, count=400)
+        canvas.caption = f"${orbitals.name(n, l, m)}$"
+```
+
 ## physics.py
 
 Gallery: the physics kit (forces, set-ups, fields, circuits, data and orbits).
@@ -1069,6 +1162,10 @@ Two molecules as organic chemists draw them. The places of the atoms come from t
 
 ![fig-skeletal](fig-skeletal.png)
 
+In Vietnamese:
+
+![fig-skeletal in Vietnamese](fig-skeletal.vi.png)
+
 ```python
 @figure("fig-skeletal", size=(FULL, 1.7), panels=2, share=False,
         alt="Caffeine, C8H10N4O2, as two rings that share a side, with four N, two O and three CH3 groups at the "
@@ -1086,6 +1183,10 @@ def skeletal(a, b):
 The two hands of carvone. The wedge is computed from the hand in the SMILES and the places on the page.
 
 ![fig-wedge](fig-wedge.png)
+
+In Vietnamese:
+
+![fig-wedge in Vietnamese](fig-wedge.vi.png)
 
 ```python
 @figure("fig-wedge", size=(FULL, 1.7), panels=3, share=False,
@@ -1106,6 +1207,10 @@ Each line is two electrons and each dot is one. The record says how many lone pa
 
 ![fig-lewis](fig-lewis.png)
 
+In Vietnamese:
+
+![fig-lewis in Vietnamese](fig-lewis.vi.png)
+
 ```python
 @figure("fig-lewis", size=(FULL, 1.5), panels=5, ratios=(1, 1.1, 1.2, 1.1, 1.2), share=False,
         alt="Lewis structures: water with two lone pairs on O, ammonia with one on N, carbon dioxide with two double "
@@ -1122,6 +1227,10 @@ def lewis(w, a, c, n, m):
 Butane along the bond between its middle carbons. The near carbon is the dot and the far one is the circle.
 
 ![fig-newman](fig-newman.png)
+
+In Vietnamese:
+
+![fig-newman in Vietnamese](fig-newman.vi.png)
 
 ```python
 @figure("fig-newman", size=(WIDE, 1.75), panels=3,
@@ -1140,6 +1249,10 @@ A reaction in one line. The row stops with an error when the atoms or the charge
 
 ![fig-reaction](fig-reaction.png)
 
+In Vietnamese:
+
+![fig-reaction in Vietnamese](fig-reaction.vi.png)
+
 ```python
 @figure("fig-reaction", size=(FULL, 1.0),
         alt="Ethanoic acid and ethanol in equilibrium with ethyl ethanoate and water.")
@@ -1154,6 +1267,10 @@ def reaction(c):
 `numbers=True` helps the writer: it shows the numbers that `highlight`, `h`, `letters` and `pairs` take. A ring can also have a circle in place of its double bonds.
 
 ![fig-atom-numbers](fig-atom-numbers.png)
+
+In Vietnamese:
+
+![fig-atom-numbers in Vietnamese](fig-atom-numbers.vi.png)
 
 ```python
 @figure("fig-atom-numbers", size=(WIDE, 1.3), panels=2, share=False,

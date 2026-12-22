@@ -49,5 +49,16 @@
 .fig-live-svg .fill-ink { fill: var(--ink-2, #404040); stroke: none; }
 .fig-live-svg .fill-soft { fill: var(--accent-soft, #e3f1f0); stroke: none; }
 .fig-live-svg .fill-grid { fill: var(--grid0, #e4e4e4); stroke: none; }
+.fig-live-svg.fig-drag { cursor: grab; touch-action: pan-y; }   /* a picture that turns with the pointer */
+.fig-live-svg.fig-drag:active { cursor: grabbing; }
+.fig-live-svg .atom { stroke: #1a1a1a; stroke-width: 1; }   /* the balls keep their colours on a dark page */
+.fig-live-svg .atom.ghost { fill: var(--accent, #0f6868); stroke: none; }
+.fig-live-svg .symbol { font-family: inherit; }
+.fig-live-svg .stick { stroke: var(--ink, #1a1a1a); stroke-width: 2; stroke-linecap: round; }
+.fig-live-svg .stick.ghost { stroke: var(--accent, #0f6868); }
+.fig-live-svg .lobe { fill-opacity: .55; stroke-width: 1; stroke: var(--ink-2, #404040); }
+.fig-live-svg .plus { fill: var(--accent, #0f6868); }
+.fig-live-svg .minus { fill: var(--paper, #fff); }
+.fig-live-svg .speck.minus { fill: var(--ink, #1a1a1a); }
 .fig-live-svg text.a { fill: var(--accent, #0f6868); }
 .fig-sim:not(.live) { display: none; }   /* the moving figure of a simulation has no still picture */
