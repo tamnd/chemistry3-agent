@@ -10,7 +10,7 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }} # a merge does not stop the run of the merge before it
 
 env:
   PANDOC_VERSION: "3.14"
