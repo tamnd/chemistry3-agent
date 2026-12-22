@@ -1199,9 +1199,16 @@ def _volume_job(root: str, code: str, only: str, jobs: int, force: bool, lang: s
 
 def run_volume(root: str, code: str, only: str = "", jobs: int = 0, force: bool = False,
                lang: str = "") -> tuple[int, list[str]]:
-    """Draw the figures of one volume (or of `code` as programs() reads it) in this process."""
-    if lang:
-        return run_lang(root, lang, code, only, jobs, force)
+    """Draw the figures of one volume (or of `code` as programs() reads it) in this process. The programs run in the
+    root of the handbook, because they open their data with a path from there, as data/P2/<name>/extract/runs.csv."""
+    root = os.path.abspath(root)
+    with contextlib.chdir(root):
+        if lang:
+            return run_lang(root, lang, code, only, jobs, force)
+        return _run_volume(root, code, only, jobs, force)
+
+
+def _run_volume(root: str, code: str, only: str, jobs: int, force: bool) -> tuple[int, list[str]]:
     tikz: dict[str, list[tuple[Program, str]]] = {}
     drawn, failed = 0, []
     used = uses(root, code)
