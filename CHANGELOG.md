@@ -4,6 +4,8 @@ All notable changes to chemistry3-agent are in this file. The format follows [Ke
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-22
+
 ### Added
 
 - The registries of constants and quantities may be folders: `chb` reads `constants/*.yaml` and `quantities/*.yaml` as well as the single files `constants.yaml` and `quantities.yaml`. A fault names the file of the folder, and an entry in two files is a fault (U001, U006).
@@ -12,10 +14,12 @@ All notable changes to chemistry3-agent are in this file. The format follows [Ke
 - `chb.figlib.chem`, the chemistry kit, with its first part: the three views of an event, beakers, gases, liquids and solids with counted particles, and crystals from their lattice. An equation or a reaction that loses an atom is an error.
 - The graphs of the chemistry kit, each from its numbers: concentration and time from the rate law, a titration curve from the charge balance, the graph of Arrhenius from rate constants, energy profiles, NMR spectra from shifts and couplings, and the vibration band of a molecule of two atoms from its constants. An energy profile with no source says "drawn, not measured".
 - The gallery of the figure library has a second picture of an example in Vietnamese when `docs/figures/examples/vi/` has its labels.
+- Two moving figures of chemistry for the site: `fade`, a dye that loses half of its colour in each half-life, and `titration`, the curve of an acid and a base with the colour of the indicator. The accent of the site is teal.
 
 ### Changed
 
 - `aq`, `mol`, `mmol` and `bar` in the math of a figure label are not words to translate.
+- `site/deploy.sh` gives wrangler only the two Cloudflare keys. Before, each name of the file with the secrets went into the environment of `npx`.
 
 ## [0.0.1] - 2026-12-22
 
