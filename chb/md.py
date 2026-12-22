@@ -367,7 +367,7 @@ KATEX_TEX = {"\u00b5": "\\mu", "\u2126": "\\Omega", "\u212b": "\\text{Å}", "Å"
              "\u2013": "-", "\u2014": "-", "’": "'", "\u00a0": "~", "∶": ":"}
 _TEXT_ARG = re.compile(r"\\(?:text(?:rm|it|bf|sf|tt|normal|up|md)?|mbox|hbox)(?![A-Za-z])\s*(?=\{)")
 _QTY_ARGS = re.compile(r"\\qty(?![A-Za-z])\s*(?=\{)")
-_UNIT_ARG = re.compile(r"\\(?:unit|const)(?![A-Za-z])(?:\[[^\]]*\])?\s*(?=\{)")
+_UNIT_ARG = re.compile(r"\\(?:unit|const|ce)(?![A-Za-z])(?:\[[^\]]*\])?\s*(?=\{)")
 
 
 def _group_end(tex: str, k: int) -> int:
@@ -387,8 +387,8 @@ def _group_end(tex: str, k: int) -> int:
 
 def _blank_text(tex: str) -> str:
     """The TeX with the body of each \\text{...} (and \\textrm, \\mbox and their kin), the unit of each
-    \\qty{value}{unit}, and the argument of each \\unit{unit} and \\const{key} as spaces: KaTeX sets a body as text,
-    and chb writes the unit and the constant as TeX."""
+    \\qty{value}{unit}, and the argument of each \\unit{unit}, \\const{key} and \\ce{formula} as spaces: KaTeX sets a
+    body as text, and chb writes the unit, the constant and the formula as TeX."""
     keep = list(tex)
     spans = []
     for m in _TEXT_ARG.finditer(tex):
@@ -426,8 +426,8 @@ def _place(text: str, at: int) -> tuple[int, int]:
 def unkatex(md: str) -> list[tuple[int, int, str]]:
     """(line from 0, column from 1, characters) of each formula of a Markdown text that has a character past ASCII
     that KaTeX does not take in math mode with the strict settings of the site, as the µ of $\\mathrm{µF}$. Code,
-    comments, the body of \\text{...}, the unit of \\qty{value}{unit} and the argument of \\unit and \\const are left
-    alone."""
+    comments, the body of \\text{...}, the unit of \\qty{value}{unit} and the argument of \\unit, \\const and \\ce are
+    left alone."""
     text = _masked(md)
     found = []
     for m in _MATH.finditer(text):
@@ -441,9 +441,9 @@ def unkatex(md: str) -> list[tuple[int, int, str]]:
 # ------------------------------------------------------------------ commands of math that a build does not know (S013)
 # The control words of math that both the site and the PDF know: KaTeX of KATEX_VERSION in math mode (site/tex.mjs),
 # and the LaTeX of the PDF (the book class with tex/chemistry3.sty, through Tectonic). Any other control word stops the
-# site build or the PDF build, or both, with "Undefined control sequence". The macros of chb (\const, \qty, \unit) and
-# of the notation registry are not in the list: chb writes them as LaTeX before KaTeX and LaTeX see them. A test checks
-# the list with node and KaTeX (CHB_NODE_DIR) and with tectonic.
+# site build or the PDF build, or both, with "Undefined control sequence". The macros of chb (\const, \qty, \unit, \ce)
+# and of the notation registry are not in the list: chb writes them as LaTeX before KaTeX and LaTeX see them. A test
+# checks the list with node and KaTeX (CHB_NODE_DIR) and with tectonic.
 MATH_WORDS = frozenset("""
 AA Alpha And Bbb Bbbk Beta Big Bigg Biggl Biggm Biggr Bigl Bigm Bigr Box Bumpeq Cap Chi Colonapprox Coloneq Coloneqq
 Colonsim Cup DOTSB DOTSI DOTSX Delta Diamond Doteq Downarrow Epsilon Eqcolon Eqqcolon Eta Finv Game Gamma H Huge Im
@@ -505,7 +505,7 @@ widehat widetilde wp wr xLeftarrow xLeftrightarrow xRightarrow xdef xhookleftarr
 xleftharpoondown xleftharpoonup xleftrightarrow xleftrightharpoons xmapsto xrightarrow xrightharpoondown
 xrightharpoonup xrightleftharpoons yen zeta
 """.split())
-CHB_WORDS = frozenset({"const", "qty", "unit"})
+CHB_WORDS = frozenset({"ce", "const", "qty", "unit"})
 _CONTROL = re.compile(r"\\(?:([A-Za-z]+)|.)", re.S)
 
 
@@ -513,7 +513,7 @@ def unknown_words(md: str, known: set[str] | frozenset[str] = frozenset()) -> li
     """(line from 0, column from 1, word) of each control word in the math of a Markdown text that is not in
     MATH_WORDS, not a macro of chb and not in `known` (the macros of the notation registry, with no backslash), as
     \\foo in $\\foo{x}$. Code, comments, the body of \\text{...}, the unit of \\qty{value}{unit} and the argument of
-    \\unit and \\const are left alone."""
+    \\unit, \\const and \\ce are left alone."""
     text = _masked(md)
     found = []
     for m in _MATH.finditer(text):
@@ -657,8 +657,8 @@ class Converter:
         for line, col, word in unknown_words(md, self.macros):
             self.fault(i + line, "S013", f"\\{word} is not a command of the math of the site (KaTeX) and of the PDF "
                        "(LaTeX), and the build stops there",
-                       "use a command of KaTeX that LaTeX also knows, a macro of chb (\\qty, \\unit, \\const) or a "
-                       "macro of the notation registry", col=col)
+                       "use a command of KaTeX that LaTeX also knows, a macro of chb (\\qty, \\unit, \\const, \\ce) "
+                       "or a macro of the notation registry", col=col)
         for line, col, chars in unkatex(md):
             fix = ", ".join(f"{c} as {KATEX_TEX[c]}" for c in chars if c in KATEX_TEX)
             self.fault(i + line, "S012", f"KaTeX does not take {', '.join(repr(c) for c in chars)} in math, and the "

@@ -15,6 +15,7 @@ from . import codestyle
 from .book import Book
 from .content import Volume
 from .latex import copyright_text, nice
+from .md import _group_end
 from .paths import ASSETS, asset
 from .util import book_accent
 
@@ -100,9 +101,30 @@ _MATHML = [
 ]
 
 
+def _harpoons(tex: str) -> str:
+    """\\xrightleftharpoons[below]{above} of a reaction with the conditions over and under the plain arrow, because
+    texmath does not know it."""
+    out, pos = [], 0
+    for m in re.finditer(r"\\xrightleftharpoons(?![A-Za-z])", tex):
+        k, below = m.end(), ""
+        if tex[k:k + 1] == "[":
+            j = depth = 0
+            for j in range(k + 1, len(tex)):
+                depth += {"{": 1, "}": -1}.get(tex[j], 0)
+                if tex[j] == "]" and depth == 0:
+                    break
+            below, k = tex[k + 1:j], j + 1
+        end = _group_end(tex, k)
+        arrow = rf"\overset{{{tex[k + 1:end - 1]}}}{{\rightleftharpoons}}" if tex[k + 1:end - 1] else \
+            r"\rightleftharpoons"
+        out += [tex[pos:m.start()], rf"\underset{{{below}}}{{{arrow}}}" if below else arrow]
+        pos = end
+    return "".join([*out, tex[pos:]])
+
+
 def mathml_safe(md: str) -> str:
     def span(m: re.Match) -> str:
-        t = m.group(0)
+        t = _harpoons(m.group(0))
         for rx, f in _MATHML:
             t = rx.sub(f, t)
         return t

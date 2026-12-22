@@ -27,7 +27,8 @@ Each diagnostic has a code of the list of codes, a file, a line and a column. Th
    the program of a simulation, the link of a misconception, and the date and the sources of a state; and
    the units check of quantities.py (U001 for quantities.yaml, U002 to U004 for the formulas), and the checks of
    constants.py (U005 for \\qty, U006 for constants.yaml, U007 for \\const, U008 for a constant typed by hand),
-   the check of the examples and estimates of examples.py (N001 to N005), and the safety check of the labs of
+   the check of the examples and estimates of examples.py (N001 to N005), the check of the formulas and equations of
+   chem/check.py (Q001: each \\ce{} parses), and the safety check of the labs of
    safety.py (H001 to H003): a safety block in each home lab, an adult where the lab needs one, and nothing from the
    never list.
 5. A dry run of the web reader of reader.py on the same volumes, in English and in each language of the site, as
@@ -70,6 +71,7 @@ from dataclasses import dataclass
 
 from . import blocks, budget, constants, examples, languages, lean, notation, prose, quantities, safety, style
 from .book import Book
+from .chem import check as chem
 from .content import _line_of
 from .diag import FAULT, WARNING, Diag, Diags
 
@@ -607,6 +609,7 @@ def run_checks(book: Book, codes: list[str] | None = None, web_pages: bool = Tru
         quantities.check_volume(book, v, book.diags, qs)
         constants.check_volume(book, v, book.diags, consts)
         examples.check_volume(book, v, book.diags, qs)
+        chem.check_volume(book, v, book.diags)
         safety.check_volume(book, v, conv, book.diags)
     # the tables of symbols of every volume, also with `codes`: a new form in notation/registry.yaml can take the
     # symbols of a table in another volume (C007, C008), and the check of all the tables takes less than a second
@@ -855,6 +858,7 @@ def check_lang(book: Book, codes: list[str] | None = None, web_pages: bool = Tru
             continue
         _, _, conv = book.markdown(v)
         translation.terms(book, v, conv, book.diags)
+        chem.check_volume(book, v, book.diags)             # Q001 on the translated files
         blocks.check_volume(book, v, conv, book.diags)     # K001 to K005 on the translated files
         safety.check_volume(book, v, conv, book.diags)     # H001 to H003, with the words of the language
         if v.translation.get("total", 0) > v.translation.get("missing", 0):
