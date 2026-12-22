@@ -617,6 +617,24 @@ def test_a_change_of_a_data_file_makes_the_picture_stale(tmp_path):
     assert open(svg, encoding="utf-8").read() == text and not figs.stale(root, plot)
 
 
+def test_a_program_reads_its_data_from_another_folder(tmp_path, monkeypatch):
+    """`chb site sync --root handbook` runs outside the handbook, and the programs open data/... from its root."""
+    root = str(tmp_path / "hb")
+    write(root, {
+        "data/T7/one/extract/x.csv": "1\n",
+        "figs/T7/t7-line.py": '''
+            with open("data/T7/one/extract/x.csv", encoding="utf-8") as f:
+                X = f.read().strip()
+
+            def tikz():
+                return rf"\\draw (0,0) -- ({X},0);"
+            ''',
+    })
+    monkeypatch.chdir(tmp_path)
+    assert figs.run("hb", "T7") == (1, [])
+    assert os.getcwd() == os.path.realpath(tmp_path)
+
+
 def test_a_record_with_the_hash_of_all_the_helpers_is_current(tmp_path):
     """mhb 0.2.16 and before hashed all the helpers _*.py of the folder. Those records stay current, so no picture
     needs a new commit; `chb figs` writes the new hash."""
