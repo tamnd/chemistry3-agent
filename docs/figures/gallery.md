@@ -599,6 +599,94 @@ def complex_plane(c):
     la.complex_plane(c, 2 + 1j)
 ```
 
+## mechanisms.py
+
+Mechanisms from records (chb.figlib.molecules, chb.mechanism): curved arrows that the check follows.
+
+### fig-sn2
+
+One step with two arrows. Each arrow starts at electrons, and the check moves them and finds the product of the record.
+
+![fig-sn2](fig-sn2.png)
+
+```python
+@figure("fig-sn2", size=(WIDE, 1.0),
+        alt="A lone pair of the hydroxide ion goes to the carbon of bromomethane, and the pair of the C-Br bond goes "
+            "to Br. The products are methanol and the bromide ion.")
+def sn2(c):
+    molecules.steps(c, molecules.mechanism("mechanisms/sn2-bromomethane.yaml"), letters=(2,))
+```
+
+### fig-proton-transfer
+
+The arrow goes from the lone pair to the proton. A record with an arrow that starts at the proton is an error.
+
+![fig-proton-transfer](fig-proton-transfer.png)
+
+```python
+@figure("fig-proton-transfer", size=(WIDE, 1.0),
+        alt="A lone pair of water goes to the hydrogen of hydrogen chloride, and the pair of the H-Cl bond goes to Cl. "
+            "The products are the oxonium ion and the chloride ion.")
+def proton_transfer(c):
+    molecules.steps(c, molecules.mechanism("mechanisms/proton-transfer.yaml"))
+```
+
+### fig-ester-hydrolysis
+
+Four states in two lines. The record names no lone pair: the drawing and the check count them from the bonds and the charges.
+
+![fig-ester-hydrolysis](fig-ester-hydrolysis.png)
+
+```python
+@figure("fig-ester-hydrolysis", size=(FULL, 2.4),
+        alt="Three steps: hydroxide adds to the carbon of the C=O group of ethyl ethanoate; the double bond comes back "
+            "and the ethoxide ion leaves; ethoxide takes the proton of ethanoic acid.")
+def ester_hydrolysis(c):
+    molecules.steps(c, molecules.mechanism("mechanisms/ester-hydrolysis.yaml"), rows=(2, 2))
+```
+
+### fig-benzene-kekule
+
+Two drawings of one molecule, with the sign `<->`. The arrows move three pairs round the ring.
+
+![fig-benzene-kekule](fig-benzene-kekule.png)
+
+```python
+@figure("fig-benzene-kekule", size=(WIDE, 1.1),
+        alt="Benzene with its double bonds in the two possible sets of places, a double-headed arrow between them, and "
+            "three curved arrows that move the pairs.")
+def benzene_kekule(c):
+    molecules.steps(c, molecules.mechanism("mechanisms/benzene-kekule.yaml"))
+```
+
+### fig-chlorination
+
+Half arrows, with one electron each. HCl leaves after the first step and Cl2 comes in, and the record says so.
+
+![fig-chlorination](fig-chlorination.png)
+
+```python
+@figure("fig-chlorination", size=(FULL, 1.0),
+        alt="A chlorine atom takes a hydrogen atom from methane; the methyl radical takes a chlorine atom from Cl2. "
+            "Half arrows move one electron each.")
+def chlorination(c):
+    molecules.steps(c, molecules.mechanism("mechanisms/methane-chlorination.yaml"), letters=(3,))
+```
+
+### fig-addition
+
+An arrow from a double bond, then an arrow to the carbon of a carbocation.
+
+![fig-addition](fig-addition.png)
+
+```python
+@figure("fig-addition", size=(FULL, 1.5),
+        alt="The double bond of propene takes the proton of hydrogen bromide. The bromide ion then adds to the "
+            "carbocation, and the product is 2-bromopropane.")
+def addition(c):
+    molecules.steps(c, molecules.mechanism("mechanisms/propene-hbr.yaml"))
+```
+
 ## physics.py
 
 Gallery: the physics kit (forces, set-ups, fields, circuits, data and orbits).
@@ -969,4 +1057,110 @@ def grid_icons(a, b):
     s.apple(b, (4.2, 0.2), s=1.0)
     s.coin(b, (5.6, 0.2), s=1.0, value="5")
     b.caption = "icons"
+```
+
+## structures.py
+
+Molecules from records (chb.figlib.molecules): skeletal, wedge, Lewis and Newman drawings, and reactions.
+
+### fig-skeletal
+
+Two molecules as organic chemists draw them. The places of the atoms come from the records, and a group can stand out in the accent.
+
+![fig-skeletal](fig-skeletal.png)
+
+```python
+@figure("fig-skeletal", size=(FULL, 1.7), panels=2, share=False,
+        alt="Caffeine, C8H10N4O2, as two rings that share a side, with four N, two O and three CH3 groups at the "
+            "corners. Aspirin, C9H8O4, as a benzene ring with an acid group and an ester group; the ester "
+            "group is marked.")
+def skeletal(a, b):
+    molecules.skeletal(a, molecules.structure("structures/caffeine.yaml"))
+    a.caption = "caffeine"
+    molecules.skeletal(b, molecules.structure("structures/aspirin.yaml"), highlight=(2, 3, 4))
+    b.caption = "aspirin and its ester group"
+```
+
+### fig-wedge
+
+The two hands of carvone. The wedge is computed from the hand in the SMILES and the places on the page.
+
+![fig-wedge](fig-wedge.png)
+
+```python
+@figure("fig-wedge", size=(FULL, 1.7), panels=3, share=False,
+        alt="(R)-carvone and (S)-carvone, the same skeleton with the side group on a solid wedge in one and on a "
+            "hashed wedge in the other. (R)-butan-2-ol with its hydrogen drawn.")
+def wedge(r, s, b):
+    molecules.skeletal(r, molecules.structure("structures/carvone-r.yaml"))
+    r.caption = "(R)-carvone"
+    molecules.skeletal(s, molecules.structure("structures/carvone-s.yaml"))
+    s.caption = "(S)-carvone"
+    molecules.skeletal(b, molecules.structure("structures/butan-2-ol-r.yaml"), h=(3,), highlight=(3,))
+    b.caption = "(R)-butan-2-ol"
+```
+
+### fig-lewis
+
+Each line is two electrons and each dot is one. The record says how many lone pairs each atom has, and the check compares the total with the valence electrons.
+
+![fig-lewis](fig-lewis.png)
+
+```python
+@figure("fig-lewis", size=(FULL, 1.5), panels=5, ratios=(1, 1.1, 1.2, 1.1, 1.2), share=False,
+        alt="Lewis structures: water with two lone pairs on O, ammonia with one on N, carbon dioxide with two double "
+            "bonds, the nitrate ion with 24 electrons and three formal charges, and the methyl radical with one dot.")
+def lewis(w, a, c, n, m):
+    for canvas, name in ((w, "water"), (a, "ammonia"), (c, "carbon-dioxide"), (n, "nitrate"), (m, "methyl")):
+        molecule = molecules.structure(f"structures/{name}.yaml")
+        molecules.lewis(canvas, molecule)
+        canvas.caption = molecule.name
+```
+
+### fig-newman
+
+Butane along the bond between its middle carbons. The near carbon is the dot and the far one is the circle.
+
+![fig-newman](fig-newman.png)
+
+```python
+@figure("fig-newman", size=(WIDE, 1.75), panels=3,
+        alt="Butane seen along its middle bond: anti, with the two CH3 groups on opposite sides; gauche, with an angle "
+            "of 60 degrees between them; and eclipsed, with one behind the other.")
+def newman(a, g, e):
+    butane = molecules.structure("structures/butane.yaml")
+    for c, angle, words in ((a, 180, "anti"), (g, 60, "gauche"), (e, 0, "eclipsed")):
+        molecules.newman(c, butane, bond=(2, 3), torsion=(1, 4), angle=angle, highlight=(1, 4))
+        c.caption = words
+```
+
+### fig-reaction
+
+A reaction in one line. The row stops with an error when the atoms or the charge do not balance.
+
+![fig-reaction](fig-reaction.png)
+
+```python
+@figure("fig-reaction", size=(FULL, 1.0),
+        alt="Ethanoic acid and ethanol in equilibrium with ethyl ethanoate and water.")
+def reaction(c):
+    acid, alcohol, ester, water = (molecules.structure(f"structures/{n}.yaml") for n in
+                                   ("ethanoic-acid", "ethanol", "ethyl-ethanoate", "water"))
+    molecules.row(c, [acid, "+", alcohol, "<=>", ester, "+", water])
+```
+
+### fig-atom-numbers
+
+`numbers=True` helps the writer: it shows the numbers that `highlight`, `h`, `letters` and `pairs` take. A ring can also have a circle in place of its double bonds.
+
+![fig-atom-numbers](fig-atom-numbers.png)
+
+```python
+@figure("fig-atom-numbers", size=(WIDE, 1.3), panels=2, share=False,
+        alt="Ethyl ethanoate with the numbers 1 to 6 beside its atoms, and benzene with a circle in the ring.")
+def atom_numbers(e, b):
+    molecules.skeletal(e, molecules.structure("structures/ethyl-ethanoate.yaml"), numbers=True)
+    e.caption = "the numbers of the atoms"
+    molecules.skeletal(b, molecules.structure("structures/benzene.yaml"), aromatic="circle")
+    b.caption = "benzene with a circle"
 ```

@@ -1,0 +1,10 @@
+id: proton-transfer
+name: hydrogen chloride and water
+states:
+  - smiles: "[OH2:1].[H:2][Cl:3]"
+    xy: {1: [0, 0], 2: [1.5, 0], 3: [2.5, 0]}
+    arrows:
+      - {from: 1, to: 1-2}
+      - {from: 2-3, to: 3}
+  - smiles: "[OH2+:1][H:2].[Cl-:3]"
+    xy: {1: [0, 0], 2: [1, 0], 3: [2.2, 0]}

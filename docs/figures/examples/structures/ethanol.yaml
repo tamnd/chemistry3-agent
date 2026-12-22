@@ -1,0 +1,11 @@
+id: ethanol
+name: ethanol
+formula: C2H6O
+charge: 0
+smiles: "CCO"
+layout:
+  by: rdkit 2026.09.3
+  xy:
+    - [-0.866, -0.167]
+    - [0, 0.333]
+    - [0.866, -0.167]
