@@ -1,3 +1,0 @@
-- Changed: The figure bar (F004) judges the mean over the pages of the opening, the sections and the labs, without the notes, the summary, the problems and the answers. At the high school and undergraduate levels a page with no figure is information in `chb figs --count`, not a warning. Build a volume again to count the pages of its text.
-- Fixed: `@fig:` can name a figure of `solutions.md`, and `@eq:` and the other labels work there too.
-- Fixed: `chb check` finds a reference to a concept with a wrong form, as `[[id> |text]]`, which prints as it stands (S004).
