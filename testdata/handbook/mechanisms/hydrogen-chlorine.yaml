@@ -1,0 +1,20 @@
+id: hydrogen-chlorine
+name: the chain of hydrogen and chlorine
+states:
+  - smiles: "[Cl:1].[H:2][H:3]"
+    xy: {1: [0, 0], 2: [1.6, 0], 3: [2.6, 0]}
+    arrows:
+      - {from: 1, to: 1-2, electrons: 1}
+      - {from: 2-3, to: 1-2, electrons: 1}
+      - {from: 2-3, to: 3, electrons: 1}
+  - smiles: "[H:3].[Cl:4][Cl:5]"
+    enters: [4, 5]
+    leaves: [1, 2]
+    xy: {3: [0, 0], 4: [1.6, 0], 5: [2.6, 0]}
+    arrows:
+      - {from: 3, to: 3-4, electrons: 1}
+      - {from: 4-5, to: 3-4, electrons: 1}
+      - {from: 4-5, to: 5, electrons: 1}
+  - smiles: "[H:3][Cl:4].[Cl:5]"
+    xy: {3: [0, 0], 4: [1, 0], 5: [2.2, 0]}
+sources: [rodebush1933]

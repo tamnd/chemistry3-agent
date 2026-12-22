@@ -8,6 +8,8 @@ Each integer has exactly one of the two parities, and the last digit tells which
 
 Two odd numbers add to an even number, and a sum is odd when it has an odd count of odd terms.
 
+In most molecules the electrons are in pairs. A chain of steps carries one loose electron from atom to atom.
+
 | Symbol | Meaning | Section |
 | --- | --- | --- |
 | $\Z$ | the integers | @sec:even-and-odd |

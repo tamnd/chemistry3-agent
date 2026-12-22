@@ -117,15 +117,20 @@ div.box.informal { background: #F2F5FD; border-color: #A6B8EE; }
 div.box.informal div.boxtitle { color: #1A3FAF; border-color: #A6B8EE; background: #F2F5FD; }
 div.box.lean { background: #FFFFFF; border-color: #C9C9C9; }
 div.box.lean div.boxtitle { color: #555; border-color: #C9C9C9; background: #FFFFFF; }
-/* the science blocks: a law has a rule at its left; a lab, its safety box, a simulation, a misconception and a state
-   are boxes */
+/* the science blocks: a law and a reaction have a rule at their left; a lab, its safety box, a simulation, a mechanism,
+   a substance, a misconception and a state are boxes */
 div.stmt.law { border-left: 2px solid #6F8FD8; padding-left: 0.8em; }
+div.stmt.reaction { border-left: 2px solid #8E88DF; padding-left: 0.8em; }
 div.box.lab { background: #F0F8F7; border-color: #8CC5BE; }
 div.box.lab div.boxtitle { color: #0F766E; border-color: #8CC5BE; background: #F0F8F7; }
 div.box.safety { background: #FDF3F3; border-color: #E3A0A0; }
 div.box.safety div.boxtitle { color: #B91C1C; border-color: #E3A0A0; background: #FDF3F3; }
 div.box.simulation { background: #F7F4FE; border-color: #C3B1F0; }
 div.box.simulation div.boxtitle { color: #6D28D9; border-color: #C3B1F0; background: #F7F4FE; }
+div.box.mechanism { background: #F6F5FD; border-color: #BDB9EE; }
+div.box.mechanism div.boxtitle { color: #4338CA; border-color: #BDB9EE; background: #F6F5FD; }
+div.box.substance { background: #FCF9F0; border-color: #D8C28A; }
+div.box.substance div.boxtitle { color: #854D0E; border-color: #D8C28A; background: #FCF9F0; }
 div.box.misconception { background: #FDF6EE; border-color: #E2B98A; }
 div.box.misconception div.boxtitle { color: #8A3F06; border-color: #E2B98A; background: #FDF6EE; }
 div.box.state { background: #F5F7F9; border-color: #B4BECB; }

@@ -1,0 +1,2 @@
+- Added: The blocks `reaction`, `mechanism` and `substance`, with a number, in the PDF, the EPUB and the web reader and in English and Vietnamese. The card of a substance takes the formula, the molar mass, the CAS number, the state and the hazards from its record in `substances/`.
+- Added: `chb check` finds a reaction with no equation (K010), a species with no record (K011), a mechanism whose steps do not add up to its reaction (K012) or that cites no evidence (K013), and a substance with no record (K014).
