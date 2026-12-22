@@ -3,3 +3,5 @@
 - Fixed: In the PDF, the title of a box and the grey lines under it stay on the page of the first lines of its text.
 - Fixed: In the PDF, the head of an algorithm has a space above it and starts at the margin.
 - Fixed: A Vietnamese PDF writes "tr." in front of the page of a link, not "p.".
+- Fixed: In an EPUB, a number with a decimal comma has no space after the comma.
+- Fixed: In an EPUB, the head of an algorithm starts at the margin, and the line numbers stand in one column.

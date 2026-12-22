@@ -105,10 +105,12 @@ local function algorithm(el)
         table.insert(out, pandoc.RawBlock("latex", "\\chbpli{" .. num .. "}{" .. depth .. "}{" ..
           latex_inlines(rest) .. "}"))
       else
-        local inl = { pandoc.Span({ pandoc.Str(num) }, { class = "ln" }) }
+        -- the number stays at the left, as in the PDF: its margin makes the depth (0.7em, the size of .ln)
+        local wide = 2.2 + 1.4 * depth
+        local inl = { pandoc.Span({ pandoc.Str(num) }, { class = "ln", style = "margin-right: " .. 2 * depth .. "em" }) }
         for _, x in ipairs(rest) do table.insert(inl, x) end
         table.insert(out, pandoc.Div({ pandoc.Plain(inl) },
-          { class = "algline", style = "padding-left: " .. (2.2 + 1.4 * depth) .. "em" }))
+          { class = "algline", style = "padding-left: " .. wide .. "em; text-indent: -" .. wide .. "em" }))
       end
     else
       table.insert(out, b)
@@ -196,8 +198,16 @@ function Span(el)
   if not is_latex then
     el.attributes["latex-cmd"] = nil
     if cmd == "chbsthead" then return pandoc.Strong(el.content) end
+    if cmd == "chbalghead" then el.classes = { "alghead" } end
     if cmd == "chbalcm" then table.insert(el.content, 1, pandoc.Str("▷ ")) end
     return el
+  end
+end
+
+-- EPUB: the head of an algorithm is a block, so that it has no indent of a paragraph and a space above it
+function Para(el)
+  if not is_latex and #el.content == 1 and el.content[1].t == "Span" and has(el.content[1], "alghead") then
+    return pandoc.Div({ pandoc.Plain(el.content[1].content) }, { class = "alghead" })
   end
 end
 
