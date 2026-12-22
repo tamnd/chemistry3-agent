@@ -283,6 +283,7 @@ git clone https://github.com/tamnd/chemistry3 ../chemistry3
 chb site gen --site ../chemistry3            # write the computed figures and tables into the pages of shell/
 chb site build --site ../chemistry3 --check  # assemble ../chemistry3/public/, render the math with KaTeX, check the pages
 chb site check --site ../chemistry3          # check public/ as it is
+chb site figures --site ../chemistry3        # use each moving figure of public/ in a browser
 chb site deploy --site ../chemistry3         # build, check, then npx -y wrangler@4 deploy
 chb site deploy --site ../chemistry3 --dry-run  # the same, but wrangler uploads nothing
 ```
@@ -290,6 +291,8 @@ chb site deploy --site ../chemistry3 --dry-run  # the same, but wrangler uploads
 The build needs Python 3, rsync, and Node with npm. It installs KaTeX from `site/package-lock.json` with `npm ci` into `$CHB_NODE_DIR` (default `~/.cache/chb/node`), once for each version of the lock file. `tex.mjs` replaces each `<span class="tex">` and `<div class="tex-d">` of a page with the output of KaTeX, and keeps the punctuation after a formula on its line in a `<span class="nobr">`. `check_site.py` fails on a broken local link, a page without language, title or main landmark, an inline script or style, math that KaTeX did not render, a dash, a word of the banned list of `chb check` on a page outside the reader (the handbook's `style/banned.yaml` with `--root` or `$CHB_ROOT`, else the list of chb), a style or script link without the hash of its file, or a style attribute outside KaTeX (the covers and the spines take their colours from the classes `cloth-<code>` of `covers-<hash>.css`). After the math, `fingerprint.py` gives each link to a `.css` or `.js` file of the site the query `?v=<hash of the file>`, so that a browser never keeps an old style sheet; the pages of tamnd/chemistry3 need no hand-set `?v=`. `chb site check` and `chb site build --check` also check the Content-Security-Policy of `_headers` against what the pages load (`chb/csp.py`).
 
 The deploy needs `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. When they are not in the environment, `site/deploy.sh` reads them from `$HOME/data/.env`, or from the file in `CHEMISTRY3_ENV`. It never prints them, and it gives wrangler no other name of that file. Each script also runs without `chb`, for example `bash site/build.sh --check ../chemistry3`.
+
+`chb site figures` opens each moving figure of `public/` in headless Chrome, in English and in Vietnamese, and uses it as a reader does: it moves each slider to both ends and the middle, turns the figures that turn, and presses each button. It gives a fault for a figure that does not start, an error in the console, `NaN`, `Infinity` or `undefined` in a visible text, a label outside the picture, a control that does not change the picture, and a Reset that does not bring the start picture back. It needs the extra `browser` (`chb[browser]`, which is playwright) and Chrome; `--browser chromium|firefox|webkit` takes a browser of playwright. `--only NAME` runs one figure, `--json FILE` and `--summary FILE` write the list, and `--fail` makes exit code 1 of a fault.
 
 ### The reader
 
