@@ -1,1 +1,0 @@
-- Fixed: A long readout of a moving figure wraps on a phone. Before, it ran out of the page and the number was cut.

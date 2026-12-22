@@ -1,3 +1,0 @@
-- Added: `chb check` gives a fault for a character in the words of `\text{...}` that KaTeX does not take (S012), as the arrow of `\text{A → B}`. Before, only the build of the site found it.
-- Added: `chb check` gives a fault for `--` or a dash in a field of a record of `refs/` that is printed (R006), and for `--` in prose (W001). Pandoc prints them as a dash, and the build of the site stops there.
-- Fixed: A DOI with two hyphens has no dash in the list of works cited.
