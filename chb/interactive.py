@@ -21,6 +21,7 @@ the bundle in Node.
 from __future__ import annotations
 
 import html
+import io
 import json
 import os
 import re
@@ -102,13 +103,27 @@ def load(folder: str) -> tuple[Figure | None, list[str]]:
             faults.append(f"{where}: {os.path.basename(p)} is missing")
     if faults:
         return None, faults
+    fig, bad = _load(folder, *(open(p, encoding="utf-8").read() for p in (path, script)))
+    return fig, list(bad)
+
+
+@lru_cache(maxsize=4096)
+def _load(folder: str, text: str, code: str) -> tuple[Figure | None, tuple[str, ...]]:
+    """The figure of a folder from the text of its two files. One run asks for the registry at each page that shows a
+    moving figure, so a figure is read as YAML once and again only when a file of it changes. Nobody changes a Figure
+    after this."""
+    name = os.path.basename(os.path.normpath(folder))
+    where = f"{FOLDER}/{name}"
+    faults: list[str] = []
+    stream = io.StringIO(text)
+    stream.name = os.path.join(folder, "figure.yaml")       # for the message of a YAML error
     try:
-        data = yaml.safe_load(open(path, encoding="utf-8")) or {}
+        data = yaml.safe_load(stream) or {}
     except yaml.YAMLError as e:
-        return None, [f"{where}/figure.yaml: {e}"]
+        return None, (f"{where}/figure.yaml: {e}",)
     if not isinstance(data, dict):
-        return None, [f"{where}/figure.yaml: the file must be a mapping"]
-    if not re.search(r"""chbFigure\(\s*["']""" + re.escape(name) + r"""["']""", open(script, encoding="utf-8").read()):
+        return None, (f"{where}/figure.yaml: the file must be a mapping",)
+    if not re.search(r"""chbFigure\(\s*["']""" + re.escape(name) + r"""["']""", code):
         faults.append(f'{where}/figure.js: it must call chbFigure("{name}", ...)')
     fig = Figure(name, folder)
     for i, x in enumerate(data.get("inputs") or []):
@@ -175,7 +190,7 @@ def load(folder: str) -> tuple[Figure | None, list[str]]:
     unknown = set(data) - {"inputs", "readout", "say", "checks", "sim", "uses"}
     if unknown:
         faults.append(f"{where}/figure.yaml: unknown keys {', '.join(sorted(unknown))}")
-    return (None if faults else fig), faults
+    return (None if faults else fig), tuple(faults)
 
 
 def folders(root: str | None) -> list[str]:
@@ -363,7 +378,13 @@ process.stdin.on("data", (c) => { data += c; }).on("end", async () => {
         for (const k of f.readout) {
           if (m[k] === undefined) out.push(`${f.name}: the model gives no ${k} for the readout`);
         }
-        if (m.say && !f.say.includes(m.say)) out.push(`${f.name}: the model says ${m.say}, which is not in say:`);
+        if (m.say && !(m.say in f.say)) out.push(`${f.name}: the model says ${m.say}, which is not in say:`);
+      }
+      const holes = Object.values(f.say[m.say] || {}).join(" ").match(/\{[A-Za-z_]\w*\}/g) || [];
+      for (const k of new Set(holes)) {
+        if (!(k.slice(1, -1) in m) && !(k.slice(1, -1) in v)) {
+          out.push(`${f.name}: ${what}: the sentence ${m.say} has ${k}, which is no value of the model and no input`);
+        }
       }
       for (const [k, want] of Object.entries(c.out)) {
         const got = m[k];
@@ -407,7 +428,7 @@ def check_models(figs: dict[str, Figure], node: str | None = None, go: str | Non
                {"name": f.name, "script": os.path.abspath(f.script), "checks": f.checks, "sim": f.sim,
                 "uses": f.uses and os.path.abspath(os.path.join(shipped(), f"{f.uses}.js")),
                 "start": {x["key"]: x["start"] for x in f.inputs}, "readout": [x["key"] for x in f.readout],
-                "say": list(f.say)} for f in figs.values()]}
+                "say": f.say} for f in figs.values()]}
     if bundles and job["exec"] is None:
         return faults + [f"{f.name}: no wasm_exec.js of Go to run the bundle {f.sim}" for f in figs.values() if f.sim]
     r = subprocess.run([node, "-e", NODE_CHECK], input=json.dumps(job), capture_output=True, text=True, timeout=300)

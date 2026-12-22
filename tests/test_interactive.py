@@ -108,14 +108,21 @@ def test_a_model_that_misses_a_check_is_a_fault(tmp_path):
     figure(tmp_path / "interactive", "throws", GOOD, 'chbFigure("throws", {view: "0 0 1 1", model: function () '
                                                      '{ throw new Error("no model"); }, draw: function () {}});\n')
     figure(tmp_path / "interactive", "no-readout", GOOD.replace("key: x", "key: y").replace("x: 6", "y: 6"))
+    said = GOOD.replace("checks:", 'say:\n  one: {en: "At {a} it is {x}, or {z}.", vi: "Ở {a}: {x}, {z}."}\nchecks:')
+    figure(tmp_path / "interactive", "hole", said, 'chbFigure("hole", {view: "0 0 1 1", model: function (v) '
+                                                   '{ return {x: v.a * 2, say: "one"}; }, '
+                                                   'draw: function () { return ""; }});\n')
     figs, faults = interactive.registry(str(tmp_path))
     assert faults == []
-    local = {n: f for n, f in figs.items() if n in ("good", "wrong", "throws", "no-readout")}
+    local = {n: f for n, f in figs.items() if n in ("good", "wrong", "throws", "no-readout", "hole")}
     out = interactive.check_models(local)
     assert "wrong: check 1: x is 6, not 7" in out
     assert any(x.startswith("throws: the start values: no model") for x in out)
     assert "no-readout: the model gives no y for the readout" in out
     assert not any(x.startswith("good:") for x in out)
+    assert [x for x in out if x.startswith("hole:")] == [
+        f"hole: {w}: the sentence one has {{z}}, which is no value of the model and no input"
+        for w in ("the start values", "check 1")]
 
 
 @needs_node
@@ -174,18 +181,20 @@ def test_the_crowd_follows_the_curve():
 @needs_node
 def test_a_negative_readout_has_the_true_minus():
     """num() of figures.js writes a negative number with U+2212 and the decimal mark of the page, in a cell of the
-    readout and in a text of figure.yaml; a number that rounds to zero has no sign."""
+    readout and in a text of figure.yaml; a number that rounds to zero has no sign. A text also
+    takes {key} from the inputs, when the model has no such key: "At {T} K" of three figures stood so on the page."""
     script = """
 const rt = require(process.argv[1]);
 const out = [rt.num(-1.734, 2, false), rt.num(-1.734, 2, true), rt.num(-12, 0, false), rt.num(2.5, 1, true),
              rt.num(-0.001, 2, false), rt.num(-0.4, 0, true), rt.num(null, 2, false),
-             rt.fill("E = {E} J", {E: -1.734}, {E: 2}, true), rt.fill("E = {E} J", {E: -1.734}, {E: 2}, false)];
+             rt.fill("E = {E} J", {E: -1.734}, {}, {E: 2}, true), rt.fill("E = {E} J", {E: -1.734}, {}, {E: 2}, false),
+             rt.fill("{T} K, {E}, {x}", {E: 1.5}, {T: 300, E: 9}, {E: 1}, false)];
 process.stdout.write(JSON.stringify(out));
 """
     r = subprocess.run([NODE, "-e", script, os.path.join(interactive.shipped(), "figures.js")],
                        capture_output=True, text=True, check=True)
     assert json.loads(r.stdout) == ["\u22121.73", "\u22121,73", "\u221212", "2,5", "0.00", "0", "∞",
-                                    "E = \u22121,73 J", "E = \u22121.73 J"]
+                                    "E = \u22121,73 J", "E = \u22121.73 J", "300 K, 1.5, {x}"]
 
 
 def test_the_controls_of_a_figure():
@@ -307,3 +316,28 @@ def test_a_page_with_a_moving_figure_loads_whole_from_its_pack():
     pack = website.pack_module()
     assert pack.MOVING.search(b'<figure id="fig-a" class="fig" data-figure="fade">')
     assert not pack.MOVING.search(b'<figure id="fig-a" class="fig">')
+
+
+def test_a_figure_is_read_once_until_a_file_of_it_changes(tmp_path, monkeypatch):
+    folder = tmp_path / "interactive" / "count"
+    folder.mkdir(parents=True)
+    text = ("inputs:\n  - {key: n, label: Number, min: 0, max: 4, step: 1, start: 1}\n"
+            "checks:\n  - {in: {n: 2}, out: {}}\n")
+    (folder / "figure.yaml").write_text(text, encoding="utf-8")
+    (folder / "figure.js").write_text('chbFigure("count", {});\n', encoding="utf-8")
+    reads = []
+    read = interactive.yaml.safe_load
+    monkeypatch.setattr(interactive.yaml, "safe_load", lambda s: reads.append(s.name) or read(s))
+    for _ in range(3):
+        fig, faults = interactive.load(str(folder))
+        assert fig.inputs[0]["max"] == 4 and faults == []
+    assert reads == [str(folder / "figure.yaml")]
+    (folder / "figure.yaml").write_text(text.replace("max: 4", "max: 5"), encoding="utf-8")
+    assert interactive.load(str(folder))[0].inputs[0]["max"] == 5
+    (folder / "figure.yaml").write_text("inputs: [1\n", encoding="utf-8")
+    fig, faults = interactive.load(str(folder))
+    assert fig is None and "interactive/count/figure.yaml:" in faults[0] and str(folder) in faults[0]
+    (folder / "figure.yaml").write_text(text, encoding="utf-8")
+    (folder / "figure.js").write_text('chbFigure("other", {});\n', encoding="utf-8")
+    bad = ['interactive/count/figure.js: it must call chbFigure("count", ...)']
+    assert interactive.load(str(folder)) == (None, bad)

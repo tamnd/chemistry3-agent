@@ -7,7 +7,7 @@
                [--count [--format json]]
     chb number [--volume A1|all]
     chb i18n status [--lang vi|all] [--volume A1|all] [--files]
-    chb site build|check|gen|deploy|pages|sync [--site DIR]   (the website, see chb/website.py)
+    chb site build|check|figures|gen|deploy|pages|sync [--site DIR]   (the website, see chb/website.py)
     chb release vX.Y.Z [--dry-run]                             (a GitHub release, see chb/release.py)
     chb publish [--dry-run] [--release vX.Y.Z|patch]          (all steps from clean clones, see chb/publish.py)
     chb roadmap check|regen|print CMD [--plan DIR]           (the roadmap of the plan, see chb/roadmap.py)

@@ -1,6 +1,6 @@
 [project]
 name = "chb"
-version = "0.1.9"
+version = "0.1.10"
 description = "The builder of Chemistry 3.0: checks the source of the handbook and writes its volumes as PDF and EPUB"
 readme = "README.md"
 requires-python = ">=3.14"
@@ -10,6 +10,7 @@ authors = [{ name = "Duc-Tam Nguyen" }]
 dependencies = ["PyYAML>=6.0.4", "Pillow>=13", "fonttools>=4.69", "numpy>=2.3"]
 
 [project.optional-dependencies]
+browser = ["playwright>=1.66"]
 plots = ["matplotlib>=3.10"]
 structures = ["rdkit>=2026.9.3"]
 

@@ -85,6 +85,7 @@ from . import (
     languages,
     lean,
     notation,
+    procs,
     prose,
     quantities,
     registry,
@@ -120,6 +121,32 @@ class Allowance:
         return f"{self.path}:{self.line}: {', '.join(self.codes)} allowed ({self.used}): {self.reason}"
 
 
+class Part:
+    """A part of a check that needs no other part: `do(diags)` adds its diagnostics to the list of its book, and gives
+    None or the works that it cites. `size` says about how long it takes, against the other parts."""
+
+    def __init__(self, book: Book, do, size: float = 1):
+        self.book, self.do, self.size = book, do, size
+
+    def __call__(self) -> tuple[list[Diag], object]:
+        diags = self.book.diags         # the same list that the converter of the book writes to
+        mark = len(diags)
+        try:
+            extra = self.do(diags)
+            return diags[mark:], extra
+        finally:
+            del diags[mark:]
+
+
+def _run_parts(diags: Diags, parts: list[Part]) -> list[object]:
+    """Run the parts in processes side by side (procs.py), and add their diagnostics to `diags` in the order of
+    `parts`, so that the result is the same with one process. The second value of each part."""
+    done = procs.run(parts, sizes=[p.size for p in parts])
+    for found, _ in done:
+        diags.extend(found)
+    return [extra for _, extra in done]
+
+
 def _files(book: Book):
     """(path, relative path) of each Markdown and YAML file under content/."""
     base = os.path.join(book.root, "content")
@@ -143,16 +170,30 @@ def _style_salt(book: Book) -> bytes:
     return h.digest()
 
 
-def _style(book: Book, diags: Diags):
+STYLE_PART = 400_000      # bytes of text in one part of the style rules, about 2 s
+
+
+def _style_parts(book: Book) -> list[Part]:
+    """The style rules on the files under content/, in groups of files."""
+    words = functools.cache(lambda: prose.load_words(book.root, book.s.lang))
+    salt = _style_salt(book)
+    groups: list[tuple[list[tuple[str, str]], int]] = []
+    for path, rel in _files(book):
+        size = os.path.getsize(path)
+        if not groups or groups[-1][1] + size > STYLE_PART:
+            groups.append(([], 0))
+        groups[-1] = (groups[-1][0] + [(path, rel)], groups[-1][1] + size)
+    return [Part(book, functools.partial(_style, files, words, salt), n / STYLE_PART) for files, n in groups]
+
+
+def _style(files: list[tuple[str, str]], words, salt: bytes, diags: Diags) -> None:
     """W001 and the faults of prose.py, file by file. The faults of a file are kept in check_store()/style/ by the
     sha256 of its text and of _style_salt(), so a check after a change of one chapter reads the style of that
     chapter only (CHB_NO_CHECK_CACHE=1 reads all again)."""
     import hashlib
-    words = None
-    salt = _style_salt(book)
     keep = os.environ.get("CHB_NO_CHECK_CACHE", "") in ("", "0")
     top = os.path.join(check_store(), "style")
-    for path, rel in _files(book):
+    for path, rel in files:
         raw = open(path, "rb").read()
         md = rel.endswith(".md")
         k = hashlib.sha256(salt + (b"md" if md else b"yaml") + b"\0" + raw).hexdigest()
@@ -166,8 +207,7 @@ def _style(book: Book, diags: Diags):
             text = raw.decode("utf-8")
             found = style.check_text(text, md)
             if md:
-                words = words or prose.load_words(book.root, book.s.lang)
-                found += prose.check(text, words)
+                found += prose.check(text, words())
             with contextlib.suppress(OSError):
                 os.makedirs(os.path.dirname(f_), exist_ok=True)
                 tmp = f"{f_}.{os.getpid()}"
@@ -683,53 +723,60 @@ def run_checks(book: Book, codes: list[str] | None = None, web_pages: bool = Tru
     web reader on the volumes (P001)."""
     if book.lang is not None:
         return check_lang(book, codes, web_pages)
-    _style(book, book.diags)
-    book.collect()
-    cited: set[str] = set()
+    parts = _style_parts(book)
     all_codes = [v.code for v in book.volumes]
+    mark = len(book.diags)
+    book.collect()
     qs = quantities.load(book.root, book.diags)
     consts = constants.check_file(book.root, book.diags)
     tables = thermo.load(book.root, book.diags)
-    for v in book.volumes:
-        if codes is not None and v.code not in codes:
-            continue
+    first = book.diags[mark:]               # these come after the diagnostics of the style, in the order of the parts
+    del book.diags[mark:]
+    parts.append(Part(book, lambda out: out.extend(first)))
+
+    def volume(v, out: Diags) -> set[str]:
         _, _, conv = book.markdown(v)
-        cited |= conv.cited_all
-        _concepts(book, v, conv, book.diags)
-        _anatomy(v, book.diags)
-        _summary_length(v, book.diags)
-        _views(v, conv, book.diags)
-        budget.check(book.root, v, all_codes, book.diags)
-        figbar.check(book.root, v, all_codes, book.diags)
-        _pictures(book, v.code, book.diags)
-        _label_sizes(book, v.code, book.diags)
-        lean.check_volume(book, v, conv, book.diags)
-        blocks.check_volume(book, v, conv, book.diags)
-        quantities.check_volume(book, v, book.diags, qs)
-        constants.check_volume(book, v, book.diags, consts)
-        examples.check_volume(book, v, book.diags, qs, tables)
-        chem.check_volume(book, v, book.diags)
-        safety.check_volume(book, v, conv, book.diags)
-    # the tables of symbols of every volume, also with `codes`: a new form in notation/registry.yaml can take the
-    # symbols of a table in another volume (C007, C008), and the check of all the tables takes less than a second
-    for v in book.volumes:
-        homes: dict[str, list[str]] = {}
-        for c in book.concepts.concepts.values():
-            if c.home and c.home.volume == v.code:
-                homes.setdefault(str(c.home.chapter), []).append(c.id)
-        notation.check_tables(v, notation.collect(v), book.notation, homes, book.diags)
-    lean.check_ties(book, codes, book.diags)
-    lean.check_pin(book, book.diags)
-    if web_pages:
-        web(book, codes, book.diags)
-    _released(book, book.diags)
-    languages.check_strings(book.root, book.diags)
-    _blurbs(book, book.diags)
-    _moving(book, book.diags)
-    safety.check_files(book, book.diags)
-    _molecules(book, book.diags)
-    _photos(book, book.diags)
-    _encoding(book, book.diags)
+        _concepts(book, v, conv, out)
+        _anatomy(v, out)
+        _summary_length(v, out)
+        _views(v, conv, out)
+        budget.check(book.root, v, all_codes, out)
+        figbar.check(book.root, v, all_codes, out)
+        _pictures(book, v.code, out)
+        _label_sizes(book, v.code, out)
+        lean.check_volume(book, v, conv, out)
+        blocks.check_volume(book, v, conv, out)
+        quantities.check_volume(book, v, out, qs)
+        constants.check_volume(book, v, out, consts)
+        examples.check_volume(book, v, out, qs, tables)
+        chem.check_volume(book, v, out)
+        safety.check_volume(book, v, conv, out)
+        return conv.cited_all
+
+    def rest(out: Diags) -> None:
+        # the tables of symbols of every volume, also with `codes`: a new form in notation/registry.yaml can take the
+        # symbols of a table in another volume (C007, C008), and the check of all the tables takes less than a second
+        for v in book.volumes:
+            homes: dict[str, list[str]] = {}
+            for c in book.concepts.concepts.values():
+                if c.home and c.home.volume == v.code:
+                    homes.setdefault(str(c.home.chapter), []).append(c.id)
+            notation.check_tables(v, notation.collect(v), book.notation, homes, out)
+        lean.check_ties(book, codes, out)
+        lean.check_pin(book, out)
+
+    def files(out: Diags) -> None:
+        _released(book, out)
+        languages.check_strings(book.root, out)
+        _blurbs(book, out)
+
+    chosen = [v for v in book.volumes if codes is None or v.code in codes]
+    parts += [Part(book, functools.partial(volume, v), 10 * _size(v)) for v in chosen]
+    parts.append(Part(book, rest))
+    parts += web_parts(book, codes) if web_pages else []
+    parts += [Part(book, files), Part(book, functools.partial(_moving, book), 5)]
+    parts += [Part(book, functools.partial(f, book)) for f in (safety.check_files, _molecules, _photos, _encoding)]
+    cited: set[str] = set().union(*(x for x in _run_parts(book.diags, parts) if x))
     if codes is None:
         substances.check(book.root, book.diags)
         _uncited(book, cited, book.diags)
@@ -746,7 +793,15 @@ def run_checks(book: Book, codes: list[str] | None = None, web_pages: bool = Tru
 FIGURE = re.compile(r"^(\w+): the figure (\S+) is not drawn")
 
 
-def web(book: Book, codes: list[str] | None, diags: Diags, english: bool = True) -> None:
+WEB = 20        # the dry run of a volume against the text rules of the same volume, in the sizes of the parts
+
+
+def _size(v) -> float:
+    """The text of a volume, in units of 1 MB."""
+    return sum(len(f.text) for f in v.files) / 1e6
+
+
+def web_parts(book: Book, codes: list[str] | None, english: bool = True) -> list[Part]:
     """P001: a dry run of the web reader (reader.py, the step `chb site pages` of a deploy) on the volumes `codes`
     with written chapters, into a temporary folder that it removes. A fault of the reader, as a figure with no
     picture that the reader can use, or an error, is a fault of the check, so that a pull request shows it and not
@@ -757,57 +812,67 @@ def web(book: Book, codes: list[str] | None, diags: Diags, english: bool = True)
     web_builder_hash). With no pandoc on PATH there is no reader and no dry run; CHB_NO_WEB=1 (or `chb check
     --no-web`) skips it too."""
     import shutil
-    import tempfile
 
-    from . import reader, website
+    from . import website
 
     if os.environ.get("CHB_NO_WEB", "") not in ("", "0") or shutil.which("pandoc") is None:
-        return
+        return []
     books = [book]
     if english:
         books += [Book(book.root, x.tag) for x in website.site_languages(book.root)]
+    parts = []
     for b in books:
-        who = f"{b.lang.tag}: " if b.lang is not None else ""
-        prefix = f"{b.lang.url}read/" if b.lang is not None else "/read/"
         b.collect()
         for v in b.volumes:
             if not v.chapters or (codes is not None and v.code not in codes):
                 continue
             if b.lang is not None and v.translation.get("total", 0) <= v.translation.get("missing", 0):
                 continue
-            mark = len(b.diags)
-            key = _web_key(b, v, prefix)
-            done = os.path.join(web_store(), key)
-            faults = []
-            if not os.path.exists(done):
-                out = tempfile.mkdtemp(prefix="chb-web-")
-                try:
-                    _, faults = reader.run(b, os.path.join(out, "read"), volumes=v.code, prefix=prefix,
-                                           downloads="yes")
-                except Exception as e:      # noqa: BLE001 - any error stops `chb site pages`, so it is a fault here
-                    faults = [f"{v.code}: the reader stops: {type(e).__name__}: {str(e).strip()[:500]}"]
-                finally:
-                    shutil.rmtree(out, ignore_errors=True)
-                if not any(not f.startswith("warning:") for f in faults):
-                    _touch(done)
-            else:
-                _touch(done)        # in use: the prune of chb publish keeps it
-            if b is book:
-                del b.diags[mark:]      # the converter ran again: its diagnostics are in the list already
-            for f in faults:
-                if f.startswith("warning:"):
-                    continue
-                path = (v.yaml_rel if b.lang is None else
-                        f"i18n/{b.lang.folder}/" + v.yaml_rel.removeprefix("content/"))     # the files of check_lang
-                hint = f"run chb site pages --volume {v.code} to see the fault"
-                m = FIGURE.match(f)
-                if m:
-                    prog = f"figs/{v.code}/{m.group(2)}.py"
-                    if b.lang is None and os.path.exists(os.path.join(book.root, prog)):
-                        path = prog
-                    hint = (f"commit the picture figs/{v.code}/{m.group(2)}.svg (or .png) beside the program, "
-                            f"drawn with chb figs --volume {v.code}")
-                diags.fault(path, 0, 0, "P001", f"{who}the web reader cannot make the pages: {f}", hint)
+            parts.append(Part(b, functools.partial(_web_volume, book.root, b, v), WEB * _size(v)))
+    return parts
+
+
+def _web_volume(root: str, b: Book, v, diags: Diags) -> None:
+    """The dry run of the reader on one volume (see web_parts)."""
+    import shutil
+    import tempfile
+
+    from . import reader
+
+    who = f"{b.lang.tag}: " if b.lang is not None else ""
+    prefix = f"{b.lang.url}read/" if b.lang is not None else "/read/"
+    mark = len(diags)
+    key = _web_key(b, v, prefix)
+    done = os.path.join(web_store(), key)
+    faults = []
+    if not os.path.exists(done):
+        out = tempfile.mkdtemp(prefix="chb-web-")
+        try:
+            _, faults = reader.run(b, os.path.join(out, "read"), volumes=v.code, prefix=prefix,
+                                   downloads="yes")
+        except Exception as e:      # noqa: BLE001 - any error stops `chb site pages`, so it is a fault here
+            faults = [f"{v.code}: the reader stops: {type(e).__name__}: {str(e).strip()[:500]}"]
+        finally:
+            shutil.rmtree(out, ignore_errors=True)
+        if not any(not f.startswith("warning:") for f in faults):
+            _touch(done)
+    else:
+        _touch(done)        # in use: the prune of chb publish keeps it
+    del diags[mark:]            # the converter ran again: its diagnostics are in the list already
+    for f in faults:
+        if f.startswith("warning:"):
+            continue
+        path = (v.yaml_rel if b.lang is None else
+                f"i18n/{b.lang.folder}/" + v.yaml_rel.removeprefix("content/"))     # the files of check_lang
+        hint = f"run chb site pages --volume {v.code} to see the fault"
+        m = FIGURE.match(f)
+        if m:
+            prog = f"figs/{v.code}/{m.group(2)}.py"
+            if b.lang is None and os.path.exists(os.path.join(root, prog)):
+                path = prog
+            hint = (f"commit the picture figs/{v.code}/{m.group(2)}.svg (or .png) beside the program, "
+                    f"drawn with chb figs --volume {v.code}")
+        diags.fault(path, 0, 0, "P001", f"{who}the web reader cannot make the pages: {f}", hint)
 
 
 def web_store() -> str:
@@ -971,22 +1036,28 @@ def check_lang(book: Book, codes: list[str] | None = None, web_pages: bool = Tru
     from . import translation
 
     lang = book.lang
-    translation.check(book, lang, codes, book.diags)
+    mark = len(book.diags)
     book.collect()
-    for v in book.volumes:
-        if codes is not None and v.code not in codes:
-            continue
+    first = book.diags[mark:]               # after the diagnostics of translation.check
+    del book.diags[mark:]
+
+    def volume(v, out: Diags) -> None:
         _, _, conv = book.markdown(v)
-        translation.terms(book, v, conv, book.diags)
-        chem.check_volume(book, v, book.diags)             # Q001 to Q004 on the translated files
-        blocks.check_volume(book, v, conv, book.diags)     # K001 to K014 on the translated files
-        safety.check_volume(book, v, conv, book.diags)     # H001 to H008, with the words of the language
+        translation.terms(book, v, conv, out)
+        chem.check_volume(book, v, out)             # Q001 to Q004 on the translated files
+        blocks.check_volume(book, v, conv, out)     # K001 to K014 on the translated files
+        safety.check_volume(book, v, conv, out)     # H001 to H008, with the words of the language
         if v.translation.get("total", 0) > v.translation.get("missing", 0):
-            figure_labels_stored(book, v, book.diags)
-            _label_sizes(book, v.code, book.diags, lang)
-    languages.check_strings(book.root, book.diags)
-    if web_pages:
-        web(book, codes, book.diags, english=False)
+            figure_labels_stored(book, v, out)
+            _label_sizes(book, v.code, out, lang)
+
+    parts = [Part(book, lambda out: translation.check(book, lang, codes, out), 5),
+             Part(book, lambda out: out.extend(first))]
+    parts += [Part(book, functools.partial(volume, v), 10 * _size(v)) for v in book.volumes
+              if codes is None or v.code in codes]
+    parts.append(Part(book, lambda out: languages.check_strings(book.root, out)))
+    parts += web_parts(book, codes, english=False) if web_pages else []
+    _run_parts(book.diags, parts)
     mine = (f"i18n/{lang.folder}/", "chb/i18n/")
     found = Diags(d for d in dict.fromkeys(book.diags)
                   if d.path.startswith(mine) or (d.code == "I007" and d.path.startswith("interactive/")))

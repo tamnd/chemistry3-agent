@@ -36,14 +36,15 @@ chbFigure("carvone", (function () {
     drag: { x: "turn", y: "tilt" },
     model: function (v) { return { misfit: FIT.misfit, say: v.show ? "fit" : "mirror" }; },
     draw: function (v, m, t) {
-      var o = { turn: v.turn, tilt: v.tilt, cx: 210, cy: 98, scale: 40 };
+      var o = { turn: v.turn, tilt: v.tilt, cx: 210, cy: 98, scale: 19 };
       if (v.show) {
+        o = Object.assign(o, { cy: 105, scale: 26 });
         return S.paint(S.molecule(heavy(R), o, t.f2).concat(
           S.molecule(heavy(FIT.molecule), Object.assign({ ghost: true }, o), t.f2)));
       }
       return '<line class="ref" x1="210" y1="10" x2="210" y2="190"/>' +
-        S.paint(S.molecule(R, Object.assign({}, o, { cx: 105, scale: 20 }), t.f2)) +
-        S.paint(S.molecule(L, Object.assign({}, o, { cx: 315, scale: 20, turn: -v.turn }), t.f2)) +
+        S.paint(S.molecule(R, Object.assign({}, o, { cx: 105 }), t.f2)) +
+        S.paint(S.molecule(L, Object.assign({}, o, { cx: 315, turn: -v.turn }), t.f2)) +
         name(105, "R") + name(315, "S");
     },
   };
