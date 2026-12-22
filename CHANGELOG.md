@@ -11,6 +11,7 @@ All notable changes to chemistry3-agent are in this file. The format follows [Ke
 - `chb.figlib.elements`: the colours of the elements, the same in every figure. The sixteen common elements stay apart for the four kinds of sight that the library checks, and each has a mark for a ball that is too small for its symbol. The module also has one colour for each role: positive and negative charge, heat in and heat out, reactant and product.
 - `chb.figlib.chem`, the chemistry kit, with its first part: the three views of an event, beakers, gases, liquids and solids with counted particles, and crystals from their lattice. An equation or a reaction that loses an atom is an error.
 - The graphs of the chemistry kit, each from its numbers: concentration and time from the rate law, a titration curve from the charge balance, the graph of Arrhenius from rate constants, energy profiles, NMR spectra from shifts and couplings, and the vibration band of a molecule of two atoms from its constants. An energy profile with no source says "drawn, not measured".
+- The periodic table with any property as steps of one colour, and glassware in section with its size from the capacity and its level from the volume: the vessels, a burette on its stand and a simple distillation.
 - The gallery of the figure library has a second picture of an example in Vietnamese when `docs/figures/examples/vi/` has its labels.
 
 ### Changed
