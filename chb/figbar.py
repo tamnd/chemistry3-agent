@@ -5,9 +5,13 @@ count of each chapter, and `chb check` gives F004 for a chapter under the bar: a
 complete one. This module counts what a program can count:
 
 - the figures: each figure block of the chapter, without the solutions, which the book prints in an appendix;
-- the figures for each page (elementary to undergraduate) or for each 450 or 600 words (graduate, research). The pages
-  come from the builds as for the page budget (budget.pages_of), else from the budget of the chapter;
-- the pages with no figure, only from a build of the same source;
+- the figures for each page (elementary to undergraduate) or for each 450 or 600 words (graduate, research). For each
+  page it is a mean over the pages of the text: the opening, the sections and the labs. The pages of the problems, the
+  answers, the summary and the notes do not count, and neither do their figures. The pages come from the builds as for
+  the page budget (budget.text_pages_of), else from the budget of the chapter;
+- the pages of the text with no figure, only from a build of the same source. They are a fault of the bar only at the
+  elementary and middle levels. At the levels above, a page whose worked example or derivation goes on from the page
+  before may have none, and only a reader sees that, so there the count prints them as information;
 - the moving figures: each name of interactive= on a figure or a simulation that is a folder of the registry, and
   each figure of the kind molecule-3d;
 - the kinds of figlib/kinds.py, from the programs (figs.Program.kind). F008 names a figure with no kind.
@@ -37,21 +41,25 @@ WORD = re.compile(r"[^\W\d_]+(?:['’-][^\W\d_]+)*")
 
 @dataclass(frozen=True)
 class Bar:
-    per_page: float = 0                  # figures for each page, and at least one on each page
+    per_page: float = 0                  # figures for each page of the text, as a mean
+    each: bool = False                   # and at least one on each page of the text
     words: int = 0                       # at least one figure for each so many words
     moving: int = 0                      # moving or 3D figures in each chapter
     kinds: tuple[tuple[str, ...], ...] = ()      # each chapter has a figure of one kind of each group
 
     def __str__(self) -> str:
-        parts = [f"{self.per_page:g} for each page"] if self.per_page else [f"1 for each {self.words} words"]
+        parts = [f"{self.per_page:g} for each page of the text as a mean"] if self.per_page else [
+            f"1 for each {self.words} words"]
+        if self.each:
+            parts.append("1 on each page of the text")
         if self.moving:
             parts.append(f"{self.moving} moving")
         return ", ".join(parts + [" or ".join(g) for g in self.kinds])
 
 
 BARS = {
-    "elementary": Bar(per_page=1, moving=1),
-    "middle": Bar(per_page=1, moving=1, kinds=(("three-views",),)),
+    "elementary": Bar(per_page=1, each=True, moving=1),
+    "middle": Bar(per_page=1, each=True, moving=1, kinds=(("three-views",),)),
     "high": Bar(per_page=1, moving=3, kinds=(("three-views",), ("energy-profile", "graph"), ("apparatus",))),
     "undergraduate": Bar(per_page=1, moving=3, kinds=(("three-views",),)),
     "graduate": Bar(words=450, kinds=(("map",),)),
@@ -68,8 +76,10 @@ class Count:
     figures: int = 0
     pages: int = 0
     pages_from: str = ""                 # "build" (counted, or scaled by the words) or "budget"
-    how: str = ""                        # the same in words, for the message
-    bare: list[int] | None = None        # the pages with no figure, from a build of the same source
+    text_figures: int = 0                # the figures of the text: the opening, the sections and the labs
+    text_pages: int = 0
+    how: str = ""                        # where the pages of the text come from, in words, for the message
+    bare: list[int] | None = None        # the pages of the text with no figure, from a build of the same source
     words: int = 0
     moving: int = 0
     planned: int = 0                     # moving figures that have no folder in interactive/ yet
@@ -79,6 +89,11 @@ class Count:
 def words(text: str) -> int:
     """The words of the prose: no code, no mathematics, no attributes and no line that opens a block."""
     return len(WORD.findall(NOT_WORDS.sub(" ", text)))
+
+
+def _figures(files) -> int:
+    """The figure blocks that name a program."""
+    return sum(bool(figs.FIGNAME.search(m.group(2))) for f in files for m in figs.FIGURE.finditer(f.body))
 
 
 def count_files(root: str, code: str, num: int, title: str, files, kinds: dict[str, str]) -> Count:
@@ -112,10 +127,13 @@ def count(root: str, vol, codes: list[str], programs: list[figs.Program] | None 
         c = count_files(root, vol.code, ch.num, ch.title, ch.files, kinds)
         known = builds.get(str(ch.num), [])
         pages, how, built = budget.pages_of(ch, known, wpp)
-        c.pages, c.pages_from, c.how = (max(1, round(pages)), "build", how) if built else (
-            ch.budget, "budget", "the budget")
-        if got := budget.figure_pages(ch, known):
-            c.bare = sorted(set(range(1, got[0] + 1)) - set(got[1]))
+        if not built:
+            pages, how = ch.budget, "the budget"
+        c.pages, c.pages_from = max(1, round(pages)) if built else ch.budget, "build" if built else "budget"
+        text, c.how = budget.text_pages_of(ch, known, pages, how)
+        c.text_pages = max(1, round(text)) if text else 0
+        c.text_figures = _figures(ch.text_files)
+        c.bare = budget.bare_pages(ch, known)
         out.append(c)
     for title, files in (("front matter", vol.front), ("back matter", vol.back)):
         c = count_files(root, vol.code, 0, title, files, kinds)
@@ -128,16 +146,20 @@ def _n(n: int, what: str) -> str:
     return f"{n} {what}{'' if n == 1 else 's'}"
 
 
+def _list(pages: list[int]) -> str:
+    return ", ".join(map(str, pages[:12])) + (" and more" if len(pages) > 12 else "")
+
+
 def short(c: Count, bar: Bar) -> list[str]:
     """What the chapter lacks to meet the bar of its level, in words; nothing when it meets the bar."""
     out = []
     if bar.per_page:
-        need = math.ceil(c.pages * bar.per_page)
-        if c.figures < need:
-            out.append(f"{_n(c.figures, 'figure')} on {_n(c.pages, 'page')} ({c.how}), and the bar is {need}")
-        if c.bare:
-            some = ", ".join(map(str, c.bare[:12])) + (" and more" if len(c.bare) > 12 else "")
-            out.append(f"no figure on {_n(len(c.bare), 'page')} of the chapter in the last build ({some})")
+        need = math.ceil(c.text_pages * bar.per_page)
+        if c.text_figures < need:
+            out.append(f"{_n(c.text_figures, 'figure')} on {_n(c.text_pages, 'page')} of the text ({c.how}), and the "
+                       f"bar is {need}")
+        if c.bare and bar.each:
+            out.append(f"no figure on {_n(len(c.bare), 'page')} of the text in the last build ({_list(c.bare)})")
     if bar.words and c.figures < (need := c.words // bar.words):
         out.append(f"{_n(c.figures, 'figure')} in {_n(c.words, 'word')}, and the bar is {need}")
     if c.moving < bar.moving:
@@ -169,14 +191,17 @@ def check(root: str, vol, codes: list[str], diags):
 
 
 # ---------------------------------------------------------------------------------------------------- the command
-HEAD = ("Ch.", "Title", "Figures", "Pages", "Per page", "Bare", "Words/fig.", "Move", "Bar")
+HEAD = ("Ch.", "Title", "Figures", "Pages", "In text", "Text pages", "Per page", "Bare", "Words/fig.", "Move", "Bar")
 
 
 def _row(c: Count, bar: Bar | None) -> tuple[str, ...]:
-    pages = f"{c.pages}{'' if c.pages_from == 'build' else '*'}" if c.pages else "-"
+    star = "" if c.pages_from == "build" else "*"
+    pages, text = (f"{n}{star}" if n else "-" for n in (c.pages, c.text_pages))
+    inside = str(c.text_figures) if c.text_pages else "-"
     move = f"{c.moving}" + (f" (+{c.planned})" if c.planned else "")
     met = "-" if not c.chapter or bar is None else "under" if short(c, bar) else "met"
-    return (str(c.chapter or "-"), c.title, str(c.figures), pages, f"{c.figures / c.pages:.2f}" if c.pages else "-",
+    return (str(c.chapter or "-"), c.title, str(c.figures), pages, inside, text,
+            f"{c.text_figures / c.text_pages:.2f}" if c.text_pages else "-",
             "-" if c.bare is None else str(len(c.bare)), str(round(c.words / c.figures)) if c.figures else "-", move,
             met)
 
@@ -187,6 +212,8 @@ def total(cs: list[Count], vol) -> Count:
     for c in cs:
         out.figures += c.figures
         out.pages += c.pages
+        out.text_figures += c.text_figures
+        out.text_pages += c.text_pages
         out.words += c.words
         out.moving += c.moving
         out.planned += c.planned
@@ -219,6 +246,10 @@ def table(root: str, vol, codes: list[str]) -> str:
         out.append(f"  the volume: {_kinds(total(cs, vol))}")
     if bar:
         lacks = [(c.chapter, x) for c in cs if c.chapter for x in short(c, bar)]
+        if bare := [c for c in cs if c.bare and bar.per_page and not bar.each]:
+            out.append("Pages of the text with no figure, for the reader. Each must go on with a worked example or a "
+                       "derivation from the page before:")
+            out += [f"  {c.chapter}: {', '.join(map(str, c.bare))}" for c in bare]
         out += (["Under the bar:"] + [f"  {n}: {x}" for n, x in lacks]) if lacks else []
     programs, used = figs.programs(root, vol.code), figs.uses(root, vol.code)
     for what, names in (("Figures with no kind", [p.name for p in programs if p.kind not in KINDS]),

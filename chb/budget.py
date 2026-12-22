@@ -20,7 +20,8 @@ the pages of the last build. The check takes the pages of a chapter:
 The message of the check says which way it took. 1 and 2 can give a fault; 3 gives a warning.
 
 A build also keeps the pages of the chapter that have a figure ("figures"), for the figure bar (figbar.py). They hold
-only for the same source, because a change of the text moves the figures.
+only for the same source, because a change of the text moves the figures. It keeps the pages of the text too ("text"):
+the opening, the sections and the labs, to the page where the last section ends.
 """
 
 from __future__ import annotations
@@ -39,13 +40,15 @@ KEEP = 20                       # the counts of each chapter that the store keep
 
 _ENTRY = re.compile(r"^\\contentsline \{chapter\}\{(.*)\}\{([^{}]*)\}\{[^{}]*\}%?\s*$")
 _FIGPAGE = re.compile(r"^\\chbfigpage\s*\{[^{}]*\}\{(\d+)\}\s*$")     # the pages of the chapters are arabic
+_TEXTPAGE = re.compile(r"^\\chbtextpage\s*\{(\d+)\}\{(\d+)\}\s*$")       # the page where the text of a chapter ends
 _NUM = re.compile(r"\\numberline \{([^{}]*)\}")
 
 
-def units(ch) -> int:
-    """The size of a chapter in words, with each display and each figure counted as some words."""
+def units(ch, files=None) -> int:
+    """The size of a chapter (or of some of its files) in words, with each display and each figure counted as some
+    words."""
     n = 0
-    for f in ch.files:
+    for f in ch.files if files is None else files:
         n += len(re.findall(r"[^\W_]+", f.body))
         n += DISPLAY * (f.body.count("$$") // 2)
         n += FIGURE * len(re.findall(r"^:::+\s*figure\b", f.body, re.M))
@@ -80,8 +83,9 @@ def toc_pages(toc: str, total: int) -> dict[str, int]:
 
 
 def figure_marks(aux: str) -> list[str]:
-    """The lines of main.aux that give the page of a figure (\\chbfigpage of tex/chemistry3.sty)."""
-    return [ln for ln in aux.split("\n") if _FIGPAGE.match(ln)]
+    """The lines of main.aux that give the page of a figure (\\chbfigpage of tex/chemistry3.sty) or the page where the
+    text of a chapter ends (\\chbtextpage)."""
+    return [ln for ln in aux.split("\n") if _FIGPAGE.match(ln) or _TEXTPAGE.match(ln)]
 
 
 def path(root: str, code: str) -> str:
@@ -107,9 +111,10 @@ def _write(p: str, data: dict):
 def record(root: str, vol, toc: str, total: int):
     """Write the pages of a volume after a build: to .cache/pages of the handbook and to the shared store. toc is the
     text of main.toc, with the marks of the figures (figure_marks()) after it; each chapter keeps the numbers of its
-    pages that have a figure, from 1, when there are marks."""
+    pages that have a figure, from 1, and the number of pages of its text, when there are marks."""
     spans = toc_spans(toc, total)
     figs = sorted({int(m.group(1)) for m in map(_FIGPAGE.match, toc.split("\n")) if m})
+    ends = {m.group(1): int(m.group(2)) for m in map(_TEXTPAGE.match, toc.split("\n")) if m}
     now = int(time.time())
     chapters = {}
     for ch in vol.chapters:
@@ -119,6 +124,9 @@ def record(root: str, vol, toc: str, total: int):
             chapters[n] = {"pages": pages, "units": units(ch), "hash": chapter_hash(ch), "at": now}
             if figs:
                 chapters[n]["figures"] = [p - first + 1 for p in figs if first <= p < first + pages]
+            if n in ends:
+                chapters[n]["text"] = min(max(ends[n] - first + 1, 1), pages)
+                chapters[n]["text_units"] = units(ch, ch.text_files)
     data = {"pages": total, "hash": volume_hash(vol), "chapters": chapters}
     _write(path(root, vol.code), data)
     try:
@@ -197,11 +205,27 @@ def pages_of(ch, known: list[dict], wpp: float) -> tuple[float, str, bool]:
     return u / wpp, "estimated from the words", False
 
 
-def figure_pages(ch, known: list[dict]) -> tuple[int, list[int]] | None:
-    """The pages of a chapter and those that have a figure, from a build of the same source, or None."""
+def text_pages_of(ch, known: list[dict], pages: float, how: str) -> tuple[float, str]:
+    """The pages of the text of a chapter (its opening, sections and labs) and how the count knows them. pages and how
+    are those of the whole chapter: they give the text its part by the words when no build counted the text."""
+    h, u = chapter_hash(ch), units(ch, ch.text_files)
+    for k in reversed(known):
+        if k.get("hash") == h and k.get("text"):
+            return float(k["text"]), "counted in the last build"
+    last = known[-1] if known else None
+    if last and last.get("text") and last.get("text_units"):
+        return (last["text"] * u / last["text_units"],
+                f"scaled from the {last['text']} pages of its last build by its words")
+    if ch.text_files == ch.files:
+        return pages, how
+    return pages * u / max(units(ch), 1), f"{how}, and the part of the text by its words"
+
+
+def bare_pages(ch, known: list[dict]) -> list[int] | None:
+    """The pages of the text of a chapter that have no figure, from a build of the same source, or None."""
     h = chapter_hash(ch)
-    k = next((k for k in reversed(known) if k.get("hash") == h and "figures" in k), None)
-    return (int(k["pages"]), list(k["figures"])) if k else None
+    k = next((k for k in reversed(known) if k.get("hash") == h and "figures" in k and k.get("text")), None)
+    return sorted(set(range(1, int(k["text"]) + 1)) - set(k["figures"])) if k else None
 
 
 def _judge(diags, rel: str, line: int, code: str, what: str, pages: float, budget: int, how: str,

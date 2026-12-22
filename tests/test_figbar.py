@@ -116,35 +116,63 @@ def test_the_words_leave_out_code_mathematics_and_attributes():
                         "```go\nfunc main()\n```\nin cm $x$\n") == 6
 
 
-def _toc(pages: int, marks=()) -> str:
+def _toc(pages: int, marks=(), text: int = 0) -> str:
+    """The contents and the marks of a build: chapter 1 starts on page 3, and its text ends on its page `text`."""
     return ("\\contentsline {chapter}{\\numberline {1}Small numbers}{3}{section*.2}%\n"
             f"\\contentsline {{chapter}}{{Solutions}}{{{pages + 3}}}{{section*.9}}%\n"
-            + "\n".join(f"\\chbfigpage{{fig-a}}{{{m}}}" for m in marks))
+            + "\n".join(f"\\chbfigpage{{fig-a}}{{{m}}}" for m in marks)
+            + (f"\n\\chbtextpage{{1}}{{{text + 2}}}" if text else ""))
 
 
 def test_the_pages_with_no_figure_come_from_the_build(handbook):
     root = handbook({**MOVING, Y1: volume(), CH: CHAPTER.format(10)})
     vol = Book(root).volume("Y1")
-    budget.record(root, vol, _toc(4, marks=(1, 3, 3, 5, 9)), 20)       # pages 1 and 9 are not of the chapter
+    budget.record(root, vol, _toc(5, marks=(1, 3, 3, 5, 9), text=4), 20)       # pages 1 and 9 are not of the chapter
     c = row(root)
-    assert (c.pages, c.pages_from, c.bare) == (4, "build", [2, 4])
+    assert (c.pages, c.text_pages, c.pages_from, c.bare) == (5, 4, "build", [2, 4])      # page 5 has the problems
     msg = bar(root)[0][2]
-    assert "1 figure on 4 pages (counted in the last build), and the bar is 4" in msg
-    assert "no figure on 2 pages of the chapter in the last build (2, 4)" in msg
+    assert "1 figure on 4 pages of the text (counted in the last build), and the bar is 4" in msg
+    assert "no figure on 2 pages of the text in the last build (2, 4)" in msg
     # a change of the text moves the figures: the pages are scaled, and the pages with no figure are not known
     root = handbook({PAIRS: pairs("One more sentence.")})
     c = row(root)
     assert c.pages_from == "build" and c.bare is None
-    # a build of an older chb has no marks
-    budget.record(root, Book(root).volume("Y1"), _toc(4), 20)
-    assert row(root).bare is None
+    assert c.how == "scaled from the 4 pages of its last build by its words"
+    # a build of an older chb has no marks, or no mark of the text: the text has its part of the pages by its words
+    for marks in ((), (3, 4)):
+        budget.record(root, Book(root).volume("Y1"), _toc(20, marks), 20)
+        c = row(root)
+        assert c.bare is None and 1 <= c.text_pages < c.pages == 20
+        assert c.how == "counted in the last build, and the part of the text by its words"
+
+
+def test_the_bar_is_a_mean_over_the_text(handbook, capsys):
+    """Two figures on one page and none on the next meet the bar of the undergraduate level, and the count names the
+    page. The pages of the notes and their figures do not count. An elementary chapter needs one on each page."""
+    files = {**MOVING, CH: CHAPTER.format(9), "figs/Y1/line.py": program("three-views"),
+             "content/Y1-counting/01-small-numbers/notes.md":
+             "---\ntitle: Notes\n---\n\n" + BLOCK.format("line", "").replace("fig:line", "fig:line-notes"),
+             PAIRS: pairs(BLOCK.format("line", "interactive=dots"))}
+    root = handbook({**files, Y1: volume("undergraduate")})
+    budget.record(root, Book(root).volume("Y1"), _toc(6, marks=(3, 3, 6), text=2), 20)
+    c = row(root)
+    assert (c.figures, c.pages, c.text_figures, c.text_pages, c.bare) == (3, 6, 2, 2, [2])
+    assert [m for *_, m in bar(root)] == ["chapter 1 is under the figure bar of the level undergraduate: 1 moving "
+                                          "figure, and the bar is 3"]
+    assert main(["figs", "--root", root, "--count", "--volume", "Y1"]) == 0
+    out = capsys.readouterr().out
+    assert "Pages of the text with no figure, for the reader." in out and "\n  1: 2\n" in out
+    root = handbook({**files, Y1: volume("elementary")})
+    assert [m.split(": ", 1)[1] for *_, m in bar(root)] == ["no figure on 1 page of the text in the last build (2)"]
+    assert main(["figs", "--root", root, "--count", "--volume", "Y1"]) == 0
+    assert "for the reader" not in capsys.readouterr().out
 
 
 # ------------------------------------------------------------------ the bar in chb check
 def test_under_the_bar_is_a_warning_in_a_draft_and_a_fault_after(handbook):
     root = handbook({CH: CHAPTER.format(3), Y1: volume(status="draft")})
-    want = ("chapter 1 is under the figure bar of the level elementary: 1 figure on 3 pages (the budget), and the "
-            "bar is 3; 0 moving figures, and the bar is 1")
+    want = ("chapter 1 is under the figure bar of the level elementary: 1 figure on 3 pages of the text (the "
+            "budget, and the part of the text by its words), and the bar is 3; 0 moving figures, and the bar is 1")
     assert bar(root) == [("warning", CH, want)]
     assert main(["check", "--root", root, "--volume", "Y1"]) == 0
     root = handbook({CH: CHAPTER.format(3), Y1: volume(status="complete")})
@@ -193,8 +221,9 @@ def test_the_command_prints_the_count(handbook, capsys):
     before = sorted(os.listdir(root))
     assert main(["figs", "--root", root, "--count", "--volume", "Y1"]) == 0
     out = capsys.readouterr().out
-    assert "Y1 Counting (elementary, draft). The bar of a chapter: 1 for each page, 1 moving." in out
-    assert re.search(r"^1 +Small numbers +1 +3\* +0\.33 +- +\d+ +0 +under$", out, re.M)
+    assert ("Y1 Counting (elementary, draft). The bar of a chapter: 1 for each page of the text as a mean, 1 on "
+            "each page of the text, 1 moving.") in out
+    assert re.search(r"^1 +Small numbers +1 +3\* +1 +3\* +0\.33 +- +\d+ +0 +under$", out, re.M)
     assert "* pages of the budget, because no build counted the chapter" in out
     assert "  1: drawing 1\n" in out
     assert "Figures with no kind: y1-two" in out and "Figures that no text uses: y1-two" in out
@@ -238,3 +267,5 @@ def test_a_build_keeps_the_pages_of_the_figures(handbook):
     pic = next(i for i, p in enumerate(body) if re.search(r"Figure 1\.2", p) and "A picture." in p)
     assert ch["figures"] == [1, pic - first + 1]
     assert c.pages_from == "build" and pic - first + 1 not in c.bare and 1 not in c.bare
+    last = next(i for i, p in enumerate(body) if i >= first and re.search(r"^ *Notes", p, re.M))
+    assert ch["text"] in (last - first, last - first + 1) and ch["text"] < ch["pages"]

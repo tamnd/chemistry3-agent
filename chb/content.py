@@ -121,6 +121,11 @@ class Chapter:
         """The Markdown files of the chapter in the order of the book."""
         return [f for f in [self.index, *self.sections, self.notes, self.summary, self.exercises] if f]
 
+    @property
+    def text_files(self) -> list[File]:
+        """The files that the figure bar judges: the opening, the sections and the labs, which are sections."""
+        return [f for f in [self.index, *self.sections] if f]
+
 
 @dataclass
 class Volume:

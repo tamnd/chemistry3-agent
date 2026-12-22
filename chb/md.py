@@ -120,6 +120,7 @@ _ALG_LINE = re.compile(r"^\s*(\d+)\.\s+((?:\|\s*)*)(.*?)\s*$")
 _RAW_HTML = re.compile(r"</?[A-Za-z][A-Za-z0-9-]*(?:\s[^<>]*)?/?>")
 _SECTION_FILE = re.compile(r"^[0-9]{2}-([a-z0-9]+(?:-[a-z0-9]+)*)\.md$")
 _CONCEPT = re.compile(r"\[\[([a-z0-9]+(?:-[a-z0-9]+)*)(>)?(?:\|([^\[\]|\n]+))?\]\]")
+_NO_CONCEPT = re.compile(r"\[\[[^\[\]\n]*\]\]")      # what _CONCEPT leaves, as [[id> |text]]
 _COMMENT = re.compile(r"^\s*<!--.*-->\s*$")
 _INFO = re.compile(r"^(`{3,}|~{3,})\s*([A-Za-z0-9_+#-]+)\s+(\S.*?)\s*$")   # ```go file=... region=...
 _REGION = re.compile(r"^\s*//\s*region\s+(\S+)\s*$")
@@ -689,6 +690,10 @@ class Converter:
         s = _MATH.sub(hold, s)
         if "[[" in s:
             s = _CONCEPT.sub(lambda m: self._concept(m, i, plain), s)
+            for m in _NO_CONCEPT.finditer(s):
+                self.fault(i, "S004", f"{m[0]} is no reference to a concept, so it prints as it stands",
+                           "write [[id]], [[id|text]], [[id>]] or [[id>|text]], with the id as in concepts/ and no "
+                           "space round it")
         s = CITE.sub(lambda m: self._cite(m, i), s)
         s = _XREF.sub(lambda m: self._xref(m, i), s)
         if "idx" in s:
@@ -1712,7 +1717,8 @@ class Converter:
 
     def _take_out(self, o: _Open, i: int):
         """Convert a solution, a hint or an answer for the appendix or the end of the chapter."""
-        if self.collect:
+        if self.collect:                 # the labels and the numbers of its figures, tables and equations
+            self._body_out_of_text(o)
             return
         if o.kind == "answer" and not o.label.startswith("exr:"):
             lab = self.labels.get(o.label)
@@ -1730,12 +1736,18 @@ class Converter:
             stars = self.s("exercise.stars", level=ex.level) if ex and ex.level else ""
         prefix = {"answer": "ans", "solution": "sol", "hint": "hint"}[o.kind]
         anchor = f"{prefix}-{label_id(o.label)}"
+        body = self._body_out_of_text(o)
+        block = Block(o.kind, number, target, anchor, stars, self.chap, body)
+        (self.answers if o.kind == "answer" and not o.label.startswith("exr:") else self.solutions).append(block)
+
+    def _body_out_of_text(self, o: _Open) -> str:
+        """Convert the body of a solution, a hint or an answer. Both passes do it, so that a label in it, as that of a
+        figure, is known and has the same number in the second pass."""
         keep = (self._out, self._stack, self._display, self.role, self._line0, self._taken)
         self._line0, self._taken = self._line0 + o.start + 1, True
         body = self.text("\n".join(o.body))
         self._out, self._stack, self._display, self.role, self._line0, self._taken = keep
-        block = Block(o.kind, number, target, anchor, stars, self.chap, body)
-        (self.answers if o.kind == "answer" and not o.label.startswith("exr:") else self.solutions).append(block)
+        return body
 
     def _qed(self):
         """Put the end mark of a proof at the end of its last paragraph, or on a line of its own after a display,

@@ -663,3 +663,28 @@ def test_inline_math_with_a_space_is_a_fault(handbook):
     root = handbook({PAIRS: page("Pairs", body)})
     got = [(d.code, d.path, d.line, d.col) for d in check(Book(root))]
     assert got == [("S006", PAIRS, 7, 11)]
+
+
+def test_a_solution_can_name_its_figure(handbook):
+    """A label in solutions.md is known in the first pass, so @fig: gives its number, and R004 and R010 are silent."""
+    path = "content/Y1-counting/01-small-numbers/solutions.md"
+    with open(os.path.join(handbook(), path), encoding="utf-8") as f:
+        text = f.read()
+    assert "::: solution exr:to-three\n" in text
+    block = '::: figure fig:answer-dots {fig=y1-dots alt="Dots."}\nThree dots.\n:::\n'
+    root = handbook({path: text.replace("::: solution exr:to-three\n", "::: solution exr:to-three\nLook at "
+                                        "@fig:answer-dots.\n\n" + block + "\n")})
+    assert [d for d in check(Book(root)) if d.path == path] == []
+    md = md_of(root)
+    n = re.search(r"\[Figure (1\.\d+)\]\(#fig-answer-dots\)", md)[1]
+    assert f'{{#fig-answer-dots .chbfig num="{n}"' in md
+    root = handbook({path: text.replace("::: solution exr:to-three\n", "::: solution exr:to-three\nIt is.\n\n"
+                                        + block + "\n")})
+    assert [d.code for d in check(Book(root)) if d.path == path] == ["R004"]
+
+
+@pytest.mark.parametrize("ref", ["[[set> |the sets]]", "[[ set]]", "[[Set]]", "[[set|]]"])
+def test_a_reference_to_a_concept_with_a_wrong_form(handbook, ref):
+    root = handbook({PAIRS: page("Pairs", f"A pair has {ref}, and `[[set> |code]]` is code.")})
+    got = [(d.code, d.level, d.msg) for d in check(Book(root)) if d.path == PAIRS and "[[" in d.msg]
+    assert got == [("S004", "fault", f"{ref} is no reference to a concept, so it prints as it stands")]
