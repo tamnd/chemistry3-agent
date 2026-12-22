@@ -124,7 +124,7 @@ def block_slope(c):
     ph.force(c, b.center, 1.4 * s.n, "N")
 ```
 
-## The chemistry kit: three views and particles
+## The chemistry kit
 
 `from chb.figlib import chem as ch` gives the helpers for chemistry. The numbers come first: a program gives amounts or counts, and the library turns them into whole particles, puts them at random places from a seed, and counts the atoms again. Do not put a particle by hand.
 
@@ -136,6 +136,12 @@ def block_slope(c):
 | Vessels | `box`, `piston`, `beaker(c, x, y, w, h, volume=50, marks=(50, 100))` (the level follows from the volume); each gives a `Vessel` with the box inside it |
 | Particles | `fill(c, vessel, {"N2": 4, "H2": 9}, state="gas", seed=1, show="mark")` with the states `gas`, `liquid` (the particles touch, and the top follows from their number) and `solid`; `molecule`, `key(..., count=True)`, `not_to_scale` |
 | Crystals | `rock_salt`, `caesium_chloride`, `zinc_blende`, `fcc`, `bcc`, `hcp`, `simple_cubic`, `diamond`, or a `Crystal` with your own basis and cell; `counted` (the atoms of a cell by the shares of its sites, checked against the basis), `neighbours`, `packing`; `crystal(c, lattice, cells=(1, 1, 1))` draws it through the camera of the figure, and `layer` draws its bottom layer from above |
+| Rates | `Step({"N2O5": 2}, {"NO2": 4, "O2": 1}, k, orders)` (one reaction with its rate law; with no orders it is elementary), `course(steps, start, t)` (the concentrations against time, from the rate laws), `half_life(k)`, `arrhenius(celsius, k)` (the line through measured rate constants, with `energy`, `energy_err` in kJ/mol and `factor`) |
+| Acids and bases | `ph(strong, [Weak(c, pka, top)])` (the pH from the charge balance), `Titration(25, 0.1, 0.1, pka=(4.76,))` with `ph(v)`, `equivalence()` and `curve(to)`, `indicator(frame, 8.2, 10.0, "phenolphthalein")` (the band of an indicator). Activities are taken as concentrations |
+| Energy profiles | `profile(c, levels, source="")` draws the path through the levels, and `rise(i, j, label, x)` of its result marks a difference. With no source the figure says "drawn, not measured" and gives no numbers |
+| Spectra | `spectrum` (a frame with the larger number on the left), `Signal(shift, protons, couplings)` with `nmr` and `sample` (the splitting is of the first order), `Diatomic(we, wexe, be, alpha, de)` with `band(T)` and `transmittance` (the lines P and R of a molecule of two atoms). A calculated spectrum must say so in the figure or in its caption |
+
+The graphs are drawn in a `Frame` of the physics kit: `f = ph.Frame(...)`, then `f.axes(...)` and `f.curve(titration.curve(40))`.
 
 - Each drawing of particles needs a scale bar or the words of `not_to_scale`. For ions in water use `water=True`, since the water molecules are not in the picture.
 - Use `show="symbol"` when a ball has a radius of 7 pt or more, and `show="mark"` with a `key` when it is smaller.
