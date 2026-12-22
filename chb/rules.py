@@ -244,6 +244,13 @@ RULES = (
     Rule("K007", PLANNED, "A model lists its assumptions, and a section tests it"),
     Rule("K008", PLANNED, "The test of each simulation passes"),
     Rule("K009", PLANNED, "An experiment names its data source when the reader uses the data"),
+    Rule("K010", FAULT, "A reaction has an equation with an arrow, in `\\ce{}`"),
+    Rule("K011", "fault, warning", "Each species of a reaction has a record in `substances/` with its atoms and its "
+         "charge, or `intermediates=` names it (fault); a handbook with no records gives one warning for each volume"),
+    Rule("K012", FAULT, "A mechanism has steps, from its record in `mechanisms/` or from the equations of its text, "
+         "and they add up to an equation of its reaction"),
+    Rule("K013", FAULT, "A mechanism cites its evidence, or refers to an experiment or a lab"),
+    Rule("K014", FAULT, "A substance has a record in `substances/`"),
     Rule("H001", FAULT, "A home lab and a supervised lab have a `::: safety` block, and a safety block has text"),
     Rule("H002", FAULT, "In an elementary or a middle volume, an activity or a home lab with heat, a sharp tool, small "
          "parts, glass, water and electricity, or a material that the allowed list marks `adult: true` has "

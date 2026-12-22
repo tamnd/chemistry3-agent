@@ -1,9 +1,9 @@
 title: Tính chẵn lẻ
 budget: 10
 concepts: [even-number, odd-number, parity]
-figures: [z0-pairs]
-sources: [euclid, joyce1996]
+figures: [z0-pairs, z0-chain]
+sources: [euclid, joyce1996, rodebush1933]
 source: content/Z0-even-and-odd/01-parity/chapter.yaml
-source_hash: b04605c4
+source_hash: b8ff7c1f
 translator: the tests of chb
 reviewed_by: ""
