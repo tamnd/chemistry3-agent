@@ -17,7 +17,7 @@ def given() -> set[str]:
     out = set()
     for p in glob.glob(os.path.join(HERE, "chb", "**", "*.py"), recursive=True):
         if os.path.basename(p) != "rules.py":
-            out |= set(re.findall(r"[\"']([BCEFHIKLMNPQRSUWX]\d{3})[\"']", open(p, encoding="utf-8").read()))
+            out |= set(re.findall(r"[\"']([BCDEFHIKLMNPQRSUWX]\d{3})[\"']", open(p, encoding="utf-8").read()))
     return out
 
 
@@ -33,7 +33,8 @@ def test_the_list_and_the_checks_have_the_same_codes():
 
 def test_each_rule_has_a_family_a_level_and_one_line():
     letters = {f for f, _ in rules.FAMILIES}
-    levels = {rules.FAULT, rules.WARNING, rules.LISTED, rules.PLANNED, "fault, warning"}
+    levels = {rules.FAULT, rules.WARNING, rules.LISTED, rules.PLANNED, "fault, warning", "fault, listed",
+              "fault, warning, listed"}
     for r in rules.RULES:
         assert re.fullmatch(r"[A-Z]\d{3}", r.code) and r.code[0] in letters
         assert r.level in levels, r

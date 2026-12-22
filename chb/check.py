@@ -73,6 +73,7 @@ from dataclasses import dataclass
 from . import blocks, budget, constants, examples, languages, lean, notation, prose, quantities, registry, safety, style
 from .book import Book
 from .chem import check as chem
+from .chem import substances
 from .content import _line_of
 from .diag import FAULT, WARNING, Diag, Diags
 
@@ -646,6 +647,7 @@ def run_checks(book: Book, codes: list[str] | None = None, web_pages: bool = Tru
     _molecules(book, book.diags)
     _encoding(book, book.diags)
     if codes is None:
+        substances.check(book.root, book.diags)
         _uncited(book, cited, book.diags)
         _records(book, book.diags)
         _rules_doc(book, book.diags)
