@@ -56,6 +56,12 @@ def test_the_translation_of_z0_checks_clean():
     assert [x for x in d if x.level in ("fault", "warning")] == []
 
 
+def test_the_page_of_a_link_has_the_word_of_the_language():
+    for lang, word in (("en", "p."), ("vi", "tr.")):
+        book = Book(ROOT, lang)
+        assert rf"\renewcommand\chbpageword{{{word}}}" in latex.main_tex(book, book.volumes[0], "0.1.0", "2026-12-14")
+
+
 def test_a_translated_book_falls_back_to_english():
     book = Book(ROOT, "vi")
     v = book.volume("Z0")

@@ -135,19 +135,20 @@ def test_z0_check_command(capsys):
 
 @pytest.mark.skipif(not all(shutil.which(t) for t in ("pandoc", "tectonic", "pdfseparate", "pdftocairo")),
                     reason="needs pandoc, tectonic and poppler")
-def test_z0_builds_a_pdf(tmp_path):
+@pytest.mark.parametrize("lang, contents", [("en", "Contents"), ("vi", "Mục lục")])
+def test_z0_builds_a_pdf(lang, contents, tmp_path):
     root = str(tmp_path / "handbook")
     shutil.copytree(ROOT, root, ignore=shutil.ignore_patterns("build", ".cache"))
     assert main(["build", "--root", root, "--volume", "Z0", "--formats", "pdf", "--version", "0.1.0",
-                 "--date", "2026-12-14"]) == 0
-    pdf = os.path.join(root, "build", "Z0-even-and-odd-0.1.0.pdf")
+                 "--date", "2026-12-14", "--lang", lang]) == 0
+    pdf = os.path.join(root, "build", f"Z0-even-and-odd-0.1.0{'' if lang == 'en' else '-vi'}.pdf")
     assert os.path.getsize(pdf) > 50_000
     with open(pdf, "rb") as f:
         assert f.read(5) == b"%PDF-"
     # the contents page has its heading, but it does not list itself
     if shutil.which("pdftotext"):
         text = subprocess.run(["pdftotext", pdf, "-"], capture_output=True, text=True).stdout
-        assert text.count("Contents") == 1
+        assert text.count(contents) == 1
         # the Go listing is code under the name of its file, not a run of text
         assert re.search(r"examples/Z0/oddsum/oddsum\.go\s+s := 0\nfor k := 1; k <= n; k\+\+ \{", text)
         # a URL with ~ prints as it is, and the journal of an article is printed

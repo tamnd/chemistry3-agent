@@ -1,1 +1,5 @@
 - Added: The test volume Z0 has a block of each kind in English and in Vietnamese, with a lab at home that lists its materials, a supervised lab with its data set and a state of a research question. A test fails when a kind of block is not in Z0.
+- Fixed: In the PDF, a table in a box keeps the rule at its foot, and the page goes on after it.
+- Fixed: In the PDF, the title of a box and the grey lines under it stay on the page of the first lines of its text.
+- Fixed: In the PDF, the head of an algorithm has a space above it and starts at the margin.
+- Fixed: A Vietnamese PDF writes "tr." in front of the page of a link, not "p.".

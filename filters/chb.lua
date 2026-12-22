@@ -128,11 +128,34 @@ local function label(el)
   return pandoc.RawBlock("latex", "\\phantomsection\\label{" .. el.identifier .. "}")
 end
 
+-- the environments of a Div that are a tcolorbox and have no title; each Div .box is one too
+local BOXED = { chbproof = true, chblaw = true, chbreaction = true }
+local ROWS_KEPT = 24    -- a table of a box with more rows stays a longtable, which can go on over a page
+
+-- A table in a box, as a tabular. A longtable makes a breakable tcolorbox lose the rule at the foot of the table, and
+-- the box ends its page after the table. A table with a note stays a longtable: a tabular prints no note.
+local function boxed_table(tab)
+  local rows, notes = 0, false
+  for _, b in ipairs(tab.bodies) do rows = rows + #b.body end
+  tab:walk({ Note = function() notes = true end })
+  if rows > ROWS_KEPT or notes then return nil end
+  local cap = latex_inlines(blocks_inlines(tab.caption.long))
+  tab.caption = { long = {} }
+  local s = pandoc.write(pandoc.Pandoc({ tab }), "latex")
+  local spec, body = s:match("\\begin{longtable}%[%]{(.-@{})}\n(.*)\\end{longtable}")
+  if not spec then return nil end
+  body = body:gsub("\\endhead\n", ""):gsub("\\bottomrule\\noalign{}\n\\endlastfoot\n", "")
+  if cap ~= "" then cap = "{" .. cap .. "\\par}\\nobreak\\vspace{4pt}\n" end
+  return pandoc.RawBlock("latex", "\\begin{center}\\small\\sffamily\n" .. cap .. "\\begin{tabular}{" .. spec .. "}\n" ..
+    body .. "\\bottomrule\n\\end{tabular}\n\\end{center}")
+end
+
 function Div(el)
   if is_latex and has(el, "html-only") then return {} end
   if has(el, "chbfig") then return figure(el) end
   if has(el, "algorithm") then return algorithm(el) end
   local env = el.attributes["latex-env"]
+  if is_latex and (has(el, "box") or BOXED[env]) then el = el:walk({ Table = boxed_table }) end
   if has(el, "box") then
     local title = md_inlines(el.attributes["title"])
     if is_latex then
