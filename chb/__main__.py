@@ -658,7 +658,7 @@ def main(argv=None) -> int:
     cmds = {"check": cmd_check, "build": cmd_build, "figs": cmd_figs, "number": cmd_number, "i18n": cmd_i18n,
             "site": website.cmd_site, "release": release.cmd_release,
             "publish": publish.cmd_publish, "rules": rules.cmd_rules,
-            "roadmap": roadmap.cmd_roadmap, "structure": molecule.cmd_structure,
+            "roadmap": roadmap.cmd_roadmap, "structure": molecule.cmd_structure, "model": molecule.cmd_model,
             "substances": substances.cmd_substances}
     return cmds[args.cmd](args)
 

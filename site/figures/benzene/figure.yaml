@@ -1,0 +1,54 @@
+# Benzene and its six pi orbitals by the method of Hückel. figure.js draws it with site/figures/space.js.
+uses: space
+inputs:
+  - key: k
+    label: {en: "Orbital, from the lowest", vi: "Orbital, tính từ thấp nhất"}
+    min: 1
+    max: 6
+    step: 1
+    start: 2
+  - key: turn
+    label: {en: "Turn, degrees", vi: "Xoay ngang, độ"}
+    min: -180
+    max: 180
+    step: 5
+    start: 15
+  - key: tilt
+    label: {en: "Tilt, degrees", vi: "Nghiêng, độ"}
+    min: -90
+    max: 90
+    step: 5
+    start: 30
+readout:
+  - key: x
+    label: "(<var>E</var> − <var>α</var>)/<var>β</var>"
+    digits: 0
+  - key: electrons
+    label: {en: "electrons", vi: "số electron"}
+    digits: 0
+  - key: nodes
+    label: {en: "changes of sign across the ring", vi: "số mặt phẳng đổi dấu cắt vòng"}
+    digits: 0
+say:
+  all:
+    en: "All six atoms have the same sign and the same share. The two electrons here belong to the whole ring."
+    vi: "Cả sáu nguyên tử cùng dấu và cùng phần đóng góp. Hai electron ở đây thuộc về cả vòng."
+  pair:
+    en: "Orbitals 2 and 3 have one energy, below that of a carbon atom alone. They hold four electrons."
+    vi: "Orbital 2 và 3 có cùng năng lượng, thấp hơn năng lượng của một nguyên tử carbon riêng lẻ. Chúng chứa bốn electron."
+  empty:
+    en: "Orbitals 4 and 5 have one energy, above that of a carbon atom alone. They are empty."
+    vi: "Orbital 4 và 5 có cùng năng lượng, cao hơn năng lượng của một nguyên tử carbon riêng lẻ. Chúng trống."
+  top:
+    en: "Each atom has the other sign than its neighbours. This orbital has the highest energy, and it is empty."
+    vi: "Mỗi nguyên tử trái dấu với các nguyên tử bên cạnh. Orbital này có năng lượng cao nhất và trống."
+# E = alpha + x beta with x = 2 cos(2 pi k / 6), and beta is below zero, so x = 2 is the lowest.
+checks:
+  - in: {k: 1}
+    out: {x: 2, electrons: 2, nodes: 0, say: all}
+  - in: {k: 3}
+    out: {x: 1, electrons: 2, nodes: 1, say: pair}
+  - in: {k: 4}
+    out: {x: -1, electrons: 0, nodes: 2, say: empty}
+  - in: {k: 6}
+    out: {x: -2, electrons: 0, nodes: 3, say: top}
