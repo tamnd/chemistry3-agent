@@ -31,6 +31,7 @@ covers from site/<folder>/read/volumes.json, and the row of volumes to come from
 
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 import sys
@@ -194,6 +195,8 @@ def write_pages(root: str, site: str, volume: str = "all", split: str = "auto", 
         for x in langs:
             drawn, failed = figs.run(root, "all", lang=x.tag)
             print(f"{drawn} figures drawn with the labels of {x.tag}, {len(failed)} failed", file=sys.stderr)
+    dates: dict[str, str] | None = None if out else {}         # for the site map (site/sitemap.py)
+    files = {} if out else text_dates(root)
     out = os.path.abspath(out) if out else os.path.join(site, "site", "read")
     layout = layout or os.path.join(site, "shell", "layout", "page.html")
     want = None if volume == "all" else {c.strip() for c in volume.split(",")}
@@ -213,6 +216,8 @@ def write_pages(root: str, site: str, volume: str = "all", split: str = "auto", 
     try:
         webs, faults = reader.run(book, out, layout, volumes=volume, **kw)
         bad = report(webs, faults) or bad
+        if dates is not None:
+            dates.update(page_dates(webs, files, "/read/"))
         splits = {w.volume.code: w.splits for w in webs}
         outs = {english.tag: out}
         for x, tb, codes in others:
@@ -220,15 +225,56 @@ def write_pages(root: str, site: str, volume: str = "all", split: str = "auto", 
             webs, faults = reader.run(tb, lout, layout, volumes=",".join(sorted(codes)), prefix=f"{x.url}read/",
                                       home=x.url, splits=splits, shared=(out, "/read/"), **kw)
             bad = report(webs, faults, x.tag) or bad
+            if dates is not None:
+                dates.update(page_dates(webs, files, f"{x.url}read/"))
             outs[x.tag] = lout
         if others:
             n = reader.fix_alternates(alts, outs)
             if n:
                 print(f"{n} pages link the home page of a language that has no such page", file=sys.stderr)
+        if dates is not None:
+            with open(os.path.join(site, "site", "pages.json"), "w", encoding="utf-8") as f:
+                json.dump(dates, f, indent=0, sort_keys=True)
     except reader.Fault as e:
         print(f"chb: {e}", file=sys.stderr)
         return 1
     return 1 if bad else 0
+
+
+def text_dates(root: str) -> dict[str, str]:
+    """The date of the last commit of each file of content/ and i18n/ of the handbook, by its path; empty for a folder
+    that is no checkout, and for a shallow clone, whose only commit would date each file."""
+    def git(*args: str) -> str:
+        r = subprocess.run(["git", "-C", root, "-c", "core.quotePath=false", *args], capture_output=True, text=True)
+        return r.stdout if r.returncode == 0 else ""
+
+    if git("rev-parse", "--is-shallow-repository").strip() != "false":
+        return {}
+    out: dict[str, str] = {}
+    date = ""
+    for line in git("log", "--format=%x00%cs", "--name-only", "--relative", "--", "content", "i18n").splitlines():
+        if line.startswith("\0"):
+            date = line[1:]
+        elif line:
+            out.setdefault(line, date)
+    return out
+
+
+def page_dates(webs, files: dict[str, str], shelf: str) -> dict[str, str]:
+    """The date of the last change of the text of each page of a reader, by its path. The page of a volume and the
+    list of the volumes (`shelf`) have the newest date of their pages. A page that chb makes from other pages, as the
+    answers, has none."""
+    out: dict[str, str] = {}
+    for w in webs:
+        for p in w.pages:
+            date = max((files.get(x.source, "") for x in p.parts), default="")
+            if date:
+                out[p.url] = date
+        dates = [out[p.url] for p in w.pages if p.url in out]
+        if dates:
+            out[w.url] = max(dates)
+            out[shelf] = max(out.get(shelf, ""), out[w.url])
+    return out
 
 
 def report(webs, faults, tag: str = "") -> bool:

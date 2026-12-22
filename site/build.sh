@@ -31,8 +31,8 @@ py="${PYTHON:-python3}"
 rm -rf "$out"
 mkdir -p "$out"
 
-# The shell, without the templates of the builder.
-rsync -a --exclude 'layout/' --exclude '.DS_Store' "$root/shell/" "$out/"
+# The shell, without the templates of the builder. The site map is not written by hand (sitemap.py, below).
+rsync -a --exclude 'layout/' --exclude '.DS_Store' --exclude '/sitemap.xml' "$root/shell/" "$out/"
 # The moving figures that chb ships (figures/ next to this script; chb/interactive.py), for the pages of the shell:
 # the runtime, the part that some figures share (space.js) and the script of each figure as /figures/<name>.js. The
 # reader writes the ones it uses into read/figures/ and <lang>/read/figures/.
@@ -43,7 +43,7 @@ for d in "$tools"/figures/*/; do
 done
 # The generated pages. They may not replace a file of the shell.
 if [[ -d "$root/site" ]]; then
-  rsync -a --ignore-existing --exclude '.gitkeep' --exclude '.DS_Store' "$root/site/" "$out/"
+  rsync -a --ignore-existing --exclude '.gitkeep' --exclude '.DS_Store' --exclude '/pages.json' "$root/site/" "$out/"
 fi
 
 # The shelf of books on the home page of each language (home.py): the English one from site/read/volumes.json, and
@@ -84,6 +84,9 @@ printf '_worker.js\n' >"$out/.assetsignore"
 
 # Each link to a style sheet or a script gets the hash of the file (?v=...), so that no browser keeps an old copy.
 "$py" "$tools/fingerprint.py" "$out"
+
+# The site map: each page of each language, with the date of the last change of its text.
+"$py" "$tools/sitemap.py" "$out" --site "$root"
 
 echo "built $out: $(find "$out" -type f | wc -l | tr -d ' ') files, $(du -sk "$out" | cut -f1) KB"
 
