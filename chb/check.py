@@ -470,8 +470,9 @@ def _uncited(book: Book, cited: set[str], diags: Diags):
 
 
 def _records(book: Book, diags: Diags):
-    """R006: each record of refs/ is YAML whose key is the name of its file (a fault), and has a title, a year, the
-    authors and a way to find the work, and only the fields of the schema in refs.py (a warning)."""
+    """R006: each record of refs/ is YAML whose key is the name of its file, with no dash and no two hyphens in a field
+    that is printed (faults), and has a title, a year, the authors and a way to find the work, and only the fields of
+    the schema in refs.py (warnings)."""
     for err in book.refs.errors:
         path, _, msg = err.partition(": ")
         diags.fault(os.path.relpath(path, book.root).replace(os.sep, "/"), 1, 1, "R006", msg)
@@ -480,6 +481,9 @@ def _records(book: Book, diags: Diags):
             hint = "the fields are in the docstring of chb/refs.py; journal and booktitle are other names for venue"
             diags.warn(os.path.relpath(r.path, book.root).replace(os.sep, "/"), line, 1, "R006", msg.split(": ", 1)[1],
                        hint if "the field" in msg else "")
+        for line, msg in book.refs.dashes(r):
+            diags.fault(os.path.relpath(r.path, book.root).replace(os.sep, "/"), line, 1, "R006", msg,
+                        "write one hyphen, a comma or a colon: the build of the site stops at a dash")
 
 
 def allowances(book: Book, diags: Diags, files=None, english=None, unread: tuple[str, ...] = ()
