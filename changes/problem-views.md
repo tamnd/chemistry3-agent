@@ -1,1 +1,0 @@
-- Added: A problem that gives one view (what you see, the particles, the symbols) and asks for another has the mark `views=true` beside its kind. `chb check` warns when a chapter with 15 problems or more has fewer than two (E007).
