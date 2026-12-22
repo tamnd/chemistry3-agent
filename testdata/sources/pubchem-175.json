@@ -1,0 +1,119 @@
+{
+ "Record": {
+  "RecordType": "CID",
+  "RecordNumber": 175,
+  "Section": [
+   {
+    "TOCHeading": "Names and Identifiers",
+    "Section": [
+     {
+      "TOCHeading": "Computed Descriptors",
+      "Section": [
+       {
+        "TOCHeading": "InChIKey",
+        "Information": [
+         {
+          "ReferenceNumber": 51,
+          "Value": {
+           "StringWithMarkup": [
+            {
+             "String": "QTBSBXVTEAMEQO-UHFFFAOYSA-M"
+            }
+           ]
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "TOCHeading": "Molecular Formula",
+      "Information": [
+       {
+        "ReferenceNumber": 51,
+        "Value": {
+         "StringWithMarkup": [
+          {
+           "String": "C2H3O2-"
+          }
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "TOCHeading": "Other Identifiers",
+      "Section": [
+       {
+        "TOCHeading": "CAS",
+        "Information": [
+         {
+          "ReferenceNumber": 10,
+          "Value": {
+           "StringWithMarkup": [
+            {
+             "String": "71-50-1"
+            }
+           ]
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "TOCHeading": "Synonyms",
+      "Section": [
+       {
+        "TOCHeading": "Depositor-Supplied Synonyms",
+        "Information": [
+         {
+          "ReferenceNumber": 51,
+          "Value": {
+           "StringWithMarkup": [
+            {
+             "String": "acetate"
+            },
+            {
+             "String": "71-50-1"
+            }
+           ]
+          }
+         }
+        ]
+       },
+       {
+        "TOCHeading": "Removed Synonyms",
+        "Information": [
+         {
+          "ReferenceNumber": 51,
+          "Value": {
+           "StringWithMarkup": [
+            {
+             "String": "acetic acid"
+            },
+            {
+             "String": "64-19-7"
+            }
+           ]
+          }
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "Reference": [
+   {
+    "ReferenceNumber": 10,
+    "SourceName": "CAS Common Chemistry"
+   },
+   {
+    "ReferenceNumber": 51,
+    "SourceName": "PubChem"
+   }
+  ]
+ }
+}
