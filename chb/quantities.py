@@ -47,7 +47,7 @@ from dataclasses import dataclass, field
 
 import yaml
 
-from . import constants, dims, notation, registry
+from . import constants, dims, notation, registry, thermo
 from .concepts import closure
 from .content import Volume
 from .diag import Diags
@@ -56,8 +56,8 @@ FIELDS = ("symbol", "name", "dim", "unit", "home")
 OPTIONAL = ("chapters", "global")
 HOME = re.compile(r"^[A-Z][0-9]+(?:/[0-9]{2}-[a-z0-9-]+)?$")
 CHECKED = {"law", "model", "definition", "derivation", "example", "estimate"}
-_OPEN = re.compile(r"^(:{3,})\s*(\S.*?)\s*$")
-_CLOSE = re.compile(r"^:{3,}\s*$")
+OPEN = re.compile(r"^(:{3,})\s*(\S.*?)\s*$")
+CLOSE = re.compile(r"^:{3,}\s*$")
 _FENCE = re.compile(r"^\s*(`{3,}|~{3,})")
 _LABEL = re.compile(r"\{#([a-z]+:[a-z0-9]+(?:-[a-z0-9]+)*)\}\s*$")
 _INLINE = re.compile(r"(?<![\\$])\$(?!\$)([^$\n]+?)(?<!\\)\$(?!\$)")
@@ -405,6 +405,7 @@ class Formula:
     labelled: bool
     kinds: tuple[str, ...]      # the kinds of the blocks around it, outside in
     opens: tuple[int, ...] = ()  # the lines of the fences that open these blocks
+    col: int = 0        # the column of the first character of `tex`
 
 
 def formulas(body: str, line0: int) -> list[Formula]:
@@ -414,7 +415,7 @@ def formulas(body: str, line0: int) -> list[Formula]:
     opens: list[int] = []
     fence = ""
     disp: list[str] | None = None
-    start = 0
+    start = col = 0
     for i, ln in enumerate(body.split("\n")):
         n = line0 + i
         if fence:
@@ -426,7 +427,7 @@ def formulas(body: str, line0: int) -> list[Formula]:
                 head, _, tail = ln.partition("$$")
                 disp.append(head)
                 out.append(Formula(start, "\n".join(disp), True, bool(_LABEL.search(tail)), tuple(stack),
-                                   tuple(opens)))
+                                   tuple(opens), col))
                 disp = None
             else:
                 disp.append(ln)
@@ -436,26 +437,26 @@ def formulas(body: str, line0: int) -> list[Formula]:
             fence = m.group(1)[0] * 3
             continue
         s = ln.strip()
-        if _CLOSE.match(s):
+        if CLOSE.match(s):
             if stack:
                 stack.pop()
                 opens.pop()
             continue
-        m = _OPEN.match(s)
+        m = OPEN.match(s)
         if m:
             stack.append(m.group(2).split()[0].lstrip("{.").rstrip("}"))
             opens.append(n)
             continue
         if s.startswith("$$"):
-            rest = s[2:]
+            rest, col = s[2:], ln.index("$$") + 2
             if "$$" in rest:
                 tex, _, tail = rest.partition("$$")
-                out.append(Formula(n, tex, True, bool(_LABEL.search(tail)), tuple(stack), tuple(opens)))
+                out.append(Formula(n, tex, True, bool(_LABEL.search(tail)), tuple(stack), tuple(opens), col))
             else:
                 disp, start = [rest], n
             continue
         for mm in _INLINE.finditer(_CODE.sub(lambda x: " " * len(x.group(0)), ln)):
-            out.append(Formula(n, mm.group(1), False, False, tuple(stack), tuple(opens)))
+            out.append(Formula(n, mm.group(1), False, False, tuple(stack), tuple(opens), mm.start(1)))
     return out
 
 
@@ -504,7 +505,7 @@ def check_volume(book, v: Volume, diags: Diags, qs: Quantities | None = None) ->
         for fm in formulas(f.body, f.line0):
             if not checked(fm):
                 continue
-            tex = expand(f"$${fm.tex}$$")[2:-2]
+            tex = thermo.units(expand(f"$${fm.tex}$$")[2:-2])
             scope.faults = []
             dims.read(tex, scope)
             for code, msg in scope.faults:

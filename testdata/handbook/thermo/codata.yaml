@@ -1,0 +1,32 @@
+# A part of the CODATA key values, for the tests of thermo.py (docs/plan/44-numbers-and-data.md of chemistry3-handbook).
+# The values and their uncertainties are those of the page of CODATA, looked up on the date of `looked`.
+name: CODATA key values for thermodynamics
+source: Cox, J. D., Wagman, D. D., and Medvedev, V. A., CODATA Key Values for Thermodynamics, Hemisphere Publishing Corp., New York, 1989
+url: https://www.codata.info/resources/databases/key1.html
+version: "1989"
+looked: 2026-12-22
+temperature: 298.15
+pressure: 1 bar
+species:
+  N2(g): {dfH: 0, S: 191.609 ± 0.004}
+  H2(g): {dfH: 0, S: 130.680 ± 0.003}
+  NH3(g): {dfH: -45.94 ± 0.35, S: 192.77 ± 0.05}
+  O2(g): {dfH: 0, S: 205.152 ± 0.005}
+  H2O(l): {dfH: -285.830 ± 0.040, S: 69.95 ± 0.03}
+  H2O(g): {dfH: -241.826 ± 0.040, S: 188.835 ± 0.010}
+  'C(cr, \text{graphite})': {dfH: 0, S: 5.74 ± 0.10}
+  CO(g): {dfH: -110.53 ± 0.17, S: 197.660 ± 0.004}
+  CO2(g): {dfH: -393.51 ± 0.13, S: 213.785 ± 0.010}
+  Ca(cr): {dfH: 0, S: 41.59 ± 0.40}
+  CaO(cr): {dfH: -634.92 ± 0.90, S: 38.1 ± 0.4}
+  Cl2(g): {dfH: 0, S: 223.081 ± 0.010}
+  HCl(g): {dfH: -92.31 ± 0.10, S: 186.902 ± 0.005}
+  'S(cr, \text{rhombic})': {dfH: 0, S: 32.054 ± 0.050}
+  SO2(g): {dfH: -296.81 ± 0.20, S: 248.223 ± 0.050}
+  Ag(cr): {dfH: 0, S: 42.55 ± 0.20}
+  AgCl(cr): {dfH: -127.01 ± 0.05, S: 96.25 ± 0.20}
+  H+(aq): {dfH: 0, S: 0}
+  OH-(aq): {dfH: -230.015 ± 0.040, S: -10.90 ± 0.20}
+  Na+(aq): {dfH: -240.34 ± 0.06, S: 58.45 ± 0.15}
+  Ag+(aq): {dfH: 105.79 ± 0.08, S: 73.45 ± 0.40}
+  Cl-(aq): {dfH: -167.080 ± 0.10, S: 56.60 ± 0.20}

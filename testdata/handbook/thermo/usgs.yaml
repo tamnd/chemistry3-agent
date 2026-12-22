@@ -1,0 +1,17 @@
+# A part of a table of the United States Geological Survey, for the tests of thermo.py. The page numbers are those that
+# the report prints: the page with dfH, dfG and S, and the page with Cp, which the report gives with no uncertainty.
+name: USGS Bulletin 2131
+source: Robie, R. A., and Hemingway, B. S., Thermodynamic Properties of Minerals and Related Substances at 298.15 K and 1 Bar (10^5 Pascals) Pressure and at Higher Temperatures, U.S. Geological Survey Bulletin 2131, 1995
+url: https://doi.org/10.3133/b2131
+version: "1995"
+looked: 2026-12-22
+temperature: 298.15
+pressure: 1 bar
+species:
+  'C(cr, \text{graphite})': {dfH: 0.0, dfG: 0.0, S: 5.74 ± 0.10, Cp: 8.52, page: "5, 76"}
+  'C(cr, \text{diamond})': {dfH: 1.9 ± 0.0, dfG: 2.9 ± 0.1, S: 2.38 ± 0.20, Cp: 6.14, page: "5, 77"}
+  Ca(cr): {dfH: 0.0, dfG: 0.0, S: 42.90 ± 0.10, Cp: 25.77, page: "6, 78"}
+  O2(g): {dfH: 0.0, dfG: 0.0, S: 205.15 ± 0.02, Cp: 29.35, page: "8, 100"}
+  CO2(g): {dfH: -393.5 ± 0.1, dfG: -394.4 ± 0.2, S: 213.8 ± 0.0, Cp: 37.12, page: "15, 181"}
+  CaO(cr): {dfH: -635.1 ± 0.9, dfG: -603.1 ± 0.9, S: 38.1 ± 0.4, Cp: 42.07, page: "15, 182"}
+  'CaCO3(cr, \text{calcite})': {dfH: -1207.4 ± 1.3, dfG: -1128.5 ± 1.4, S: 91.7 ± 0.2, Cp: 83.47, page: "25, 268"}

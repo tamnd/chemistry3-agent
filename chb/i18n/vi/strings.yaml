@@ -96,6 +96,8 @@ cite.edition: "Ấn bản thứ {ordinal}."
 cite.thesis: "Luận án tiến sĩ, {school}."
 
 stmt.head: "{word} {number}"
+assume.constant-H-S: "Giả thiết: enthalpy chuẩn và entropy chuẩn của phản ứng không đổi theo nhiệt độ."
+assume.constant-Cp: "Giả thiết: nhiệt dung không đổi theo nhiệt độ."
 exercise.lean: Lean
 exercise.compute: Tính trên máy
 exercise.stars: "{level, plural, =1 {★} =2 {★★} =3 {★★★} other {★★★★}}"

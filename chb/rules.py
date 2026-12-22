@@ -122,6 +122,13 @@ RULES = (
          "the page in the same relation, at the printed precision; in the solutions and the labs, a side with only "
          "numbers gives the printed value after it"),
 
+    Rule("N006", FAULT, "Each printed ΔH°, ΔS°, ΔG° and K of a reaction, and each value of a species, is the one that "
+         "the thermodynamic table of the volume gives, at the printed precision; so is its printed uncertainty"),
+    Rule("N007", FAULT, "chb can compute each of these values: the block has the balanced equation with the states, "
+         "the table has the species, and another temperature has a stated assumption"),
+    Rule("N008", FAULT, "Each file of `thermo/` has a name, a source, a version, a date, a temperature, the pressure "
+         "1 bar and species with values that agree, and `thermo:` of `volume.yaml` names one of the files"),
+
     Rule("Q001", FAULT, "Each `\\ce{...}` parses as a formula or an equation (the syntax is in docs/formulas.md of "
          "chemistry3-agent)"),
     Rule("Q002", FAULT, "Each equation has the same atoms on both sides, with the coefficients that balance it in the "
