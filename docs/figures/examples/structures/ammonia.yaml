@@ -1,0 +1,10 @@
+id: ammonia
+name: ammonia
+formula: H3N
+charge: 0
+smiles: "N"
+pairs: [1]
+layout:
+  by: rdkit 2026.09.3
+  xy:
+    - [0, 0]

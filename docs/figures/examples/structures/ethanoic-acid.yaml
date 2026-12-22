@@ -1,0 +1,12 @@
+id: ethanoic-acid
+name: ethanoic acid
+formula: C2H4O2
+charge: 0
+smiles: "CC(=O)O"
+layout:
+  by: rdkit 2026.09.3
+  xy:
+    - [-0.866, -0.5]
+    - [0, 0]
+    - [0, 1]
+    - [0.866, -0.5]

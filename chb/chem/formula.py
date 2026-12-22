@@ -153,8 +153,10 @@ class Amount:
         return self.terms[0][1] if len(self.terms) == 1 and not self.terms[0][0] else None
 
     def __str__(self) -> str:
-        out = ""
-        for letters, v in sorted(self.terms, key=lambda t: (-len(t[0]), t[0])):
+        out, terms = "", sorted(self.terms, key=lambda t: (-len(t[0]), t[0]))
+        if terms and terms[0][1] < 0:       # 1-x, not -x+1
+            terms.sort(key=lambda t: t[1] < 0)
+        for letters, v in terms:
             size = str(abs(v)) if abs(v) != 1 or not letters else ""
             out += ("-" if v < 0 else "+" if out else "") + size + "".join(letters)
         return out or "0"
@@ -341,16 +343,21 @@ class Species:
 @dataclass(frozen=True)
 class Arrow:
     """An arrow between two sides. `above` and `below` are its conditions: each is a list of items, and an item is a
-    list of pieces, which are Species or LaTeX."""
+    list of pieces, which are Species or LaTeX: {-} and {+} are the signs of -H2O and +H2."""
     kind: str
     above: tuple[tuple[Species | str, ...], ...] = ()
     below: tuple[tuple[Species | str, ...], ...] = ()
     source: str = ""
     align: str = ""                # & of an aligned display: "l" before the arrow, "r" after it
 
+    def signed(self, sign: str) -> list[Species]:
+        """The species with a sign in the conditions: -H2O leaves the reaction, and +H2 joins it."""
+        return [x for item in self.above + self.below for s, x in zip(item, item[1:], strict=False)
+                if s == f"{{{sign}}}" and isinstance(x, Species)]
+
     def tex(self, decimal: str = ".") -> str:
         one, two = (r",\ ".join(r"\ ".join(x if isinstance(x, str) else x.tex(decimal) for x in item) for item in c)
-                    for c in (self.above, self.below))
+                    .replace(r"{-}\ ", "{-}").replace(r"{+}\ ", "{+}") for c in (self.above, self.below))
         tex = ARROWS[self.kind]
         if one or two:
             tex = CONDITIONS[self.kind] + (f"[{two}]" if two else "") + f"{{{one}}}"
@@ -764,6 +771,7 @@ _STATE = re.compile(r"\((" + "|".join(STATES) + r")(?:,\s*((?:\\text\{[^{}]*\}|\
                     r"\((\\text\{[^{}]*\})\)$")
 _OPEN_DOT = re.compile(rf"(?:[.*·]|\\cdot)(?:{_NUMBER}(?:/\d+)?|[a-z])?$")
 _FACTOR = re.compile(rf"\?|\([-+/\d\sa-z]*\)/\d+|\([-+/\d\sa-z]*\)(?=[A-Z\[(^\\]|$)|{_NUMBER}/\d+|"
+                     rf"(?:{_NUMBER})?[a-z]/\d+|"
                      rf"(?:{_NUMBER})?[a-z](?=[A-Z\[(]|$)|{_NUMBER}")
 _ARROW = re.compile(r"<=>>|<<=>|<=>|<-->|<->|->|<-")
 _RAW = re.compile(r"(?:\\Delta|h\\nu|\\(?:qty|unit)\{[^{}]*\}(?:\{(?:[^{}]|\{[^{}]*\})*\})?|"
@@ -796,6 +804,8 @@ def _species(words: list[str]) -> Species:
     if len(words) > 1 and words[-1] in ("^", "v", r"\uparrow", r"\downarrow"):
         mark = "up" if words[-1] in ("^", r"\uparrow") else "down"
         words = words[:-1]
+    if m := re.fullmatch(rf"({_NUMBER})([np])", words[0]):       # 3n is three neutrons
+        words = [m.group(1), m.group(2), *words[1:]]
     m = _FACTOR.match(words[0])
     if m and (m.end() < len(words[0]) or len(words) > 1) and not re.match(r"[a-z]?(?:Pr|Bu)(?![a-z])", words[0]):
         factor = m.group(0)
@@ -844,13 +854,13 @@ def _condition(text: str) -> tuple[tuple[Species | str, ...], ...]:
             if _RAW.match(w):
                 got.append(w)
             elif w in "+-" and words:
-                got.append(w)
+                words[0] = w + words[0]
             elif (m := _FACTOR.fullmatch(w)) and words:
                 got.append(_species([m.group(0), words.pop(0)]))
             else:
-                sign = "-" if w[0] == "-" and len(w) > 1 else ""
+                sign = w[0] if w[0] in "+-" and len(w) > 1 else ""
                 try:
-                    got.append(_species([w[len(sign):]]) if not sign else "{-}" + _species([w[1:]]).tex())
+                    got += [*([f"{{{sign}}}"] if sign else []), _species([w[len(sign):]])]
                 except FormulaError as e:
                     raise FormulaError(f"the condition {item}: {e}; write words in \\text{{...}} and a quantity in "
                                        "\\qty{100}{°C}") from None
