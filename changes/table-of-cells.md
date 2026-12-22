@@ -1,0 +1,2 @@
+- Added: `chb.figlib.table`, a table or a matrix as a picture, with coloured columns, frames, struck entries and arrows between two states.
+- Changed: `chb roadmap check` leaves out the range of pages for a volume whose budget comes from its built drafts (`PAGES_FROM_DRAFTS` in `catalogue.py` of the handbook).

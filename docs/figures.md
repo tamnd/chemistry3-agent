@@ -394,6 +394,29 @@ a.free("free electron")
 A wavelength is the one in a vacuum. A table of lines in air has a number that is smaller by 0.03 percent, 0.2 nm for the red line of hydrogen, so say which one the figure gives.
 
 
+## Tables and matrices
+
+`from chb.figlib import table` draws a table that the text works on: a column that counts, two entries that cancel, a matrix before and after a step. A table that only holds data is a table of the text and not a picture.
+
+```python
+t = table.Table(c, [["1", "7"], ["0.1", "6.1"], ["0.01", "6.01"]], head=[r"step $\Delta x$", "slope"])
+t.tint(col=1)
+t.frame(row=2)
+```
+
+| Function | What it does |
+| --- | --- |
+| `Table(c, rows, head=None, left=None, at=(0, 0))` | The cells are strings, with mathematics between dollar signs. `head` names the columns and `left` the rows. `at` is the upper left corner in cm |
+| `Table(c, rows, brackets=True)` | A matrix, with brackets in place of the lines |
+| `widths=[2, 1.5]`, `height=0.55`, `pad=0.22`, `align="right"` | The sizes in cm, and the side of the text, for all columns or as a list. With no `widths` a column is as wide as its longest text |
+| `.tint(row=, col=)`, `.frame(row=, col=)` | A light field behind, or a line round, a row, a column or a cell. A pair `(0, 2)` is a range with both ends |
+| `.strike(row, col)` | A line through an entry that cancels |
+| `.rule(col)`, `.beside(row, "words")` | An upright line after a column, and words at the right of a row |
+| `.center(row, col)` | The middle of a cell, for an arrow of your own |
+| `step(a, b, "words")` | An arrow from one table to the next, which stands at its right or below it |
+
+Rows and columns count from 0, and the head is outside the count. The helper does not know the arithmetic of a step: compute the numbers of the second table in the program of the figure, as the example in the gallery does.
+
 ## Pictures beside the programs
 
 `chb figs` compiles the TikZ figures of a volume in one Tectonic run, cuts the pages apart and converts each to SVG. The PDF and the SVG for the build stay in `.cache/figs/<code>/`, which is not committed. The picture for readers of the repository is `figs/<code>/<name>.svg`, beside the program; a figure of the decorator form gives one SVG for each figure. The SVG is small (numbers rounded to 1/100 pt, no blank space) and the same at each run, so a commit shows only real changes. A `draw(base)` program that makes only a PNG gets `figs/<code>/<name>.png` beside it.

@@ -67,6 +67,7 @@ class Plan:
         self.shelves: dict[str, str] = data["SHELVES"]
         self.files: dict[str, str] = data["FILES"]
         self.page_range: dict[str, tuple[int, int]] = data["PAGES"]
+        self.from_drafts: dict[str, str] = data.get("PAGES_FROM_DRAFTS", {})     # {code: the reason}, outside the range
         self.cas: dict[int, str] = dict(enumerate(data["CAS_NAMES"], 1))
         self.cas_groups: dict[str, tuple[int, int]] = data["CAS_GROUPS"]
         self.exceptions: dict[tuple[int, str], str] = data["EXCEPTIONS"]
@@ -164,7 +165,9 @@ class Plan:
         vols, errs = self.vols, []
         for level, (a, b) in self.page_range.items():
             errs += [f"{v['code']}: {v['pages']} pages outside {a} to {b}" for v in vols
-                     if v["level"] == level and not a <= v["pages"] <= b]
+                     if v["level"] == level and v["code"] not in self.from_drafts and not a <= v["pages"] <= b]
+        errs += [f"{v['code']}: no budget from drafts needed" for v in vols if v["code"] in self.from_drafts
+                 and self.page_range[v["level"]][0] <= v["pages"] <= self.page_range[v["level"]][1]]
         for sh in self.shelves:
             ns = [int(v["code"][1:]) for v in vols if v["code"][0] == sh]
             if ns != list(range(1, len(ns) + 1)):
