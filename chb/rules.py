@@ -184,6 +184,8 @@ RULES = (
     Rule("E005", FAULT, "Each problem has an answer in `solutions.md`; a problem of level 1 or 2 has a solution, "
          "and a problem of level 3 has a hint (a problem with no answer is a warning until chb v0.2.0)"),
     Rule("E006", FAULT, "The `sim=` of a problem names a simulation in `sims/<code>/<name>/`"),
+    Rule("E007", WARNING, "At least two problems of a chapter give one view (what you see, the particles, the symbols) "
+         "and ask for another, with the mark `views=true` (a chapter with fewer than 15 problems is not complete)"),
 
     Rule("F001", FAULT, "Each `fig=` names a figure program that exists"),
     Rule("F002", PLANNED, "Each figure program is used in the text"),

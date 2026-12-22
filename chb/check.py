@@ -18,7 +18,8 @@ Each diagnostic has a code of the list of codes, a file, a line and a column. Th
    to concepts with no home (C009, listed).
 4. For each volume that the converter read: each concept homed in the volume has its bold term at its home and is
    in the `concepts` of its chapter (C002); each chapter has the parts of its anatomy (S002) and a summary with an
-   item for each section (S015); the pages keep to the budgets (B001, B002); each chapter meets the
+   item for each section (S015), and at least two problems that
+   change the view (E007); the pages keep to the budgets (B001, B002); each chapter meets the
    figure bar of its level (F004), and each figure program gives the kind of its figure (F008), as figbar.py counts
    them; each figure program has its picture figs/<code>/<name>.svg beside it, drawn from the program as it is now
    (F003), and set in the PDF so that its labels print at 8.9 pt or more (F007); and
@@ -230,6 +231,25 @@ def _summary_length(v, diags: Diags):
                        "sections of the chapter, fewer than one for each section",
                        "give each section at least one item: its main result, with the conditions under which it "
                        "holds")
+
+
+FULL_SET, VIEWS = 15, 2     # the problems of a complete chapter, and how many of them change the view
+
+
+def _views(v, conv, diags: Diags):
+    """E007 (a warning): at least two problems of a chapter have the mark views=true. They give one of the three views
+    (what you see, the particles, the symbols) and ask for another. A chapter with fewer than 15 problems is not
+    complete and gets no warning."""
+    for ch in v.chapters:
+        if ch.exercises is None:
+            continue
+        got = [e for e in conv.exercises if e.path == ch.exercises.rel]
+        n = sum(e.views for e in got)
+        if len(got) >= FULL_SET and n < VIEWS:
+            diags.warn(ch.exercises.rel, 1, 1, "E007", f"{n or 'none'} of the {len(got)} problems of the chapter has "
+                       f"the mark views=true, and a chapter has at least {VIEWS}",
+                       "a problem that gives one view (what you see, the particles, the symbols) and asks for another "
+                       "has {views=true} beside its level and its kind")
 
 
 def _anatomy(v, diags: Diags):
@@ -651,6 +671,7 @@ def run_checks(book: Book, codes: list[str] | None = None, web_pages: bool = Tru
         _concepts(book, v, conv, book.diags)
         _anatomy(v, book.diags)
         _summary_length(v, book.diags)
+        _views(v, conv, book.diags)
         budget.check(book.root, v, all_codes, book.diags)
         figbar.check(book.root, v, all_codes, book.diags)
         _pictures(book, v.code, book.diags)

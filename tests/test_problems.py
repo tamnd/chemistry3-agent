@@ -1,6 +1,6 @@
 """Tests of the problems and of the alt text of the figures (docs/content-format.md of the handbook, section 5):
-the level, the kind, lean= and sim= of a problem (S004, E006), its answer, solution and hint (E002, E005), the
-printed name "Problem", and the alt text of a figure from the block or from its program (F006).
+the level, the kind, lean=, views= and sim= of a problem (S004, E006, E007), its answer, solution and hint
+(E002, E005), the printed name "Problem", and the alt text of a figure from the block or from its program (F006).
 """
 
 from __future__ import annotations
@@ -134,6 +134,32 @@ def test_e006_the_simulation_of_a_problem(handbook):
     assert "sims/Y1/fall/ does not exist" in got[0].msg
     root = handbook({EXR: problems(body), SOL: solutions(sol), **SIM})
     assert [d for d in check(Book(root)) if d.code == "E006"] == []
+
+
+def full_set(n: int, views: int) -> str:
+    """n problems, the first `views` of them with the mark."""
+    return "\n\n".join(f"::: exercise exr:p{i} {{level=1 kind=data{' views=true' if i < views else ''}}}\nCount.\n:::"
+                       for i in range(n))
+
+
+@pytest.mark.parametrize("n,views,msg", [
+    (15, 0, "none of the 15 problems of the chapter has the mark views=true, and a chapter has at least 2"),
+    (16, 1, "1 of the 16 problems of the chapter has the mark views=true, and a chapter has at least 2"),
+    (15, 2, None),
+    (14, 0, None),      # the chapter is not complete
+])
+def test_e007_two_problems_change_the_view(handbook, n, views, msg):
+    got = [d for d in check(Book(handbook({EXR: problems(full_set(n, views))}))) if d.code == "E007"]
+    assert [(d.path, d.level, d.msg) for d in got] == ([(EXR, "warning", msg)] if msg else [])
+
+
+def test_views_is_a_mark_and_not_a_kind(handbook):
+    body = "::: exercise exr:one {level=1 kind=views}\nCount.\n:::\n\n" \
+           "::: exercise exr:two {level=1 kind=data views=maybe}\nCount.\n:::"
+    got = [d for d in check(Book(handbook({EXR: problems(body)}))) if d.code == "S004"]
+    assert [(d.line, d.level) for d in got] == [(5, "fault"), (9, "fault")]
+    assert "not views" in got[0].msg and "{kind=data views=true}" in got[0].hint
+    assert got[1].msg == "views=maybe on a problem must be true or false"
 
 
 # ------------------------------------------------------------------ the alt text of a figure
