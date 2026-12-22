@@ -31,6 +31,9 @@ kind.estimate: Ước lượng
 kind.experiment: Thí nghiệm
 kind.lab: Thực hành
 kind.simulation: Mô phỏng
+kind.reaction: Phản ứng
+kind.mechanism: Cơ chế
+kind.substance: Chất
 kind.misconception: Quan niệm sai
 kind.safety: An toàn
 kind.state: Tình hình nghiên cứu
@@ -64,6 +67,17 @@ ghs.GHS07: dấu chấm than
 ghs.GHS08: nguy hại sức khoẻ
 ghs.GHS09: cá và cây
 sim.program: "Chương trình: {path}"
+mech.of: "Cơ chế của {reaction}"
+sub.molar_mass: "Khối lượng mol {mass}"
+sub.cas: "Số CAS {number}"
+sub.solid: "Chất rắn ở {at} và {pressure}"
+sub.liquid: "Chất lỏng ở {at} và {pressure}"
+sub.gas: "Chất khí ở {at} và {pressure}"
+sub.aqueous: "Chỉ có trong nước ở {at} và {pressure}"
+sub.danger: Nguy hiểm
+sub.warning: Cảnh báo
+sub.entry: "Mục {number} trong Phụ lục VI của Quy định CLP"
+sub.no_entry: Không có mục nào trong Phụ lục VI của Quy định CLP. Điều này không có nghĩa là chất không nguy hại.
 
 note.parents: Dành cho cha mẹ
 note.teachers: Dành cho giáo viên

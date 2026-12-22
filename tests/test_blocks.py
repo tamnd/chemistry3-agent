@@ -1,6 +1,6 @@
-"""Tests of the science blocks: law, model, derivation, estimate, experiment, lab, safety, simulation, misconception
-and state. Their numbers and heads in English and Vietnamese, their LaTeX, EPUB and web forms, the faults of their
-attributes (S004) and the checks of blocks.py (K001 to K005).
+"""Tests of the science blocks: law, model, derivation, estimate, experiment, lab, safety, simulation, reaction,
+mechanism, substance, misconception and state. Their numbers and heads in English and Vietnamese, their LaTeX, EPUB
+and web forms, the faults of their attributes (S004) and the checks of blocks.py (K001 to K006, K010 to K014).
 
     uv run pytest tests/test_blocks.py
 """
@@ -407,3 +407,202 @@ def test_the_web_page_of_the_blocks(handbook):
     assert re.search(r'<div class="box safety">\s*<p><span class="box-title">Safety</span></p>', html)
     assert '<div id="mis-heavy" class="box misconception">' in html
     assert "latex-" not in html
+
+
+# ------------------------------------------------------------------ reaction, mechanism and substance
+CHAIN = """
+    ---
+    title: Chain
+    ---
+
+    ::: substance sub:chlorine
+    A yellow-green gas.
+    :::
+
+    ::: reaction rxn:chain (Hydrogen and chlorine)
+    $$
+    \\ce{H2(g) + Cl2(g) -> 2HCl(g)}
+    $$
+
+    Light starts it.
+    :::
+
+    ::: mechanism mech:chain (The chain) {reaction=rxn:chain}
+    \\ce{Cl2 -> 2Cl^.}, then \\ce{Cl^. + H2 -> HCl + H^.} and \\ce{H^. + Cl2 -> HCl + Cl^.} [@euclid300].
+    :::
+
+    As @mech:chain and @sub:chlorine say.
+"""
+STEPS = "\\ce{Cl2 -> 2Cl^.}, then \\ce{Cl^. + H2 -> HCl + H^.} and \\ce{H^. + Cl2 -> HCl + Cl^.}"      # of CHAIN
+RECORDS = os.path.join(os.path.dirname(__file__), "..", "testdata", "handbook")
+
+
+def kept(path: str) -> str:
+    with open(os.path.join(RECORDS, path), encoding="utf-8") as f:
+        return f.read().replace("home: Z0", "home: Y1").replace("rodebush1933", "euclid300")
+
+
+CHEM = {FALL: CHAIN, "mechanisms/hydrogen-chlorine.yaml": kept("mechanisms/hydrogen-chlorine.yaml"),
+        **{f"substances/{x}.yaml": kept(f"substances/{x}.yaml") for x in "ch"}}
+
+
+def chain(handbook, *changes: tuple[str, str], **files) -> list[tuple[str, int, str, str]]:
+    """The K checks of CHAIN with these changes: (code, line, level, message)."""
+    text = CHAIN
+    for old, new in changes:
+        assert text.count(old) == 1, old
+        text = text.replace(old, new)
+    d = check(Book(handbook({**CHEM, FALL: text, **files})))
+    return [(x.code, x.line, x.level, x.msg) for x in d if x.code[0] in "KQS"]
+
+
+def test_the_chemistry_blocks_check_clean(handbook):
+    assert found(handbook(CHEM)) == []
+
+
+def test_the_chemistry_blocks_have_numbers_and_heads(handbook):
+    md = md_of(handbook(CHEM))
+    assert '::: {#sub-chlorine .box .substance latex-env="chbsubstance" title="Substance 1.5 (Chlorine)"}' in md
+    assert "Molar mass $70.90\\ \\mathrm{g}/\\mathrm{mol}$ · CAS 7782-50-5 · Gas at $25" in md
+    assert "[Danger · flame over circle (GHS03), gas cylinder (GHS04)" in md
+    assert "H270, H315" in md and "Entry 017-001-00-7 in Annex VI of the CLP Regulation]{.boxmeta" in md
+    assert '::: {#rxn-chain .stmt .reaction latex-env="chbreaction"}' in md
+    assert '[Reaction 1.6 (Hydrogen and chlorine).]{latex-cmd="chbsthead"}' in md
+    assert '::: {#mech-chain .box .mechanism latex-env="chbmechanism" title="Mechanism 1.7 (The chain)"}' in md
+    assert '[Mechanism of [Reaction 1.6](#rxn-chain)]{.boxmeta latex-cmd="chbboxmeta"}' in md
+    assert "As [Mechanism 1.7](#mech-chain) and [Substance 1.5](#sub-chlorine) say" in md
+
+
+def test_the_chemistry_blocks_in_vietnamese(handbook):
+    md = md_of(handbook(CHEM), "vi")
+    assert 'title="Chất 1.5 (Chlorine)"' in md and "[Phản ứng 1.6 (Hydrogen and chlorine).]" in md
+    assert 'title="Cơ chế 1.7 (The chain)"' in md and "[Cơ chế của [Phản ứng 1.6](#rxn-chain)]" in md
+    assert "Khối lượng mol $70{,}90\\ " in md and "[Nguy hiểm · ngọn lửa trên vòng tròn (GHS03)" in md
+
+
+def test_a_substance_with_no_entry_in_the_clp_regulation(handbook):
+    record = re.sub(r"ghs: .*", "ghs: {clp: none, looked: 2026-12-22}", CHEM["substances/c.yaml"])
+    root = handbook({**CHEM, "substances/c.yaml": record})
+    assert found(root) == []
+    md = md_of(root)
+    assert "[No entry in Annex VI of the CLP Regulation. This does not say that there is no hazard.]" in md
+    assert "Danger" not in md
+
+
+def test_k010_a_reaction_has_an_equation(handbook):
+    d = chain(handbook, ("H2(g) + Cl2(g) -> 2HCl(g)", "HCl(g)"))
+    assert d == [("K010", 9, "fault", "the reaction rxn:chain has no equation")]
+
+
+def test_k011_the_species_of_a_reaction_have_records(handbook):
+    d = chain(handbook, ("    Light", "    $$\n    \\ce{HCl + H2O -> H3O+ + Cl-}\n    $$\n    Light"))
+    assert d == [("K011", 9, "fault", "no record of substances/ has the atoms and the charge of H2O, H3O+, Cl- in "
+                  "the reaction rxn:chain")]
+    d = chain(handbook, ("    Light", "    $$\n    \\ce{H2 ->[h\\nu] 2H^.}\n    $$\n    Light"))
+    assert [x[3][:67] for x in d] == ["no record of substances/ has the atoms and the charge of H^. in the"]
+    d = chain(handbook, ("    Light", "    $$\n    \\ce{H2 ->[h\\nu] 2H^.}\n    $$\n    Light"),
+              ("chlorine)\n    $$", "chlorine) {intermediates=H}\n    $$"))
+    assert d == []
+    d = chain(handbook, ("chlorine)\n    $$", 'chlorine) {intermediates="H, xx"}\n    $$'))
+    assert [x[3] for x in d] == ["the intermediate H is in no equation of the reaction rxn:chain",
+                                 "the intermediate xx of the reaction rxn:chain is no formula"]
+    # a polymer, a nuclide, a general symbol and an electron are no substances with a record of their own
+    d = chain(handbook, ("    Light", "    $$\n    \\ce{nHCl -> (HCl)_n}\n    $$\n    Light"))
+    assert "K011" not in [x[0] for x in d], d
+    assert chain(handbook, ("    Light", "    $$\n    \\ce{R-Cl + e- -> R^. + Cl-}\n    $$\n    Light"),
+                 ("chlorine)\n    $$", "chlorine) {intermediates=Cl-}\n    $$")) == []
+
+
+def test_k011_a_handbook_with_no_records(handbook):
+    d = check(Book(handbook({**CHEM, "substances/c.yaml": None, "substances/h.yaml": None})))
+    assert [(x.code, x.level) for x in d] == [("K014", "fault"), ("K011", "warning")]
+
+
+def test_k012_the_steps_add_up_to_the_reaction(handbook):
+    d = chain(handbook, (" and \\ce{H^. + Cl2 -> HCl + Cl^.}", ""))
+    assert [x[:3] for x in d] == [("K012", 17, "fault")]
+    assert d[0][3] == ("the steps of the mechanism mech:chain do not add up to rxn:chain: taken once each, they give "
+                       "Cl2(g) + H2(g) -> Cl^. + HCl(g) + H^.")
+    d = chain(handbook, (STEPS, "Fast"))
+    assert [x[3] for x in d] == ["the mechanism mech:chain has no steps"]
+    assert chain(handbook, ("{reaction=rxn:chain}", "{reaction=rxn:chain record=hydrogen-chlorine}"),
+                 (STEPS, "Fast")) == []
+    d = chain(handbook, ("{reaction=rxn:chain}", "{reaction=rxn:chain record=no-such}"))
+    assert [x[3] for x in d] == ["the record mechanisms/no-such.yaml of the mechanism mech:chain does not exist"]
+    # a step whose atoms nobody knows: no sum
+    wall = " and \\ce{\\text{wall} + H^. -> \\text{film}}"
+    assert chain(handbook, (" and \\ce{H^. + Cl2 -> HCl + Cl^.}", wall)) == []
+
+
+def test_k012_a_record_that_gives_another_reaction(handbook):
+    d = chain(handbook, ("{reaction=rxn:chain}", "{reaction=rxn:chain record=hydrogen-chlorine}"),
+              (STEPS, "Fast"),
+              ("H2(g) + Cl2(g) -> 2HCl(g)", "2HCl(g) -> H2(g) + Cl2(g)"))
+    assert [x[0] for x in d] == ["K012"]
+
+
+def test_s004_a_mechanism_names_its_reaction(handbook):
+    d = chain(handbook, (" {reaction=rxn:chain}", ""))
+    assert [x[:2] for x in d] == [("S004", 17)] and "names the reaction it explains" in d[0][3]
+    root = handbook({**CHEM, FALL: CHAIN.replace("{reaction=rxn:chain}", "{reaction=rxn:other}")})
+    assert [(x.code, x.line) for x in check(Book(root))] == [("R002", 17)]
+
+
+def test_k013_a_mechanism_cites_its_evidence(handbook):
+    d = chain(handbook, (" [@euclid300]", ""))
+    assert d == [("K013", 17, "fault", "the mechanism mech:chain cites no evidence")]
+
+
+def test_k014_a_substance_has_a_record(handbook):
+    d = chain(handbook, ("::: substance sub:chlorine", "::: substance sub:chlorine {record=bromine}"))
+    assert d == [("K014", 5, "fault", "substances/ has no record bromine for the substance sub:chlorine")]
+    d = chain(handbook, ("::: substance sub:chlorine", "::: substance"), (" and @sub:chlorine", ""))
+    assert [x[3] for x in d] == ["a substance with no label names no record"]
+
+
+@pytest.mark.parametrize("steps_, whole, ok", [
+    (["O3 -> O2 + O", "O + O3 -> 2O2"], "2O3 -> 3O2", True),
+    (["2NO <=> N2O2", "N2O2 + O2 -> 2NO2"], "2NO + O2 -> 2NO2", True),
+    (["N2O2 <=> 2NO", "N2O2 + O2 -> 2NO2"], "2NO + O2 -> 2NO2", True),           # the first step runs back
+    (["N2O2 -> 2NO", "N2O2 + O2 -> 2NO2"], "2NO + O2 -> 2NO2", False),
+    (["CH3Br + OH- -> CH3OH + Br-"], "CH3Br + NaOH -> CH3OH + NaBr", False),      # write the ionic equation
+    (["C2H4 + H+ -> C2H5+", "C2H5+ + H2O -> C2H5OH2+", "C2H5OH2+ -> C2H5OH + H+"], "C2H4 + H2O -> C2H5OH", True),
+    (["A -> B"], "A -> B", None),
+])
+def test_the_sum_of_the_steps(steps_, whole, ok):
+    from chb.chem import formula, steps
+
+    def run():
+        parts = [c for s in steps_ for c in steps.changes(formula.parse(s))]
+        return steps.adds_up(parts, [c for c, _ in steps.changes(formula.parse(whole))])
+    if ok is None:
+        with pytest.raises((steps.Unknown, formula.FormulaError)):
+            run()
+    else:
+        assert run() is ok
+
+
+@pytest.mark.skipif(not all(shutil.which(t) for t in ("pandoc", "tectonic", "pdfseparate", "pdftocairo")),
+                    reason="needs pandoc, tectonic and poppler")
+@pytest.mark.parametrize("lang", ["en", "vi"])
+def test_the_chemistry_blocks_in_all_outputs(handbook, lang):
+    import subprocess
+    import zipfile
+    root = handbook(CHEM)
+    web = reader.pandoc(md_of(root, lang))
+    for i, cls in (("rxn-chain", "stmt reaction"), ("mech-chain", "box mechanism"), ("sub-chlorine", "box substance")):
+        assert f'<div id="{i}" class="{cls}">' in web
+    args = ["build", "--root", root, "--volume", "Y1", "--formats", "pdf,epub", "--version", "0.1.0",
+            "--date", "2026-12-14"]
+    assert main(args + ([] if lang == "en" else ["--lang", lang])) == 0
+    name = os.path.join(root, "build", "Y1-counting-0.1.0" + ("" if lang == "en" else "-vi"))
+    with zipfile.ZipFile(name + ".epub") as z:
+        html = "".join(z.read(n).decode("utf-8") for n in z.namelist() if n.endswith(".xhtml"))
+        css = "".join(z.read(n).decode("utf-8") for n in z.namelist() if n.endswith(".css"))
+    for cls in ("stmt reaction", "box mechanism", "box substance"):
+        assert f'class="{cls}"' in html and "div." + cls.replace(" ", ".") in css
+    if shutil.which("pdftotext"):
+        text = subprocess.run(["pdftotext", name + ".pdf", "-"], capture_output=True, text=True).stdout
+        for w in ("SUBSTANCE 1.5", "Reaction 1.6", "MECHANISM 1.7") if lang == "en" else \
+                ("CHẤT 1.5", "Phản ứng 1.6", "CƠ CHẾ 1.7"):
+            assert w in text, w

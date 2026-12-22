@@ -68,13 +68,16 @@ def test_z0_uses_each_form():
         "a home lab with a safety block": r"^::: lab .*kind=home[^\n]*\n(?:(?!^:::$).*\n)*::: safety$",
         "an activity with an adult": r"^::: lab .*kind=activity[^}]*adult=true",
         "a simulation": r"^::: simulation sim:\S+ \(.+\) \{sim=[a-z0-9-]+[ }]",
+        "a reaction with an equation": r"^::: reaction rxn:\S+ \(.+\)\n\$\$\n\\ce\{.+ -> .+\}\n\$\$",
+        "a mechanism with a record": r"^::: mechanism mech:\S+ \(.+\) \{reaction=rxn:\S+ record=[a-z-]+\}",
+        "a substance by its label": r"^::: substance sub:[a-z-]+$",
         "a simulation with a moving figure": r"^::: simulation sim:\S+ \(.+\) \{sim=[a-z0-9-]+ interactive=[\w-]+\}",
     }
     missing = [name for name, rx in forms.items() if not re.search(rx, t, re.M)]
     assert not missing, missing
     assert glob.glob(os.path.join(VOL, "00-front", "*.md")) and glob.glob(os.path.join(VOL, "99-back", "*.md"))
     assert os.path.exists(os.path.join(ROOT, "lean", "book.json"))
-    assert len(glob.glob(os.path.join(ROOT, "figs", "Z0", "*.py"))) == 2
+    assert len(glob.glob(os.path.join(ROOT, "figs", "Z0", "*.py"))) == 3
     assert os.path.exists(os.path.join(ROOT, "sims", "Z0", "fall", "main.go"))
 
 
