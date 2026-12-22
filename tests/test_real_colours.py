@@ -22,6 +22,7 @@ def glass(c):
     ("apparatus", "", True),
     ("photograph", "", True),
     ("three-views", "", True),
+    ("particles", "", True),
     ("graph", "", False),
     ("graph", 'COLOURS = "real"', True),
     ("apparatus", 'COLOURS = "drawn"', False),

@@ -97,7 +97,8 @@ DECORATOR = re.compile(r"""^@(?:\w+\.)?figure\(\s*["']([A-Za-z0-9][\w-]*)["'][^\
 # The colours of a figure are "real" when they are part of the result: a solution, a flame, a photograph. The line
 # COLOURS = "real" or COLOURS = "drawn" of a module says it for its figures; else the kind decides.
 COLOURS = re.compile(r"""^COLOURS\s*=\s*["'](real|drawn)["']""", re.M)
-REAL_COLOURS = ("apparatus", "photograph", "three-views")
+# White hydrogen and dark carbon would change places, so the pictures of atoms are in the list.
+REAL_COLOURS = ("apparatus", "photograph", "three-views", "particles", "molecule-3d", "crystal")
 
 
 def scan(path: str, code: str) -> list[Program]:

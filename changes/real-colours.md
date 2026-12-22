@@ -1,1 +1,1 @@
-- Added: A figure whose colours are those of the things keeps them in dark mode. The reader marks the kinds `apparatus`, `photograph` and `three-views`, and each module with the line `COLOURS = "real"`.
+- Added: A figure whose colours are those of the things keeps them in dark mode. The reader marks the kinds `apparatus`, `photograph`, `three-views`, `particles`, `molecule-3d` and `crystal`, and each module with the line `COLOURS = "real"`.
