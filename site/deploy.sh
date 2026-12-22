@@ -3,7 +3,8 @@
 # The settings are in wrangler.jsonc of the site checkout (tamnd/chemistry3).
 #
 # Needs CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID. When they are not in the environment, the script reads them
-# from $HOME/data/.env (or the file in CHEMISTRY3_ENV). The values are never printed.
+# from $HOME/data/.env (or the file in CHEMISTRY3_ENV). The values are never printed, and no other name of the file
+# goes to wrangler.
 #
 #   chb site deploy [--no-build] [--dry-run] [--site DIR]
 #   bash deploy.sh [--no-build] [--dry-run] [DIR]     the same without chb (DIR defaults to $CHEMISTRY3_SITE, else .)
@@ -40,10 +41,13 @@ if [[ -z "$dry" ]] && [[ -z "${CLOUDFLARE_API_TOKEN:-}" || -z "${CLOUDFLARE_ACCO
     echo "deploy: CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are not set and $env_file does not exist" >&2
     exit 1
   fi
-  set -a
-  # shellcheck disable=SC1090
-  source "$env_file"
-  set +a
+  # The file can hold other secrets. A subshell reads it, and only the two values that wrangler needs come out.
+  { IFS= read -r CLOUDFLARE_API_TOKEN; IFS= read -r CLOUDFLARE_ACCOUNT_ID; } < <(
+    set +eu
+    # shellcheck disable=SC1090
+    source "$env_file" >/dev/null 2>&1
+    printf '%s\n%s\n' "${CLOUDFLARE_API_TOKEN:-}" "${CLOUDFLARE_ACCOUNT_ID:-}"
+  )
 fi
 if [[ -z "$dry" ]]; then
   : "${CLOUDFLARE_API_TOKEN:?not set}" "${CLOUDFLARE_ACCOUNT_ID:?not set}"
