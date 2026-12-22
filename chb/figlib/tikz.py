@@ -423,7 +423,7 @@ class Canvas:
                 p = it["p"] if "p" in it else it["v"]
                 xs.append(p[0])
                 ys.append(p[1])
-            elif it["kind"] in ("brace", "hash"):
+            elif it["kind"] in ("brace", "hash", "image"):
                 xs += [it["p"][0], it["q"][0]]
                 ys += [it["p"][1], it["q"][1]]
         if not xs:
@@ -741,6 +741,11 @@ def _write(items, T, clip) -> str:
                 out.append(f"\\node[anchor={_anchor(*nrm)},inner sep=1pt,font=\\{font}] at {_c(m)} {{{it['text']}}};")
         elif k == "label":
             continue
+        elif k == "image":           # a photograph (photo.py), from its lower left to its upper right corner
+            p, q = T(it["p"]), T(it["q"])
+            line = (f"\\pgftext[left,bottom,at={{\\pgfpoint{{{fmt(p[0])}cm}}{{{fmt(p[1])}cm}}}}]"
+                    f"{{\\includegraphics[width={fmt(q[0] - p[0])}cm,height={fmt(q[1] - p[1])}cm]"
+                    f"{{\\detokenize{{{it['file']}}}}}}}")
         elif k == "raw":
             line = it["code"]
         if line:

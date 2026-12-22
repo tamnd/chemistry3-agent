@@ -210,7 +210,7 @@ def translate(tikz: str, words: dict[str, str]) -> str:
 
 # the folders of the languages that write a decimal comma: 9,81 in Vietnamese, 9.81 in English
 DECIMAL_COMMA = frozenset({"vi"})
-DECIMAL = re.compile(r"(?<=\d)\.(?=\d)")
+DECIMAL = re.compile(r"(?<!BY \d)(?<!SA \d)(?<!CC0 \d)(?<=\d)\.(?=\d)")      # not in the name CC BY 4.0
 
 
 def decimal_comma(tikz: str) -> str:

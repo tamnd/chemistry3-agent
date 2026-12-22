@@ -324,7 +324,7 @@ def helpers(p: Program, every: bool = False) -> list[str]:
 _STRINGS: dict[tuple, frozenset[str]] = {}
 _FILES: dict[tuple, bytes] = {}
 DATA_TOPS = ("data", "sims")      # the folders of the handbook whose files a program may read
-RECORD_TOPS = ("structures", "mechanisms")      # its records of molecules, for chb.figlib.molecules
+RECORD_TOPS = ("structures", "mechanisms", "photos")      # its records of molecules and photographs, for chb.figlib
 
 
 def _strings(path: str) -> frozenset[str]:
