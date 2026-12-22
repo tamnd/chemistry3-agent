@@ -1,0 +1,46 @@
+# The molecule of water, which turns. figure.js draws it with site/figures/space.js.
+uses: space
+inputs:
+  - key: turn
+    label: {en: "Turn, degrees", vi: "Xoay ngang, độ"}
+    min: -180
+    max: 180
+    step: 5
+    start: 20
+  - key: tilt
+    label: {en: "Tilt, degrees", vi: "Nghiêng, độ"}
+    min: -90
+    max: 90
+    step: 5
+    start: 10
+readout:
+  - key: angle
+    label: {en: "angle H-O-H", vi: "góc H-O-H"}
+    unit: "°"
+    digits: 1
+  - key: seen
+    label: {en: "angle on the page", vi: "góc trên hình"}
+    unit: "°"
+    digits: 1
+  - key: length
+    label: {en: "O-H", vi: "O-H"}
+    unit: "Å"
+    digits: 3
+say:
+  flat:
+    en: "The three atoms lie in the plane of the page, so the page shows the true angle."
+    vi: "Ba nguyên tử nằm trong mặt phẳng của hình, nên hình cho thấy góc thật."
+  edge:
+    en: "You look along the plane of the molecule. The angle has not changed, but the page cannot show it."
+    vi: "Bạn nhìn dọc theo mặt phẳng của phân tử. Góc không đổi, nhưng hình không cho thấy được."
+  turned:
+    en: "The molecule is rigid here: only your view changes the angle on the page."
+    vi: "Ở đây phân tử cứng: chỉ hướng nhìn của bạn làm góc trên hình thay đổi."
+# 104.4776 degrees and 0.958 angstroms are the experimental geometry of NIST CCCBDB. The places have four decimals.
+checks:
+  - in: {turn: 0, tilt: 0}
+    out: {angle: 104.47983881836642, seen: 104.47983881836642, length: 0.9577755948028744, say: flat}
+  - in: {turn: 90, tilt: 0}
+    out: {seen: 0, say: edge}
+  - in: {turn: 0, tilt: 60}
+    out: {say: turned}

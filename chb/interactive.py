@@ -5,10 +5,13 @@ A moving figure is a folder with two files:
     figure.yaml   the inputs (sliders), the readout, the sentences of the readout and the checks of the model
     figure.js     chbFigure("<name>", {view, model, draw}): the model and the drawing, in JavaScript
 
-chb ships the figures of site/figures/ (fade, titration), and a handbook adds its own in interactive/<name>/. A
-figure of the text names one with `interactive=<name>` (md.py); the PDF and the EPUB show the still picture of
-`fig=`, and the web page shows the same picture, with the controls of this module under it, which
-site/figures/figures.js starts. docs/figures.md tells a writer how to add one.
+chb ships the figures of site/figures/ (fade, titration, and the molecules and orbitals that turn), and a handbook adds
+its own in interactive/<name>/. A figure of the text names one with `interactive=<name>` (md.py); the PDF and the EPUB
+show the still picture of `fig=`, and the web page shows the same picture, with the controls of this module under it,
+which site/figures/figures.js starts. docs/figures.md tells a writer how to add one.
+
+A figure with `uses: space` in figure.yaml loads site/figures/space.js before its own script: molecules and orbitals
+that turn.
 
 A figure with `sim: <code>` in figure.yaml runs the WebAssembly bundle of a volume (wasm.py): its model calls
 chbSim.<name> of the bundle, figure.js loads the bundle when the figure comes near the screen, and the checks run on
@@ -38,6 +41,7 @@ KEY = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 MARKUP = re.compile(r"</?(?:var|sub|sup|i|b|em)>")
 LANGS = ("en", "vi")
 RUNTIME = ("figures.js", "figures.css")
+PARTS = ("space",)              # the scripts of site/figures/ that a figure may name with uses:
 FIGURE = re.compile(r'(<figure\b[^>]*\sdata-figure="([^"]*)"[^>]*>)(.*?)(<figcaption\b|</figure>)', re.S)
 FIGURE_NAME = re.compile(r'<figure\b[^>]*\sdata-figure="([^"]+)"')
 FIGURE_SIM = re.compile(r'<figure\b[^>]*\sdata-sim="([A-Z][0-9]+)"')
@@ -52,6 +56,7 @@ class Figure:
     say: dict[str, dict[str, str]] = field(default_factory=dict)
     checks: list[dict] = field(default_factory=list)
     sim: str = ""                   # the code of the WebAssembly bundle that the model runs (wasm.py), or ""
+    uses: str = ""                  # a script of PARTS that loads before the script of the figure, or ""
 
     @property
     def script(self) -> str:
@@ -162,7 +167,12 @@ def load(folder: str) -> tuple[Figure | None, list[str]]:
             fig.sim = data["sim"]
         else:
             faults.append(f"{where}/figure.yaml: sim is the code of a volume, as M1")
-    unknown = set(data) - {"inputs", "readout", "say", "checks", "sim"}
+    if "uses" in data:
+        if data["uses"] in PARTS:
+            fig.uses = data["uses"]
+        else:
+            faults.append(f"{where}/figure.yaml: uses is one of {', '.join(PARTS)}")
+    unknown = set(data) - {"inputs", "readout", "say", "checks", "sim", "uses"}
     if unknown:
         faults.append(f"{where}/figure.yaml: unknown keys {', '.join(sorted(unknown))}")
     return (None if faults else fig), faults
@@ -260,15 +270,21 @@ def apply(page: str, figs: dict[str, Figure], lang: str, help_text: str, reset: 
     return FIGURE.sub(one, page), used
 
 
-def head(prefix: str, used: list[str], bundles: dict[str, str] | None = None) -> str:
-    """The links of a page with the moving figures used: the style sheet, the runtime, then one script each. bundles
+def parts(figs: dict[str, Figure], used) -> list[str]:
+    """The shared scripts (uses:) of the moving figures used, each once."""
+    return sorted({figs[n].uses for n in used if n in figs and figs[n].uses})
+
+
+def head(prefix: str, used: list[str], bundles: dict[str, str] | None = None, shared: list[str] = ()) -> str:
+    """The links of a page with the moving figures used: the style sheet, the runtime, the scripts `shared` that they
+    use (parts), then one script each. bundles
     gives the files of the WebAssembly bundles of the page (wasm.publish), by code and wasm.EXEC for wasm_exec.js:
     one meta tag each, which figures.js reads when it loads a bundle."""
     if not used:
         return ""
     out = [f'<link rel="stylesheet" href="{prefix}figures/figures.css">',
            f'<script src="{prefix}figures/figures.js" defer></script>']
-    out += [f'<script src="{prefix}figures/{n}.js" defer></script>' for n in used]
+    out += [f'<script src="{prefix}figures/{n}.js" defer></script>' for n in [*shared, *used]]
     if bundles and wasm.EXEC in bundles and len(bundles) > 1:
         out += [f'<meta name="chb-wasm-{k}" content="{prefix}figures/{v}">' for k, v in sorted(bundles.items())]
     return "\n".join(out) + "\n"
@@ -286,6 +302,9 @@ def write_scripts(out: str, figs: dict[str, Figure], used) -> list[str]:
     for f in RUNTIME:
         shutil.copyfile(os.path.join(shipped(), f), os.path.join(d, f))
         done.append(os.path.join(d, f))
+    for n in parts(figs, used):
+        shutil.copyfile(os.path.join(shipped(), f"{n}.js"), os.path.join(d, f"{n}.js"))
+        done.append(os.path.join(d, f"{n}.js"))
     for n in used:
         shutil.copyfile(figs[n].script, os.path.join(d, f"{n}.js"))
         done.append(os.path.join(d, f"{n}.js"))
@@ -322,7 +341,10 @@ process.stdin.on("data", (c) => { data += c; }).on("end", async () => {
       out.push(`${f.name}: the bundle ${f.sim} fails: ${bad[f.sim]}`);
       continue;
     }
-    try { require(f.script); } catch (e) { out.push(`${f.name}: figure.js fails: ${e.message}`); continue; }
+    try {
+      if (f.uses) require(f.uses);
+      require(f.script);
+    } catch (e) { out.push(`${f.name}: figure.js fails: ${e.message}`); continue; }
     const spec = rt.figures[f.name];
     if (!spec || typeof spec.model !== "function" || typeof spec.draw !== "function" || typeof spec.view !== "string") {
       out.push(`${f.name}: chbFigure needs view (a text), model and draw (functions)`);
@@ -383,6 +405,7 @@ def check_models(figs: dict[str, Figure], node: str | None = None, go: str | Non
     job = {"runtime": os.path.abspath(os.path.join(shipped(), "figures.js")), "bundles": bundles,
            "exec": wasm.exec_js(go) if bundles else None, "figures": [
                {"name": f.name, "script": os.path.abspath(f.script), "checks": f.checks, "sim": f.sim,
+                "uses": f.uses and os.path.abspath(os.path.join(shipped(), f"{f.uses}.js")),
                 "start": {x["key"]: x["start"] for x in f.inputs}, "readout": [x["key"] for x in f.readout],
                 "say": list(f.say)} for f in figs.values()]}
     if bundles and job["exec"] is None:

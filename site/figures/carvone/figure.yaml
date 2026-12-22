@@ -1,0 +1,41 @@
+# The two hands of carvone. figure.js draws them with site/figures/space.js.
+uses: space
+inputs:
+  - key: show
+    label: {en: "0 side by side, 1 one on the other", vi: "0 cạnh nhau, 1 chồng lên nhau"}
+    min: 0
+    max: 1
+    step: 1
+    start: 0
+  - key: turn
+    label: {en: "Turn, degrees", vi: "Xoay ngang, độ"}
+    min: -180
+    max: 180
+    step: 5
+    start: 25
+  - key: tilt
+    label: {en: "Tilt, degrees", vi: "Nghiêng, độ"}
+    min: -90
+    max: 90
+    step: 5
+    start: 15
+readout:
+  - key: misfit
+    label: {en: "smallest misfit of the two", vi: "độ lệch nhỏ nhất giữa hai phân tử"}
+    unit: "Å"
+    digits: 2
+say:
+  mirror:
+    en: "Each molecule is the mirror image of the other. They turn in opposite ways, as a hand and its image do."
+    vi: "Mỗi phân tử là ảnh gương của phân tử kia. Chúng xoay ngược chiều nhau, như bàn tay và ảnh của nó."
+  fit:
+    en: "The (S) molecule, in teal, is turned to lie as near as it can to the (R) one. The two do not become one."
+    vi: "Phân tử (S), màu xanh ngọc, được xoay để nằm sát nhất có thể với phân tử (R). Hai phân tử vẫn không trùng nhau."
+# The misfit is the root mean square distance of the carbon and oxygen atoms, atom on atom, after the best rotation of
+# this one shape of the molecule. A turn about its single bonds is not tried. The value of the check comes from
+# numpy.linalg.svd (the method of Kabsch) in chb/figlib/models.py, apart from the figure.
+checks:
+  - in: {show: 1}
+    out: {misfit: 0.8156647730927045, say: fit}
+  - in: {show: 0}
+    out: {say: mirror}
