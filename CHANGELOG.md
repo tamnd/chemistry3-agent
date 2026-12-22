@@ -1,0 +1,14 @@
+# Changelog
+
+All notable changes to chemistry3-agent are in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the versions follow [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+## [0.0.1] - 2026-12-22
+
+### Added
+
+- `chb`, a copy of `phb` 0.1.7, the toolchain of Physics 3.0 in [tamnd/physics3-agent](https://github.com/tamnd/physics3-agent) at commit 6142648. The package, the command, the variables, the TeX names and the style file have new names. The rule codes are the same, so that a fault has the same code in the sister projects. [docs/ports.md](docs/ports.md) says what is different and how a later fix of `phb` comes here.
+- The 12 shelves of Chemistry 3.0 in the covers, the strings of both languages and the map of the site, with the counts of the 248 planned volumes.
+- Covers for chemistry. Each shelf has its cloth and a motif that is computed: the speeds of a gas, a Morse curve with its levels, a chromatogram, the shape of a complex, a fused aromatic compound with its double bonds, a double helix, a crystal, the temperature of the air, a reaction with and without a catalyst, and the spiral waves of an oscillating reaction. Five school volumes have a picture of their subject, and the others a flask.
+- `chb roadmap` reads the catalogue of Chemistry 3.0: the codes of Math 3.0 and of Physics 3.0, the pages of each level, and the 80 sections of Chemical Abstracts with their coverage by level.
