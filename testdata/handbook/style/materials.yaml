@@ -1,0 +1,65 @@
+# A small allowed list for the tests of chb. The real list is style/materials.yaml of chemistry3-handbook. The limits
+# here are made for the tests: they are not advice for a lab. The form is in chb/hazards.py.
+
+water:
+  name: {en: water, vi: nước}
+  words: {vi: [nước máy, nước ấm, nước lạnh, cốc nước, bát nước, chậu nước, mL nước]}
+  kit: kitchen
+  limits:
+    elementary: {amount: 2 L}
+
+salt:
+  name: {en: salt, vi: muối ăn}
+  words: {en: [salt, table salt], vi: [muối ăn, thìa muối, g muối]}
+  kit: kitchen
+  limits:
+    elementary: {amount: 100 g}
+
+vinegar:
+  name: {en: vinegar, vi: giấm}
+  words: {en: [vinegar, white vinegar], vi: [giấm]}
+  kit: kitchen
+  limits:
+    elementary: {amount: 100 mL, concentration: 5 %}
+    high: {amount: 250 mL, concentration: 5 %}
+
+baking-soda:
+  name: {en: baking soda, vi: baking soda}
+  words: {en: [baking soda, bicarbonate of soda], vi: [baking soda, muối nở]}
+  kit: kitchen
+  limits:
+    elementary: {amount: 20 g}
+
+epsom-salt:
+  name: {en: Epsom salt, vi: muối Epsom}
+  kit: pharmacy
+  limits:
+    middle: {amount: 50 g}
+
+hydrogen-peroxide:
+  name: {en: hydrogen peroxide, vi: oxy già}
+  words: {en: [hydrogen peroxide, peroxide], vi: [oxy già, nước oxy già]}
+  kit: pharmacy
+  limits:
+    middle: {amount: 50 mL, concentration: 3 %}
+  adult: true
+
+washing-soda:
+  name: {en: washing soda, vi: soda giặt}
+  kit: pharmacy
+  limits:
+    middle: {amount: 20 g}
+  ghs: [GHS07]
+  source: "Regulation (EC) No 1272/2008, Annex VI, sodium carbonate, as PubChem CID 10340 gives it"
+  looked: 2026-12-22
+
+rubbing-alcohol:
+  name: {en: rubbing alcohol, vi: cồn xoa bóp}
+  words: {en: [rubbing alcohol, isopropyl alcohol], vi: [cồn xoa bóp, cồn y tế]}
+  kit: pharmacy
+  limits:
+    middle: {amount: 20 mL, concentration: 70 %}
+  adult: true
+  ghs: [GHS02, GHS07]
+  source: "Regulation (EC) No 1272/2008, Annex VI, isopropanol, as PubChem CID 3776 gives it"
+  looked: 2026-12-22

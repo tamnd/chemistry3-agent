@@ -36,10 +36,10 @@ The program adds the speed of each step to the distance and prints the distance 
 Many people think that a heavy stone falls faster than a light one. Without air, both cover the same distances in the same times. Two balls of different weight in @lab:ramp show it.
 :::
 
-::: lab lab:ramp (Odd numbers on a ramp) {kind=home kit=kitchen adult=true}
+::: lab lab:ramp (Odd numbers on a ramp) {kind=home kit=kitchen materials=none adult=true}
 Lean a long shelf on a pile of books and let a marble roll down from rest. Clap a steady beat, and at each clap a helper puts a strip of tape where the marble is. Measure the distances between the strips: they grow as $1$, $3$, $5$ and $7$ times the first one. Do it again with a heavier ball, and compare the strips.
 
 ::: safety
-Keep the shelf low and on the floor, so that it cannot fall on a foot. Pick up the marbles after the lab: they are small parts that a small child can swallow.
+Wear safety glasses. Keep the shelf low and on the floor, so that it cannot fall on a foot. Pick up the marbles after the lab: they are small parts that a small child can swallow. Put the used tape in the waste bin. If somebody swallows a marble or is hurt, call the emergency number of your country.
 :::
 :::

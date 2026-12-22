@@ -8,8 +8,8 @@ the kinds of Math 3.0:
     ::: derivation der:fall-distance (The distance of a fall)
     ::: estimate est:fall-one-second (A fall of one second)
     ::: experiment xp:cavendish (The Cavendish experiment)
-    ::: lab lab:pendulum-g (g from a phone pendulum) {kind=home kit=phone}
-    ::: safety                                         (inside a lab)
+    ::: lab lab:clock (The vitamin C clock) {kind=home kit=kitchen,pharmacy materials="iodine-tincture 10 drops"}
+    ::: safety {ghs=GHS07}                             (inside a lab)
     ::: simulation sim:fall (A falling ball) {sim=fall}
     ::: misconception mis:heavy-falls-faster (Heavy things fall faster)
     ::: state state:dark-matter (What dark matter is) {date=2026-12}
@@ -43,8 +43,12 @@ from .diag import Diags
 
 SCIENCE = ("law", "model", "derivation", "estimate", "experiment", "lab", "safety", "simulation", "misconception",
            "state")
-LAB_KINDS = ("activity", "home", "data", "reproduction")
-KITS = ("kitchen", "phone", "maker", "optics", "extras")
+LAB_KINDS = ("activity", "home", "supervised", "data", "reproduction")
+WITH_DATA = ("supervised", "data")  # the labs that name their data set: a reader with no laboratory analyses the data
+# the kits of docs/plan/41-experiments.md, each with the lowest level that may use it
+KIT_LEVEL = {"kitchen": "elementary", "pharmacy": "middle", "measuring": "middle", "light": "high", "electric": "high",
+             "models": "middle"}
+KITS = tuple(KIT_LEVEL)
 YES = ("true", "yes")
 NO = ("false", "no")
 EVIDENCE = ("xp", "lab")            # the prefixes that the evidence of a law may name
@@ -52,6 +56,11 @@ SETTLED_BY = ("sec", "lab")         # the prefixes that a misconception refers t
 STATE_LEVELS = ("research",)
 SLUG = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 _DATE = re.compile(r"^\d{4}-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?$")
+
+
+def kits(attrs: dict) -> list[str]:
+    """The kits of a lab: `kit=kitchen,pharmacy` gives kitchen and pharmacy."""
+    return [k.strip() for k in attrs.get("kit", "").split(",") if k.strip()]
 
 
 @dataclass
