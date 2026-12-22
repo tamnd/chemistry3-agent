@@ -72,10 +72,25 @@ Other modules:
 - `space`: `Camera(azimuth, elevation, target)`, depth order, `box_edges` and `best_view(normals)`.
 - `school`: `kid`, counters and `dots`, `die`, `ten_frame`, `tally`, `base_ten`, `number_track` and `jumps`, `hundred_square`, `bar` and `compare_bars`, `balance`, `machine` and `machine_box`, `array`, `fraction_strip`, `fraction_circle`, `coordinate_grid`, and the icons `car`, `road`, `apple` and `coin`. Each one takes numbers and draws from them.
 - `linalg`: `parallelogram`, `lattice`, `combination`, `unit_square` (the image of the unit square and its area), `planes_meet` (three planes in depth order, cut to a box, each in its own light tint and with its own outline through `edges`, the meeting set in the accent), `row_reduction` and `complex_plane`.
+- `elements`: the colours of the elements, described below.
 - `physics`: the physics kit, described below.
 - `mpl`: `setup`, `new`, `save` and `accent` for matplotlib, with the fonts of the book and output that is the same at each run.
 
 The old forms of a program still work: a module with a function `tikz()` that gives back the body of a TikZ picture, or with `draw(base)` that writes `base.pdf` and `base.svg` (or `base.png`) itself. `picture(canvas, w, h)` gives the TikZ of a canvas for a `tikz()` function.
+
+## The colours of the elements
+
+`from chb.figlib import elements as el` gives the colours that every drawing of atoms uses, in every volume. They are the usual colours of a molecular model: white hydrogen, dark carbon, blue nitrogen, red oxygen. Do not write an element colour in a program: take it from here.
+
+| Function | What it gives |
+| --- | --- |
+| `el.atom(c, p, "Na", r=0.5, show="symbol", charge=0)` | A ball with the symbol. `show="mark"` draws the mark of the element in place of the symbol, for a ball with a radius of less than about 7 pt. `show="none"` draws no sign: use it only when a letter near the ball names the atom |
+| `el.colour("Na")`, `el.ink("Na")` | The colour of the ball, and of the letters on it, for the `color` and `fill` of a canvas |
+| `el.word_colour("Na")` | The colour for the letters of the symbol on white paper: the same hue, dark enough for a contrast of 4.5 |
+| `el.formula("Ca", 2)` | The symbol with its charge as TeX math. A label in this form needs no translation |
+| `el.role("negative")` | The colour of a role: `positive`, `negative`, `heat in`, `heat out`, `reactant`, `product`. Write the sign or the word too |
+
+Colour is never the only sign. Sixteen common elements have a mark (`el.COMMON`), and two of them with the same mark are at least 25 apart in lightness, so they read in grey. The other elements have the pale colour of a metal, a metalloid or a nonmetal, and no mark: they must show their symbol. `el.check()` tests the colours for normal sight, protanopia, deuteranopia and tritanopia, and the contrast of the letters.
 
 ## The physics kit
 
