@@ -358,12 +358,51 @@ def _strings(path: str) -> frozenset[str]:
         return frozenset()
 
 
+def _chain(node: ast.AST) -> list[ast.AST]:
+    """The parts of a path that an expression joins: ROOT / "data" / "P2", or os.path.join(ROOT, "data", "P2")."""
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Div):
+        return _chain(node.left) + _chain(node.right)
+    if isinstance(node, ast.Call):
+        name = getattr(node.func, "attr", getattr(node.func, "id", ""))
+        if name in ("join", "joinpath", "Path", "PurePath"):
+            base = _chain(node.func.value) if name == "joinpath" else []
+            return base + [x for a in node.args for x in _chain(a)]
+    return [node]
+
+
+def _names_volume(path: str, top: str, code: str) -> bool:
+    """Whether a Python file has the folder top/code as a path: the string "data/P2/...", or "P2" as a part of a path
+    that the file joins (ROOT / "data" / "P2", DATA / "P2"). The same word alone is no folder: "F2" is fluorine."""
+    try:
+        tree = ast.parse(open(path, "rb").read(), path)
+    except (OSError, SyntaxError, ValueError):
+        return False
+    text = re.compile(rf"(?:^|[/\\]){re.escape(top)}[/\\]{re.escape(code)}(?:[/\\]|$)")
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Constant) and isinstance(node.value, str) and text.search(node.value):
+            return True
+        parts = [str(x.value) if isinstance(x, ast.Constant) else "" for x in _chain(node)]
+        if len(parts) < 2:
+            continue
+        words = [w for p in parts for w in (re.split(r"[/\\]", p.strip("/\\")) if p else [""])]
+        for i, w in enumerate(words):
+            before = [x for x in words[:i] if x in DATA_TOPS]
+            if w == code and (not before or before[-1] == top):
+                return True
+    return False
+
+
 def _all_files(d: str) -> list[str]:
     out = []
     for top, dirs, names in os.walk(d):
         dirs[:] = sorted(x for x in dirs if not x.startswith(".") and x != "__pycache__")
         out += [os.path.join(top, n) for n in sorted(names) if not n.startswith(".")]
     return out
+
+
+def _has_named(d: str, words: frozenset[str]) -> bool:
+    """Whether a word names a file or a folder in the folder d."""
+    return any(n in words or os.path.splitext(n)[0] in words for n in os.listdir(d) if not n.startswith("."))
 
 
 def _named(d: str, words: frozenset[str]) -> list[str]:
@@ -389,18 +428,23 @@ def data_files(p: Program, every: bool = False) -> list[str]:
     their text name them: os.path.join(ROOT, "data", "E1", "millikan1913", "extract", "table20.csv") names
     data/E1/millikan1913/extract/table20.csv. A part of the path that the program makes (name + ".csv") takes each
     file of the folder above it, so a change of a file that the picture may be from is never missed. Only the
-    folders of data/ and sims/ that a word names count (data/E1/, sims/A1/): a label "data" takes nothing. The records
+    folders of data/ and sims/ that a word names count (data/E1/, sims/A1/): a label "data" takes nothing. The code of
+    a volume can be a plain word too, as "F2" for fluorine, so its folder counts only when a word names a file or a
+    folder in it, or when the program has the folder as a path (see _names_volume()). The records
     of structures/ and mechanisms/ count in the same way, by the names of their files. The paths are from the root
     of the handbook (figs/<code>/ is two folders under it), with "/"."""
-    words = frozenset().union(*(_strings(f) for f in [p.path, *helpers(p, every)]))
+    sources = [p.path, *helpers(p, every)]
+    words = frozenset().union(*(_strings(f) for f in sources))
     root = os.path.dirname(os.path.dirname(os.path.abspath(p.folder)))
     out = []
     for top in DATA_TOPS:
         d = os.path.join(root, top)
         if top in words and os.path.isdir(d):
             for n in sorted(os.listdir(d)):
-                if n in words and os.path.isdir(os.path.join(d, n)):
-                    out += _named(os.path.join(d, n), words)
+                sub = os.path.join(d, n)
+                if n in words and os.path.isdir(sub) and (
+                        _has_named(sub, words) or any(_names_volume(f, top, n) for f in sources)):
+                    out += _named(sub, words)
     for top in RECORD_TOPS:
         if top in words:
             out += _named(os.path.join(root, top), words)

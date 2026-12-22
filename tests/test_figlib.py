@@ -617,6 +617,45 @@ def test_a_change_of_a_data_file_makes_the_picture_stale(tmp_path):
     assert open(svg, encoding="utf-8").read() == text and not figs.stale(root, plot)
 
 
+@pytest.mark.parametrize("code", ["F1", "F2", "F3", "F4", "P1", "P2"])
+def test_the_code_of_a_volume_is_a_plain_word_too(tmp_path, code):
+    """A new folder data/F2/ made 42 pictures stale (handbook #515): their programs read a table of data/P1/ and have
+    "F2" as the molecule of fluorine. The code counts as a folder when the program has it in a path, or names a file or
+    a folder in it."""
+    other = "P2" if code == "P1" else "P1"
+    for rel in (f"data/{code}/labels/extract/a.csv", f"data/{code}/labels/extract/b.csv", f"sims/{code}/run/out.csv",
+                f"data/{other}/curve/extract/c.csv"):
+        path = tmp_path / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("x\n1\n")
+    folder = tmp_path / "figs" / "T6"
+    folder.mkdir(parents=True)
+    head = "import os\nfrom pathlib import Path\nROOT = Path(__file__).parents[2]\n"
+
+    def read(*lines):
+        p = folder / "t6-a.py"
+        p.write_text(head + "\n".join(lines) + "\n")
+        return figs.data_files(figs.Program("T6", "t6-a", str(p)))
+
+    both = [f"data/{code}/labels/extract/a.csv", f"data/{code}/labels/extract/b.csv"]
+    curve = f'T = ROOT / "data" / "{other}" / "curve" / "extract" / "c.csv"'
+    c = [f"data/{other}/curve/extract/c.csv"]
+    # a plain word: an entry of a table, a label, a list of names, a fraction in a label
+    assert read(curve, f'LENGTH = {{"{code}": 141.2}}', f'print("{code}", LENGTH["{code}"])') == c
+    assert read(curve, f'print(", ".join(["{code}", "HF"]), "{code}/HF")') == c
+    assert read(curve, f'"""The pictures of data/{other}/ and of {code}."""') == c
+    # a file or a folder of it that the program names, in one expression or in two
+    assert read(f'name = "labels"\nT = os.path.join(ROOT, "data", "{code}", name, "extract", "a.csv")') == both[:1]
+    assert read('DATA = ROOT / "data"', f'read(DATA, "{code}", "labels")') == both
+    # a path whose next part the program makes
+    assert read(f'DATA = ROOT / "data" / "{code}"\nT = DATA / name') == both
+    assert read(f'T = os.path.join(ROOT, "data", "{code}", name)') == both
+    assert read(f'T = f"data/{code}/{{name}}/x.csv"') == both
+    assert read('DATA = ROOT / "data"', f'T = DATA.joinpath("{code}", name)') == both
+    # a path of sims/ names no folder of data/
+    assert read(curve, f'S = ROOT / "sims" / "{code}" / name') == [*c, f"sims/{code}/run/out.csv"]
+
+
 def test_a_program_reads_its_data_from_another_folder(tmp_path, monkeypatch):
     """`chb site sync --root handbook` runs outside the handbook, and the programs open data/... from its root."""
     root = str(tmp_path / "hb")

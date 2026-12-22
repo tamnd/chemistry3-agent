@@ -1,0 +1,1 @@
+- Fixed: A word of a figure program that is the code of a volume too, as "F2" for fluorine, no longer takes the folder `data/F2/`. Before, the first data set of a volume made pictures of other volumes stale (F003). The folder counts when the program has it in a path, or names a file or a folder in it.
