@@ -168,7 +168,7 @@ def nice() -> list[str]:
 def copyright_text(book: Book, vol: Volume, version: str, date: str) -> list[str]:
     """The paragraphs of the back of the title page, as plain text. The EPUB uses the same ones."""
     s, se = book.s, book.series
-    pre = ", ".join(f"{c} {t}" for c, t in ((c, (book.volume(c).title if book.volume(c) else "")) for c in
+    pre = ", ".join(f"{c} {t}".strip() for c, t in ((c, (book.volume(c).title if book.volume(c) else "")) for c in
                                             vol.prerequisites))
     return [s("book.line", series=se.title, volume=s("book.volume", code=vol.code), title=vol.title,
               edition=s("book.edition", version=version)),

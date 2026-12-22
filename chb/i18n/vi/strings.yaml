@@ -88,6 +88,7 @@ ref.equation: ({number})
 ref.number: "{word} {number}"
 ref.unnumbered: "{word} trong Mục {section}"
 ref.open: "{word} ({name})"
+ref.open_section: "{word} “{name}”"
 
 cite.two: "{first} và {second}"
 cite.many: "{first} và cs."
@@ -183,10 +184,12 @@ site.byline: "Tác giả {author}."
 site.licence: "Văn bản và hình vẽ: CC BY-NC-SA 4.0."
 site.start: Bắt đầu đọc
 site.status_complete: "Đủ {total} chương"
-site.status_draft: "Đã viết {done} trên {total} chương"
+site.status_draft: "Đã xong {done} trên {total} chương"
+site.status_begun: "Đã xong {done} trên {total} chương, đang viết {begun} chương"
+site.chapter_begun: đang viết
 site.status_translated: "Đã dịch {done} trên {total} chương"
 site.files: Tải về
-site.files_draft: "Tải bản nháp với các chương đã viết:"
+site.files_draft: "Tải bản nháp với các phần đã viết:"
 site.no_files: Bản PDF và EPUB sẽ có trong lần phát hành tới.
 site.read_in_english: Đọc bằng tiếng Anh
 site.shelf_level: "{shelf}, {level}"

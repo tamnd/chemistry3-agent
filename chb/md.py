@@ -788,15 +788,15 @@ class Converter:
     def open_text(self, key: str, part: str = "") -> str:
         """The text of an open reference, to a label that does not exist yet: "Theorem (limit algebra)", made of the
         kind of its prefix and the words of the label, with names of people as names ("Theorem
-        (Bolzano-Weierstrass)"). An equation prints only its name, as "(sum rule)", as it prints only its number
-        once it exists. Never "??" or the label itself."""
+        (Bolzano-Weierstrass)"). A section has its name in quotation marks, as a title. An equation prints only its
+        name, as "(sum rule)", as it prints only its number once it exists. Never "??" or the label itself."""
         prefix, _, words = key.partition(":")
         kind = {"chk": "check", "pit": "pitfall"}.get(prefix) or PREFIXES.get(prefix, "")
         name = self.name_words(words)
         if kind == "equation":
             return self.s("ref.equation", number=name) + part
         word = self.s(f"kind.{kind}") if kind else ""
-        return self.s("ref.open", word=word, name=name).strip() + part
+        return self.s("ref.open_section" if kind == "section" else "ref.open", word=word, name=name).strip() + part
 
     def known_names(self) -> dict[str, str]:
         """The names of people and the other words with a capital: NAMES, and the words with a capital in the
