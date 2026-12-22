@@ -109,6 +109,7 @@ class Canvas:
         self.window: tuple[float, float, float, float] | None = None
         self.caption = ""          # the words under a panel, after its letter: "(a) the hole"
         self.pad = 0.06            # inches round the drawing
+        self.fixed = 0.0           # centimetres for one unit, for a drawing with its own print size (0: fit the figure)
         self.size = "small"        # the size of labels (9 pt); the school kit uses normalsize or large
         self._polys3: list[Poly3] = []
         self._segs3: list[Seg3] = []
@@ -438,6 +439,12 @@ class Canvas:
             if self.aspect == "equal":
                 sx2 = sy2 = min(sx2, sy2)
             sx, sy = min(sx, sx2) if self.aspect == "equal" else sx2, min(sy, sy2) if self.aspect == "equal" else sy2
+        if self.fixed:
+            w, h = self.used(width, height, (self.fixed, self.fixed))
+            if w > width + 0.005 or h > height + 0.005:
+                raise ValueError(f"the drawing is {w:.2f} x {h:.2f} in at its print size, and its place is "
+                                 f"{width:.2f} x {height:.2f} in: make the figure larger, or draw less in it")
+            return self.fixed, self.fixed
         return sx, sy
 
     def used(self, width: float, height: float, scale: tuple[float, float] | None = None) -> tuple[float, float]:
@@ -671,7 +678,7 @@ def _write(items, T, clip) -> str:
                 line = (f"\\path[draw={tc(it['color'])},fill=white,line width=0.6pt] {_c(p)} "
                         f"circle ({fmt(it['r'], 2)}pt);")
             else:
-                line = f"\\fill[{tc(it['color'])}] {_c(p)} circle ({fmt(it['r'], 2)}pt);"
+                line = f"\\fill[fill={tc(it['color'])}] {_c(p)} circle ({fmt(it['r'], 2)}pt);"
         elif k == "angle":
             v, a, b = T(it["v"]), T(it["a"]), T(it["b"])
             t0 = math.degrees(math.atan2(*(a - v)[::-1]))

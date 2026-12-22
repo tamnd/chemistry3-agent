@@ -297,6 +297,7 @@ def helpers(p: Program, every: bool = False) -> list[str]:
 _STRINGS: dict[tuple, frozenset[str]] = {}
 _FILES: dict[tuple, bytes] = {}
 DATA_TOPS = ("data", "sims")      # the folders of the handbook whose files a program may read
+RECORD_TOPS = ("structures", "mechanisms")      # its records of molecules, for chb.figlib.molecules
 
 
 def _strings(path: str) -> frozenset[str]:
@@ -349,8 +350,9 @@ def data_files(p: Program, every: bool = False) -> list[str]:
     their text name them: os.path.join(ROOT, "data", "E1", "millikan1913", "extract", "table20.csv") names
     data/E1/millikan1913/extract/table20.csv. A part of the path that the program makes (name + ".csv") takes each
     file of the folder above it, so a change of a file that the picture may be from is never missed. Only the
-    folders of data/ and sims/ that a word names count (data/E1/, sims/A1/): a label "data" takes nothing. The paths
-    are from the root of the handbook (figs/<code>/ is two folders under it), with "/"."""
+    folders of data/ and sims/ that a word names count (data/E1/, sims/A1/): a label "data" takes nothing. The records
+    of structures/ and mechanisms/ count in the same way, by the names of their files. The paths are from the root
+    of the handbook (figs/<code>/ is two folders under it), with "/"."""
     words = frozenset().union(*(_strings(f) for f in [p.path, *helpers(p, every)]))
     root = os.path.dirname(os.path.dirname(os.path.abspath(p.folder)))
     out = []
@@ -360,6 +362,9 @@ def data_files(p: Program, every: bool = False) -> list[str]:
             for n in sorted(os.listdir(d)):
                 if n in words and os.path.isdir(os.path.join(d, n)):
                     out += _named(os.path.join(d, n), words)
+    for top in RECORD_TOPS:
+        if top in words:
+            out += _named(os.path.join(root, top), words)
     return sorted({os.path.relpath(f, root).replace(os.sep, "/") for f in out})
 
 
@@ -396,12 +401,14 @@ _LIBRARY: list[str] = []
 
 
 def _library() -> str:
-    """The sha256 of the source of chb.figlib (read once in a process)."""
+    """The sha256 of the source of chb.figlib and of the two readers that it draws molecules from (read once in a
+    process)."""
     if _LIBRARY:
         return _LIBRARY[0]
     h = hashlib.sha256()
     d = os.path.join(os.path.dirname(__file__), "figlib")
-    for f in sorted(glob.glob(os.path.join(d, "*.py"))):
+    readers = [os.path.join(os.path.dirname(__file__), n) for n in ("mechanism.py", "molecule.py")]
+    for f in sorted(glob.glob(os.path.join(d, "*.py"))) + readers:
         h.update(os.path.basename(f).encode() + b"\0" + open(f, "rb").read())
     _LIBRARY.append(h.hexdigest())
     return _LIBRARY[0]

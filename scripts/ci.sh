@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-uv sync --locked
+uv sync --locked --extra structures
 uv run ruff check .
 uv run python scripts/changes.py check ${CHANGES_BASE:+--base "$CHANGES_BASE"}
 uv run pytest -q

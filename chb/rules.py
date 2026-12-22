@@ -42,6 +42,7 @@ FAMILIES = (
     ("X", "Code listings"),
     ("K", "Science blocks"),
     ("H", "Safety"),
+    ("M", "Molecules and mechanisms"),
 )
 
 RULES = (
@@ -122,6 +123,12 @@ RULES = (
 
     Rule("Q001", FAULT, "Each `\\ce{...}` parses as a formula or an equation (the syntax is in docs/formulas.md of "
          "chemistry3-agent)"),
+    Rule("Q002", FAULT, "Each equation has the same atoms on both sides, with the coefficients that balance it in the "
+         "message, and a nuclear equation has the same sum of the mass numbers"),
+    Rule("Q003", FAULT, "Each equation has the same charge on both sides, and a nuclear equation the same sum of the "
+         "atomic numbers"),
+    Rule("Q004", FAULT, "An oxidation number that a formula states, `\\overset{+7}{Mn}` or `Fe^{III}`, is the one that "
+         "the rules give"),
 
     Rule("L001", "fault, warning", "Each formal statement has a tie in `book.json` or a reason `lean=\"none: ...\"`: "
          "a warning when there is neither, a fault for an empty reason or for a tie and a reason"),
@@ -229,6 +236,12 @@ RULES = (
     Rule("H007", "fault, warning", "A file that names a class of `style/restricted.yaml` has a safety review of this "
          "version in `style/reviews.yaml` (fault); a handbook has a restricted list (warning). No `chb:allow` comment "
          "allows the fault"),
+
+    Rule("M001", FAULT, "Each record of `structures/` is a molecule that chb can draw: the SMILES has the formula and "
+         "the charge of the record, the lines and the dots have all the valence electrons, each formal charge is "
+         "right, and the places of the atoms show the hands and the sides of the SMILES"),
+    Rule("M002", FAULT, "The arrows of each state of a record of `mechanisms/` start at electrons and give the next "
+         "state: the same atoms, bonds, lone pairs and charges"),
 )
 
 DOC = "docs/quality.md"

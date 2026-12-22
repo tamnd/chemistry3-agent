@@ -1,0 +1,13 @@
+id: nitrate
+name: nitrate ion
+formula: NO3
+charge: -1
+smiles: "[N+](=O)([O-])[O-]"
+pairs: [0, 2, 3, 3]
+layout:
+  by: rdkit 2026.09.3
+  xy:
+    - [0, 0]
+    - [0, -1]
+    - [0.866, 0.5]
+    - [-0.866, 0.5]

@@ -1,0 +1,12 @@
+id: carbon-dioxide
+name: carbon dioxide
+formula: CO2
+charge: 0
+smiles: "O=C=O"
+pairs: [2, 0, 2]
+layout:
+  by: rdkit 2026.09.3
+  xy:
+    - [1, 0]
+    - [0, 0]
+    - [-1, 0]
