@@ -545,7 +545,7 @@ In Vietnamese:
         alt="Four drops round an atom, then the same with one and with two lone pairs in teal, and then only the "
             "atoms of the last one, which make a bent shape.")
 def electron_groups(a, b, c, d):
-    domains.groups(a, 4, clouds=True, centre="", scale=0.5, turn=30)
+    domains.groups(a, 4, clouds=True, centre="", scale=0.5)
     a.caption = "four clouds"
     domains.groups(b, 4, 1, centre="N", ends="H", scale=0.62)
     b.caption = "one lone pair"

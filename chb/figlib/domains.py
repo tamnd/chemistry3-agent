@@ -70,7 +70,7 @@ def directions(n: int, lone: int = 0) -> tuple[np.ndarray, np.ndarray]:
         s, k = math.sqrt(2 / 3), math.sqrt(1 / 3)
         all_ = [(0, k, s), (0, k, -s), (-s, -k, 0), (s, -k, 0)]
     elif n == 4:
-        all_ = [(0, 1, 0), *round_y(3, -1 / 3, start=30)]
+        all_ = [(0, 1, 0), *round_y(3, -1 / 3, start=-10)]
     elif n == 5:
         all_ = [*round_y(3, start=70), (0, 1, 0), (0, -1, 0)]
     else:

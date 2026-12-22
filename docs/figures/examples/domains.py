@@ -21,7 +21,7 @@ def five_arrangements(*panels):
 def electron_groups(a, b, c, d):
     """Four groups as clouds, as the balloons of the home lab, then with lone pairs. The groups give the frame, and the
     atoms give the name of the shape."""
-    domains.groups(a, 4, clouds=True, centre="", scale=0.5, turn=30)
+    domains.groups(a, 4, clouds=True, centre="", scale=0.5)
     a.caption = "four clouds"
     domains.groups(b, 4, 1, centre="N", ends="H", scale=0.62)
     b.caption = "one lone pair"
