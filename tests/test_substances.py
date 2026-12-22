@@ -367,6 +367,22 @@ def test_planted_differences(tmp_path, monkeypatch, k, change, level, text):
     assert [m for x, m in found if x == level and text in m], found
 
 
+def test_an_entry_with_a_mark_or_with_another_number(tmp_path, monkeypatch):
+    marked = ROW.replace("607-002-00-6", "►C6 607-002-00-6 ◄")
+    assert compare.annex(marked).keys() == {"607-002-00-6"}
+    other = answers(compare.CLP_URL).replace(b"64-19-7", b"50-21-5").replace(b"acetic acid ... %",
+                                                                             b"Acetic acid; [of some form]")
+    d = Diags()
+    monkeypatch.setattr(compare, "fetch", lambda url, headers=None: other)
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
+    rs = copy.deepcopy(RECORDS)
+    rs[1]["ghs"] = {"clp": "none", "looked": DAY}
+    rs[2]["differs"] = {"clp": "The entry is for the powder."}
+    compare.compare(substances.load(book(tmp_path, rs)), d, only=("clp",))
+    assert [x.msg for x in d] == ["acetic-acid: Annex VI has the name of acetic-acid in 607-002-00-6, with another CAS "
+                                  "number, and the record has `clp: none`"]
+
+
 def test_an_accepted_difference(tmp_path, monkeypatch):
     found = compared(tmp_path, monkeypatch, 0, sources=["chebi:15366"], differs={"chebi": "An example."})
     assert not [m for x, m in found if x == "fault"], found

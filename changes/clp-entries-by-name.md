@@ -1,0 +1,2 @@
+- Fixed: `chb substances --compare clp` reads the entries of Annex VI whose number has the mark of a correction, as titanium dioxide.
+- Changed: `chb substances --compare clp` also finds an entry by its name when the record has `clp: none` and another CAS number, as sulfur.

@@ -198,11 +198,12 @@ def annex(text: str) -> dict[str, dict]:
         if len(cells) < 10:
             continue
         c = [html.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", x.replace("</p>", " ")))).strip() for x in cells]
-        index = re.sub(r"\s", "", c[0])
+        index = re.sub(r"[►▼][A-Z]+\d*|◄|\s", "", c[0])       # without the marks of an amendment or a correction
         if not re.fullmatch(r"\d{3}-\d{3}-[\dX]{2}-[\dX]", index):
             continue
         found = set(_STATEMENT.findall(c[7])) | set(re.findall(r"EUH\d{3}[A-Z]?", c[8]))
-        out[index] = {"cas": set(re.findall(r"\d+-\d\d-\d(?!\d)", c[3])), "statements": found,
+        name = re.sub(r"\s*\[[^]]*\]$", "", c[1].split(";")[0]).lower()
+        out[index] = {"name": name, "cas": set(re.findall(r"\d+-\d\d-\d(?!\d)", c[3])), "statements": found,
                       "pictograms": set(re.findall(r"GHS\d\d", c[6])),
                       "signal": "danger" if "Dgr" in c[6] else "warning" if "Wng" in c[6] else None}
     return out
@@ -310,21 +311,29 @@ def _one(s: Substance, name: str, i: str, there: dict | None, diags) -> None:
 
 
 def _missing_entries(records: list[Substance], table: dict[str, dict], diags) -> None:
-    """A record with `clp: none` whose CAS number is in an entry of Annex VI. The entry can be for another form, as a
-    powder; then the reason stands in `differs`."""
+    """A record with `clp: none` whose CAS number or name is in an entry of Annex VI. The entry can be for another
+    form, as a powder; then the reason stands in `differs`. The name counts also when the number is another one:
+    sulfur has one number for the element and one for the molecule of eight atoms."""
     by_cas: dict[str, list[str]] = {}
+    by_name: dict[str, list[str]] = {}
     for i, x in table.items():
+        by_name.setdefault(x["name"], []).append(i)
         for c in x["cas"]:
             by_cas.setdefault(c, []).append(i)
     for s in records:
+        if s.ghs.get("clp") != "none":
+            continue
         have = by_cas.get(s["cas"] or "", [])
-        if s.ghs.get("clp") == "none" and have and "clp" not in s.differs:
-            diags.fault(s.path, s.at("ghs"), 1, "D012", f"{s.id}: Annex VI has the CAS number {s['cas']} in "
-                        f"{' and '.join(have)}, and the record has `clp: none`",
+        names = {n.lower() for n in (s.names.get("en"), s.names.get("iupac"), *(s.names.get("common") or [])) if n}
+        same = [i for n in sorted(names) for i in by_name.get(n, []) if i not in have]
+        if (have or same) and "clp" not in s.differs:
+            what = f"the CAS number {s['cas']} in {' and '.join(have)}" if have else \
+                f"the name of {s.id} in {' and '.join(same)}, with another CAS number"
+            diags.fault(s.path, s.at("ghs"), 1, "D012", f"{s.id}: Annex VI has {what}, and the record has `clp: none`",
                         "give the entry, or write in `differs: {clp: \"...\"}` why it is not for this form")
-        elif s.ghs.get("clp") == "none" and not have and "clp" in s.differs:
+        elif not have and not same and "clp" in s.differs:
             diags.fault(s.path, s.at("differs"), 1, "D012", f"{s.id}: `differs` names clp, and Annex VI has no entry "
-                        "with the CAS number")
+                        "with the CAS number or the name")
 
 
 def _same(a: dict[str, int], b: dict[str, int], ratio: bool) -> bool:
