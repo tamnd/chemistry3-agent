@@ -20,7 +20,7 @@ Python 3.14, uv, pandoc and Tectonic must be on the path. See `README.md`.
 1. Make a branch from `main`, one branch for each change.
 2. Write tests for each new rule or form. Keep each function short and give it a docstring that says what it does.
 3. Run `scripts/ci.sh`. It must pass.
-4. Add a line to the section "Unreleased" of `CHANGELOG.md`.
+4. Add a change note: a small file in [changes/](changes/README.md). Do not edit `CHANGELOG.md`.
 5. Open a pull request with the template. Name the tracking issue in the first line, list the changes, and list the checks that you ran with their results and the host.
 
 ## Rules for text
@@ -40,7 +40,7 @@ The author merges with a squash merge when all checks pass.
 
 ## Release
 
-1. Set the version in `pyproject.toml` and `chb/__init__.py`, run `uv lock`, and move the lines of "Unreleased" in `CHANGELOG.md` to a new section with the version and the date.
+1. Set the version in `pyproject.toml` and `chb/__init__.py`, run `uv lock`, and run `python scripts/changes.py join X.Y.Z`. It moves the change notes to a new section of `CHANGELOG.md` with the version and the date.
 2. Merge this change to `main`.
 3. Push a tag with the version: `git tag v0.0.2 && git push origin v0.0.2`.
 4. Make the release with the notes of the new section: `gh release create v0.0.2 --title v0.0.2 --notes-file notes.md`.
