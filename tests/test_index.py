@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import unicodedata
 from collections import Counter
 
 from chb import index
@@ -57,6 +58,15 @@ def test_words_of_chemistry_are_terms():
               "group", "order", "rate", "work", "heat", "system", "cell", "charge", "acid", "ion", "element"):
         assert index.is_term(w), w
     assert [h.text for h in index.hits("The **yield** is what you get, **not** what you want.")] == ["yield"]
+
+
+def test_the_words_of_stress_are_those_of_the_language():
+    # "hydrocarbon no" is a saturated hydrocarbon, and "an toàn" is safe
+    assert [h.text for h in index.hits("Một hydrocarbon **no**, **không** vòng, và **an toàn**.", "vi")] == \
+        ["no", "an toàn"]
+    assert not index.hits("It is **no** term, and **an atom** has its article.")
+    assert not index.is_term(unicodedata.normalize("NFD", "không"), "vi")
+    assert index.name_hit("An toàn", "vi").text == "An toàn" and index.name_hit("An atom").text == "atom"
 
 
 def test_display_keeps_proper_names():

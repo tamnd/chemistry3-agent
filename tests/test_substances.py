@@ -428,8 +428,23 @@ def test_the_clp_text_is_asked_for_as_xhtml_and_only_once(tmp_path, monkeypatch)
     assert len(asked) == 2
 
 
+def test_a_page_that_is_not_the_clp_text_stops_the_run(tmp_path, monkeypatch):
+    """A page that asks for a person, or an error: chb names the page for a person, and keeps nothing."""
+    monkeypatch.setattr(compare.time, "sleep", lambda s: None)
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
+
+    def refused(req, timeout):
+        raise compare.urllib.error.HTTPError(req.full_url, 403, "Forbidden", {}, None)
+    for answer in (lambda req, timeout: io.BytesIO(b"<html>Are you a person?</html>"), refused):
+        monkeypatch.setattr(compare.urllib.request, "urlopen", answer)
+        with pytest.raises(compare.CompareError, match=r"Open https://eur-lex\.europa\.eu/.*`--clp clp\.html`") as e:
+            compare.clp_text(str(tmp_path / "clp.html"))
+        assert not isinstance(e.value, compare.NoRecord)
+    assert not (tmp_path / "clp.html").exists() and not (tmp_path / "cache").exists()
+
+
 def test_the_addresses_are_open_for_tools_and_the_pause_is_the_one_of_the_site(monkeypatch):
-    urls = [compare.PUBCHEM, compare.WIKIDATA, compare.CHEBI, compare.COD]
+    urls = [compare.PUBCHEM, compare.WIKIDATA, compare.CHEBI, compare.COD, compare.CLP_URL]
     assert not [u for u in urls if re.search(r"/rest/pug/|wikidata\.org/w/", u)]
     waits = []
     monkeypatch.setattr(compare.time, "sleep", waits.append)
@@ -440,7 +455,7 @@ def test_the_addresses_are_open_for_tools_and_the_pause_is_the_one_of_the_site(m
     for u in urls:
         with pytest.raises(compare.NoRecord, match="HTTP 404"):
             compare.fetch(u.format("1"))
-    assert waits == [5, 1, 10, 1]               # one request each: a missing record is not asked for again
+    assert waits == [5, 1, 10, 1, 5]            # one request each: a missing record is not asked for again
 
 
 def test_fetch_waits_and_stops(monkeypatch):

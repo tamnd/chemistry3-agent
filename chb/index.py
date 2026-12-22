@@ -30,12 +30,18 @@ from dataclasses import dataclass, field
 
 from .util import tex
 
-# the words of pseudocode and the small words that bold only stresses. No word of chemistry is here: "yield" is a
-# word of pseudocode too, but here it is the yield of a reaction
-STOP = {"if", "then", "else", "else if", "elif", "do", "for", "for each", "for all", "while", "repeat", "until",
-        "loop", "return", "then return", "procedure", "function", "to", "and", "or", "not", "end", "continue",
-        "break", "in", "is", "are", "no", "all", "each", "one", "only", "both", "every", "never", "always",
-        "must", "may", "before", "after", "once", "twice", "first", "last", "next", "same", "other", "none"}
+# The words of pseudocode and the small words that bold only stresses, for each language of the text: the English "no"
+# is stress, and the Vietnamese "no" is a term (saturated). No word of chemistry is here: "yield" is a word of
+# pseudocode too, but here it is the yield of a reaction.
+STOP = {
+    "en": {"if", "then", "else", "else if", "elif", "do", "for", "for each", "for all", "while", "repeat", "until",
+           "loop", "return", "then return", "procedure", "function", "to", "and", "or", "not", "end", "continue",
+           "break", "in", "is", "are", "no", "all", "each", "one", "only", "both", "every", "never", "always",
+           "must", "may", "before", "after", "once", "twice", "first", "last", "next", "same", "other", "none"},
+    "vi": {"nếu", "thì", "và", "hoặc", "hay", "không", "không phải", "không bao giờ", "mọi", "mỗi", "tất cả", "chỉ",
+           "một", "cả hai", "luôn", "luôn luôn", "phải", "trước", "sau", "đầu tiên", "cuối cùng", "tiếp theo",
+           "cùng", "khác"},
+}
 
 _CODE = re.compile(r"`[^`\n]*`")
 _MATH = re.compile(r"\$\$.*?\$\$|(?<![\\$])\$[^$\n]+\$")
@@ -91,13 +97,15 @@ def plain(s: str) -> str:
     return s.replace("**{.noidx}", "**")
 
 
-def is_term(text: str) -> bool:
-    """Bold that can be a term: not a run-in head, not a word of pseudocode or of stress, not a reference, with
-    some words outside its mathematics, and not a whole sentence."""
-    if re.search(r"[.:;,?!]$", text) or "??" in text or "@" in text or "](" in text or _ARTICLE.match(text):
+def is_term(text: str, lang: str = "en") -> bool:
+    """Bold that can be a term: not a run-in head, not a word of pseudocode or of stress in the language of the text,
+    not a reference, with some words outside its mathematics, and not a whole sentence."""
+    if re.search(r"[.:;,?!]$", text) or "??" in text or "@" in text or "](" in text:
+        return False
+    if lang == "en" and _ARTICLE.match(text):       # the Vietnamese "an toàn" (safe) starts with no article
         return False
     k = key(text)
-    if not k or k in STOP:
+    if not k or unicodedata.normalize("NFC", k) in STOP.get(lang, ()):
         return False
     return len(k.split()) <= 6
 
@@ -106,8 +114,8 @@ def _start(masked: str, pos: int) -> bool:
     return bool(_START.search(masked[:pos]))
 
 
-def hits(ln: str) -> list[Hit]:
-    """The terms and marks of one line of prose, in order."""
+def hits(ln: str, lang: str = "en") -> list[Hit]:
+    """The terms and marks of one line of prose in the language `lang`, in order."""
     m = mask(ln)
     out, taken = [], []
     for x in _MARK.finditer(m):
@@ -123,16 +131,18 @@ def hits(ln: str) -> list[Hit]:
         if x.group(2) or any(a <= x.start() < b for a, b in taken):
             continue
         text = ln[x.start(1):x.end(1)]
-        if is_term(text):
+        if is_term(text, lang):
             out.append(Hit("term", text, "", x.start(), _start(m, x.start())))
     return sorted(out, key=lambda h: h.pos)
 
 
-def name_hit(name: str) -> Hit | None:
+def name_hit(name: str, lang: str = "en") -> Hit | None:
     """The entry of the name of a statement, "The Bernstein basis" or "(The Bernstein basis)": the name without its
-    article."""
+    English article."""
     m = re.match(r"^\s*\((.*)\)\s*$", name or "")
-    text = _ARTICLE.sub("", (m.group(1) if m else name or "").strip())
+    text = (m.group(1) if m else name or "").strip()
+    if lang == "en":
+        text = _ARTICLE.sub("", text)
     return Hit("name", text, "", 0, True) if key(text) else None
 
 

@@ -8,7 +8,7 @@
 | ChEBI | the formula and the InChIKey | CC BY 4.0 |
 | Wikidata | the InChIKey, the CAS number, and the numbers of PubChem and ChEBI | CC0 |
 | COD | the formula of the crystal structure | CC0 |
-| Annex VI of CLP, on EUR-Lex | the CAS number, the signal word, the pictograms, the statements | reuse with source |
+| Annex VI of CLP, in Cellar | the CAS number, the signal word, the pictograms, the statements | reuse with source |
 
 A difference is a fault, until a person looks at it and writes the reason in `differs` of the record. A public record
 that has no value to compare is a listed item. A CAS number that PubChem does not list is only a warning, because its
@@ -16,7 +16,9 @@ synonyms come from many depositors.
 
 chb reads only addresses that the robots file of the site leaves open for tools, and waits as long as the file asks:
 PubChem at `/rest/pug_view/` and not at `/rest/pug/`, and Wikidata at `/wiki/Special:EntityData/` and not at `/w/`.
-These two give one record for each request. The answers are kept in $XDG_CACHE_HOME/chb/sources (or
+Cellar is the store of the Publications Office of the European Union for people and for machines, and its robots file
+(https://op.europa.eu/robots.txt) leaves `/resource/` open; the pages of EUR-Lex ask for a person, so chb does not read
+them. PubChem and Wikidata give one record for each request. The answers are kept in $XDG_CACHE_HOME/chb/sources (or
 ~/.cache/chb/sources), so a second run asks only for the records that it does not have. `--fresh` asks for each record
 again. The requests name no person.
 """
@@ -39,11 +41,13 @@ from .verify import atoms_of
 
 AGENT = "Mozilla/5.0 (compatible; research-script)"
 PAUSE = 1.0         # seconds between two requests
-# the sites whose robots file asks for a longer pause (Crawl-delay), read on 2026-12-22
-PAUSES = {"pubchem.ncbi.nlm.nih.gov": 5.0, "www.ebi.ac.uk": 10.0}
+# the sites whose robots file asks for a longer pause (Crawl-delay), read on 2026-12-22; Cellar names no pause, but its
+# file is large
+PAUSES = {"pubchem.ncbi.nlm.nih.gov": 5.0, "www.ebi.ac.uk": 10.0, "publications.europa.eu": 5.0}
 TRIES = 5
 CLP_TEXT = "02008R1272-20260701"        # the consolidated text of the CLP Regulation that the records cite
 CLP_URL = f"http://publications.europa.eu/resource/celex/{CLP_TEXT}"
+CLP_PAGE = f"https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:{CLP_TEXT}"      # for a person
 PUBCHEM = "https://pubchem.ncbi.nlm.nih.gov/rest/pug_view/data/compound/{}/JSON?heading=Names+and+Identifiers"
 CHEBI = "https://www.ebi.ac.uk/chebi/backend/api/public/compounds/?chebi_ids="
 WIKIDATA = "https://www.wikidata.org/wiki/Special:EntityData/{}.json"
@@ -205,14 +209,21 @@ def annex(text: str) -> dict[str, dict]:
 
 
 def clp_text(path: str, fresh: bool = False) -> str:
-    """The consolidated text from the file `path`; without the file, from the cache or from EUR-Lex (28 MB). It is
-    written to `path` if given. EUR-Lex has the text only as XHTML, and answers 404 to a request for `text/html`."""
+    """The consolidated text from the file `path`; without the file, from the cache or from Cellar (28 MB). It is
+    written to `path` if given. Cellar has the text only as XHTML, and answers 404 to a request for `text/html`. When
+    the answer is not the text, chb asks no more: a person can save the page of EUR-Lex to a file."""
     if path and os.path.isfile(path):
         with open(path, encoding="utf-8") as f:
             return f.read()
     raw = None if fresh else kept("clp", CLP_TEXT)
     if raw is None:
-        raw = fetch(CLP_URL, headers={"Accept": "application/xhtml+xml", "Accept-Language": "eng"})
+        try:
+            raw = fetch(CLP_URL, headers={"Accept": "application/xhtml+xml", "Accept-Language": "eng"})
+            if not annex(raw.decode("utf-8", "replace")):
+                raise CompareError(f"{CLP_URL} gives a page without Table 3 of Annex VI")
+        except CompareError as e:
+            raise CompareError(f"{e}. Open {CLP_PAGE} in a browser, save the page as clp.html, and run the command "
+                               "with `--clp clp.html`") from None
         keep("clp", CLP_TEXT, raw)
     if path:
         with open(path, "wb") as f:

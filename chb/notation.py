@@ -242,7 +242,10 @@ _GENERAL = set("""number count point value function set index vector matrix para
 angle sum list map part kind pair element entry first last new given""".split())
 _IRREGULAR = {"vertices": "vertex", "matrices": "matrix", "indices": "index", "radii": "radius", "axes": "axis",
               "counts": "number", "count": "number", "numbers": "number", "abscissae": "abscissa",
-              "polyhedra": "polyhedron", "simplices": "simplex", "bases": "basis", "genera": "genus"}
+              "polyhedra": "polyhedron", "simplices": "simplex", "genera": "genus"}
+
+# "bases" is the plural of "base" (the acids and the bases) and of "basis" (the bases of the space of orbitals)
+_BASES = re.compile(r"\bbases\b", re.I)
 
 
 def _stem(w: str) -> str:
@@ -270,8 +273,16 @@ def words(meaning: str) -> list[str]:
     return out
 
 
+def _readings(meaning: str) -> list[str]:
+    return [_BASES.sub(w, meaning) for w in ("base", "basis")] if _BASES.search(meaning) else [meaning]
+
+
 def same_meaning(a: str, b: str) -> bool:
-    """Do the two meanings say the same thing (see the docstring of the module)?"""
+    """Do the two meanings say the same thing (see the docstring of the module), in one of the readings of "bases"?"""
+    return any(_same_meaning(x, y) for x in _readings(a) for y in _readings(b))
+
+
+def _same_meaning(a: str, b: str) -> bool:
     if norm_text(a).lower() == norm_text(b).lower():
         return True
     wa, wb = words(a), words(b)
@@ -427,10 +438,12 @@ def _own(parts: list[str]) -> list[tuple[str, bool]]:
 def _lax(a: str, b: str) -> bool:
     """Two meanings of which one is not aligned to the symbol: the same when they share a word that is not a general
     word, or when one has no words to compare."""
-    wa, wb = set(words(a)), set(words(b))
-    if not wa or not wb:
-        return True
-    return bool((wa & wb) - _GENERAL) or wa <= wb or wb <= wa
+    for x in _readings(a):
+        for y in _readings(b):
+            wa, wb = set(words(x)), set(words(y))
+            if (wa & wb) - _GENERAL or wa <= wb or wb <= wa:
+                return True
+    return False
 
 
 @dataclass
