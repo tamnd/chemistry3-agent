@@ -1,1 +1,0 @@
-- Fixed: The Vietnamese words of `chb` and of the site use the spelling of the school programme: "hoá học", "bán huỷ".

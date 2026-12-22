@@ -18,13 +18,15 @@ Each diagnostic has a code of the list of codes, a file, a line and a column. Th
    to concepts with no home (C009, listed).
 4. For each volume that the converter read: each concept homed in the volume has its bold term at its home and is
    in the `concepts` of its chapter (C002); each chapter has the parts of its anatomy (S002) and a summary with an
-   item for each section (S015); the pages keep to the budgets (B001, B002); and each figure program has its picture
-   figs/<code>/<name>.svg beside it, drawn from the program as it is now (F003), and set in the PDF so that its
-   labels print at 8.9 pt or more (F007); and
+   item for each section (S015); the pages keep to the budgets (B001, B002); each chapter meets the
+   figure bar of its level (F004), and each figure program gives the kind of its figure (F008), as figbar.py counts
+   them; each figure program has its picture figs/<code>/<name>.svg beside it, drawn from the program as it is now
+   (F003), and set in the PDF so that its labels print at 8.9 pt or more (F007); and
    the Lean checks of lean.py: each formal statement has a tie or a reason (L001), each tie has a proof at the
    levels that need one (L003, L004), and the Lean boxes agree with the ties (L006); and
-   the checks of the science blocks of blocks.py (K001 to K005): the evidence of a law, the source of an experiment,
-   the program of a simulation, the link of a misconception, and the date and the sources of a state; and
+   the checks of the science blocks of blocks.py (K001 to K005, K010 to K014): the evidence of a law, the source of an
+   experiment, the program of a simulation, the link of a misconception, the date and the sources of a state, and the
+   records and the steps of the reactions, mechanisms and substances; and
    the units check of quantities.py (U001 for quantities.yaml, U002 to U004 for the formulas), and the checks of
    constants.py (U005 for \\qty, U006 for constants.yaml, U007 for \\const, U008 for a constant typed by hand),
    the check of the examples and estimates of examples.py (N001 to N005) and of the values that they take from the
@@ -76,6 +78,7 @@ from . import (
     budget,
     constants,
     examples,
+    figbar,
     languages,
     lean,
     notation,
@@ -88,6 +91,7 @@ from . import (
 )
 from .book import Book
 from .chem import check as chem
+from .chem import substances
 from .content import _line_of
 from .diag import FAULT, WARNING, Diag, Diags
 
@@ -447,11 +451,13 @@ def _records(book: Book, diags: Diags):
                        hint if "the field" in msg else "")
 
 
-def allowances(book: Book, diags: Diags, files=None, english=None) -> tuple[Diags, list[Allowance]]:
+def allowances(book: Book, diags: Diags, files=None, english=None, unread: tuple[str, ...] = ()
+               ) -> tuple[Diags, list[Allowance]]:
     """Drop the diagnostics that a comment on the line before allows. A comment with no reason is a fault, and a
     comment that allows nothing is a warning. `english` (for the files of a translation) gives the English file of a
     translated file: a comment whose codes are all ENGLISH_ONLY allows nothing in the language check, and it is a
-    warning only when the English file has no chb:allow comment for one of its codes."""
+    warning only when the English file has no chb:allow comment for one of its codes. `unread` has the folders of the
+    volumes that this check left out: a comment there can allow what only a check of its volume finds."""
     texts: dict[str, list[str]] = {}
 
     def lines(rel: str) -> list[str]:
@@ -487,6 +493,8 @@ def allowances(book: Book, diags: Diags, files=None, english=None) -> tuple[Diag
             elif never := [c.strip() for c in m.group(1).split(",") if c.strip() in safety.NOT_ALLOWED]:
                 keep.fault(rel, i, 1, "S004", f"no chb:allow comment allows {', '.join(never)}",
                            "a material goes in style/materials.yaml, and a safety review in style/reviews.yaml")
+            elif rel.startswith(unread):
+                continue
             elif english is not None and all(c.strip()[0] in ENGLISH_ONLY for c in m.group(1).split(",")):
                 en = english(rel)
                 theirs = {c.strip() for x in (lines(en) if en else []) if (e := ALLOW.match(x)) and e.group(2)
@@ -633,6 +641,7 @@ def run_checks(book: Book, codes: list[str] | None = None, web_pages: bool = Tru
         _anatomy(v, book.diags)
         _summary_length(v, book.diags)
         budget.check(book.root, v, all_codes, book.diags)
+        figbar.check(book.root, v, all_codes, book.diags)
         _pictures(book, v.code, book.diags)
         _label_sizes(book, v.code, book.diags)
         lean.check_volume(book, v, conv, book.diags)
@@ -662,10 +671,13 @@ def run_checks(book: Book, codes: list[str] | None = None, web_pages: bool = Tru
     _molecules(book, book.diags)
     _encoding(book, book.diags)
     if codes is None:
+        substances.check(book.root, book.diags)
         _uncited(book, cited, book.diags)
         _records(book, book.diags)
         _rules_doc(book, book.diags)
-    kept, allowed = allowances(book, Diags(dict.fromkeys(book.diags)))
+    unread = tuple(f"{os.path.relpath(v.dir, book.root)}/".replace(os.sep, "/") for v in book.volumes
+                   if codes is not None and v.code not in codes)
+    kept, allowed = allowances(book, Diags(dict.fromkeys(book.diags)), unread=unread)
     out = Diags(sorted(kept, key=lambda d: (d.path, d.line, d.col, d.code, d.msg)))
     out.allowed = allowed
     return out
@@ -879,7 +891,7 @@ def _line_of_key(root: str, rel: str, key: str) -> int:
 def check_lang(book: Book, codes: list[str] | None = None, web_pages: bool = True) -> Diags:
     """The checks of a translation (`chb check --lang vi`): the checks of translation.py on the translated files, the
     faults that the converter finds in them (as R002 for a reference to no label), the terms (I002), the science
-    blocks (K001 to K006), the safety check (H001 to H007), and the strings
+    blocks (K001 to K006, K010 to K014), the safety check (H001 to H007), and the strings
     of the languages (I003). The diagnostics of the English files are the business of `chb check`."""
     from . import translation
 
@@ -892,7 +904,7 @@ def check_lang(book: Book, codes: list[str] | None = None, web_pages: bool = Tru
         _, _, conv = book.markdown(v)
         translation.terms(book, v, conv, book.diags)
         chem.check_volume(book, v, book.diags)             # Q001 to Q004 on the translated files
-        blocks.check_volume(book, v, conv, book.diags)     # K001 to K005 on the translated files
+        blocks.check_volume(book, v, conv, book.diags)     # K001 to K014 on the translated files
         safety.check_volume(book, v, conv, book.diags)     # H001 to H007, with the words of the language
         if v.translation.get("total", 0) > v.translation.get("missing", 0):
             figure_labels_stored(book, v, book.diags)

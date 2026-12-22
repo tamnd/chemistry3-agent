@@ -77,12 +77,14 @@ def test_a_bad_folder_is_a_fault(tmp_path):
     figure(top, "wrong-name", GOOD, 'chbFigure("other", {});\n')
     figure(top, "no-check", GOOD.split("checks:")[0])
     figure(top, "fade", GOOD.replace("a: 3", "a: 4"))
+    figure(top, "no-part", GOOD + "uses: other\n")
     figs, faults = interactive.registry(str(tmp_path))
-    assert "good" in figs and not {"no-js", "bad-range", "bad-label", "wrong-name", "no-check"} & set(figs)
+    assert "good" in figs and not {"no-js", "bad-range", "bad-label", "wrong-name", "no-check", "no-part"} & set(figs)
     text = "\n".join(faults)
     for want in ("no-js: figure.js is missing", "bad-range/figure.yaml: input 1 needs min < max",
                  "bad-label/figure.yaml: readout 1 label (en) may hold only", 'wrong-name/figure.js: it must call',
                  "no-check/figure.yaml: a moving figure needs at least one check",
+                 "no-part/figure.yaml: uses is one of space",
                  "interactive/fade: chb ships a moving figure of this name"):
         assert want in text, want
     assert figs["fade"].folder.startswith(interactive.shipped())
@@ -92,6 +94,11 @@ def test_a_bad_folder_is_a_fault(tmp_path):
 def test_the_models_pass_their_checks():
     figs, _ = interactive.registry(ROOT)
     assert interactive.check_models(figs) == []
+
+
+def test_the_sentences_of_the_shipped_figures_have_no_markup():
+    figs, _ = interactive.registry(ROOT)        # figures.js writes a sentence as plain text
+    assert not [name for name, f in figs.items() if "<" in json.dumps(f.say)]
 
 
 @needs_node
@@ -200,6 +207,17 @@ def test_the_controls_of_a_figure():
                                     '<script src="/vi/read/figures/figures.js" defer></script>',
                                     '<script src="/vi/read/figures/titration.js" defer></script>']
     assert interactive.head("/read/", []) == ""
+
+
+def test_the_shared_script_of_the_figures_that_turn(tmp_path):
+    figs, _ = interactive.registry(None)
+    assert interactive.parts(figs, ["fade", "titration"]) == []
+    assert interactive.parts(figs, ["benzene", "fade", "water"]) == ["space"]
+    head = interactive.head("/read/", ["fade", "water"], shared=["space"]).split("\n")
+    names = [line.split("figures/")[1].split('"')[0] for line in head[1:4]]
+    assert names == ["figures.js", "space.js", "fade.js"]           # before each figure that uses it
+    interactive.write_scripts(str(tmp_path), figs, ["water"])
+    assert {"space.js", "water.js"} <= {p.name for p in tmp_path.rglob("*.js")}
 
 
 def test_an_unknown_interactive_name_is_k006(tmp_path):

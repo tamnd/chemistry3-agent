@@ -1,0 +1,36 @@
+# Records of the test volume Z0, copied from the handbook.
+- id: hydrogen
+  names:
+    en: hydrogen
+    iupac: dihydrogen
+    vi: hydrogen
+    vi_old: [hiđro, hydro]
+  formula: H2
+  kind: molecular
+  smiles: "[HH]"
+  inchikey: UFHFLCQGNIYNRP-UHFFFAOYSA-N
+  cas: 1333-74-0
+  molar_mass: computed
+  state: gas
+  ghs: {clp: 001-001-00-9, signal: danger, pictograms: [GHS02, GHS04], statements: [H220], looked: 2026-12-22}
+  kit: none
+  home: Z0
+  sources: [pubchem:783, chebi:18276, wikidata:Q3027893]
+- id: hydrogen-chloride
+  names:
+    en: hydrogen chloride
+    iupac: hydrogen chloride
+    vi: hydrogen chloride
+    vi_old: [hydro clorua, hydro chloride]
+  formula: HCl
+  kind: molecular
+  smiles: "Cl"
+  inchikey: VEXZGXHMUGYJMC-UHFFFAOYSA-N
+  cas: 7647-01-0
+  molar_mass: computed
+  state: gas
+  ghs: {clp: 017-002-00-2, signal: danger, pictograms: [GHS04, GHS05, GHS06], statements: [H314, H331], looked: 2026-12-22}
+  kit: none
+  home: Z0
+  sources: [pubchem:313, chebi:17883, wikidata:Q211086]
+  note: The solution in water is hydrochloric acid.

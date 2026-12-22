@@ -17,7 +17,7 @@ from chb.figlib import FULL, figure
 from chb.figlib import school as s
 
 
-@figure("s1-tally-cars", size=(FULL, 1.75), panels=2, ratios=(2.3, 1))
+@figure("s1-tally-cars", size=(FULL, 1.75), panels=2, ratios=(2.3, 1), kind="drawing")
 def tally_cars(cars, marks):
     s.kid(cars)
     s.kid(marks)
@@ -46,11 +46,55 @@ The width in the text is a fraction of the text block, and `\chbfig` makes a fig
 - Space with care. A figure in space has a view in which no plane is seen edge on (`best_view`), and its surfaces are drawn in depth order. Panels of one figure in space use the same camera and the same box, so that the eye sees what changes from panel to panel; choose the view that shows that change.
 - Alt text. `@figure(..., alt="...")` gives the text for readers who cannot see the picture. It goes into the record of the picture.
 
+## The kind of a figure, and the figure bar
+
+Each figure has a kind, which its program gives: `@figure(..., kind="graph")`, or a line `KIND = "graph"` at the top level of the module, for all its figures and for a `tikz()` or `draw()` program. The list is in `chb/figlib/kinds.py`. A figure with no kind is a warning of `chb check`, and a kind that is not in the list is a fault (F008).
+
+| Kind | What the figure shows |
+| --- | --- |
+| `three-views` | What you see, what the particles do and what the symbols say, in one frame |
+| `particles` | A beaker, a gas or a solid at the scale of atoms |
+| `structure` | A Lewis, skeletal, wedge or Newman drawing |
+| `molecule-3d` | A molecule in space: ball and stick, space-filling, a surface with its charge |
+| `orbital` | An orbital or an electron density |
+| `mechanism` | Structures with curved arrows, step by step |
+| `energy-profile` | The energy along a reaction |
+| `graph` | Points, curves or bars of data or of a calculation |
+| `spectrum` | An NMR, IR, mass, UV, visible or X-ray spectrum |
+| `phase-map` | A phase, Pourbaix, Ellingham or speciation diagram |
+| `apparatus` | Glassware and instruments |
+| `crystal` | A unit cell, a close packing or polyhedra |
+| `periodic-table` | The periodic table, or a part of it |
+| `map` | A map of ideas or a time line |
+| `photograph` | A photograph or a micrograph |
+| `story` | A comic strip or a picture story |
+| `drawing` | A scene, an object, an analogy or a scheme that no other kind fits |
+
+`chb figs --count` prints the figures of each chapter: how many, for each page, the pages with no figure, the words for each figure, the moving ones, the kinds, and what is under the bar. `--volume P2` takes one volume, and `--format json` gives the same as JSON. It draws nothing.
+
+The bar of each level is the table "The figure bar" of `docs/plan/roadmap/levels.md` in the handbook. This is the part that `chb` counts, for each chapter:
+
+| Level | Figures | Moving or 3D | Kinds |
+| --- | --- | --- | --- |
+| `elementary` | 1 for each page, and one on each page | 1 | |
+| `middle` | 1 for each page, and one on each page | 1 | `three-views` |
+| `high` | 1 for each page, and one on each page | 3 | `three-views`, `energy-profile` or `graph`, `apparatus` |
+| `undergraduate` | 1 for each page, and one on each page | 3 | `three-views` |
+| `graduate` | 1 for each 450 words | | `map` |
+| `research` | 1 for each 600 words | | `map` |
+
+- A chapter under the bar is F004 of `chb check`: a warning in a draft volume, a fault in a complete one. A line `# chb:allow F004 <the reason>` over `budget:` in `chapter.yaml` allows it.
+- The pages are those of the last build of the English PDF, scaled by the words when the text changed, else the `budget:` of the chapter. A star marks the pages of the budget.
+- The pages with no figure are known only from a build of the same text. After a change of the text, build the volume again.
+- A figure moves when its block, or a simulation block, has `interactive=<name>` and the folder `interactive/<name>/` is there. A name with no folder yet counts as planned. A figure of the kind `molecule-3d` counts as one that moves.
+- The figures of the solutions do not count, because the book prints the solutions in an appendix.
+- `chb` does not count what needs a reader: a figure for each main idea, main result, experiment and data set, the "zoom in" of an elementary chapter, the key data of a research chapter, and the problems with a figure.
+
 ## The library in short
 
 `from chb.figlib import figure, FULL, WIDE, HALF, MARGIN, Canvas, picture, render, tint`
 
-`@figure(name, size=(w, h), panels=1, cols=None, ratios=None, share=True, view=None, target=(0, 0, 0), aspect="equal", backend="tikz", alt="")` registers a figure. One module can register several figures. The function gets one `Canvas` for each panel; with `view=(azimuth, elevation)` the canvases have a camera for figures in space. With `share=True` the panels have one scale; `ratios` gives the relative widths of the columns. With `backend="mpl"` the function gets a matplotlib `Figure` in the style of the book (`chb.figlib.mpl`).
+`@figure(name, size=(w, h), panels=1, cols=None, ratios=None, share=True, view=None, target=(0, 0, 0), aspect="equal", backend="tikz", alt="", kind="")` registers a figure. One module can register several figures. The function gets one `Canvas` for each panel; with `view=(azimuth, elevation)` the canvases have a camera for figures in space. With `share=True` the panels have one scale; `ratios` gives the relative widths of the columns. With `backend="mpl"` the function gets a matplotlib `Figure` in the style of the book (`chb.figlib.mpl`).
 
 The canvas (`chb.figlib.tikz.Canvas`) works in the units of the drawing and fits them to the size of the figure. It writes TikZ in layers, so that fills are under lines and labels are on top, and it places each label where it is clear of the lines, the points and the other labels.
 
@@ -76,9 +120,10 @@ Other modules:
 - `physics`: the physics kit, described below.
 - `chem`: the chemistry kit, described below.
 - `molecules`: molecules, Lewis structures, Newman projections and mechanisms from records, described below.
+- `models`: molecules as balls and sticks, the pi orbitals of a flat ring and the orbitals of hydrogen, described below.
 - `mpl`: `setup`, `new`, `save` and `accent` for matplotlib, with the fonts of the book and output that is the same at each run.
 
-The old forms of a program still work: a module with a function `tikz()` that gives back the body of a TikZ picture, or with `draw(base)` that writes `base.pdf` and `base.svg` (or `base.png`) itself. `picture(canvas, w, h)` gives the TikZ of a canvas for a `tikz()` function.
+The old forms of a program still work: a module with a function `tikz()` that gives back the body of a TikZ picture, or with `draw(base)` that writes `base.pdf` and `base.svg` (or `base.png`) itself. Such a module gives its kind in a line `KIND = "graph"`. `picture(canvas, w, h)` gives the TikZ of a canvas for a `tikz()` function.
 
 ## The colours of the elements
 
@@ -184,6 +229,7 @@ layout:
 | `pairs` | The lone pairs of each atom, as a person counts them. The field is optional, and a record for a Lewis structure has it |
 | `open` | The atoms with fewer than 8 electrons on purpose: the carbon of a radical or of a carbocation |
 | `layout` | Who made the places, and a place for each atom. The unit is one bond |
+| `space` | The places in space in angstroms, for a model that turns. The field is optional, and the next section has it |
 
 The command needs RDKit for the layout, and nothing else does: run `uv sync --extra structures` once, or `uv run --extra structures chb structure ...`. The places stay in the record, so `chb figs` and `chb check` read them with no RDKit, and a new version of RDKit does not move a picture. `--turn 30` and `--flip` turn and mirror a layout. `chb` reads the SMILES of the common molecules of a course: brackets, charges, isotopes, rings, aromatic atoms, `@` and `@@` at tetrahedral centres, and `/` and `\` at double bonds. It does not read the marks of square planar and octahedral centres.
 
@@ -222,6 +268,31 @@ states:
 `1` is a lone pair of atom 1, and `2-3` is the bond of atoms 2 and 3. An arrow to `1-2` makes that bond, or makes it double. `electrons: 1` gives a half arrow. A hydrogen that moves has its own number, `[H:4]`. `leaves: [1, 2]` and `enters: [4, 5]` name the atoms of a molecule that goes or comes between two states, and `then: "<->"` puts the arrow of resonance after a state.
 
 The check moves the electrons of the arrows and compares the answer with the next state: the atoms, the bonds, the lone pairs, the unpaired electrons and each formal charge. It refuses an arrow that starts at a proton or where there is no pair, a pair that two arrows use, a carbon with five bonds, and a product that does not follow. The figure, `chb figs` and `chb check` (M001 for structures, M002 for mechanisms) use the same check. It counts electrons only. It does not know whether a reaction happens, whether its steps are the real ones, or whether a centre turns over: a mechanism needs a source, and a person reads it.
+
+## Models in space and orbitals
+
+`from chb.figlib import models` draws the still picture of a thing that turns on the web. The moving figures `water`, `benzene`, `carvone` and `orbital` use the same view, the same numbers and the same colours, and a test compares the two programs.
+
+A molecule needs its places in space in the record:
+
+```yaml
+space:
+  source: "NIST CCCBDB, experimental geometry of H2O (1979Hoy/Bun)"
+  xyz:
+    - [0, 0.1173, 0]
+    - ...
+```
+
+The atoms of the SMILES come first, in their order, and then the hydrogens, atom by atom. Take a measured geometry where there is one. `chb structure --space ...` writes a model of RDKit in its place (the conformer of least energy of 20, by ETKDGv3 and MMFF94), and the source says so. M001 is a fault when the count, a bond length, a hand or the side of a double bond does not fit. It cannot see that a length is a little wrong, so the source counts.
+
+| Function | What it draws |
+| --- | --- |
+| `molecule(c, mol, turn=20, tilt=10, scale=0.55)` | Balls and sticks. `turn` is about the upright axis, and then `tilt` brings the top toward the reader, in degrees. `scale` is the centimetres for one angstrom. `hydrogens=False` leaves them out |
+| `fit(one, two)` | Nothing: it gives the places of the second molecule after the best rotation onto the first, and the misfit in angstroms. Draw them with `xyz=places, ghost=True` |
+| `pi_orbital(c, mol, coefficients)` | A flat molecule with one pi orbital: the balls above and below an atom follow its coefficient, and teal and white are the signs |
+| `cloud(c, 2, 1, 0, bar=5)` | An orbital of hydrogen by `n`, `l` and `m`, as dots. Teal is plus and dark is minus. `bar` is a scale bar in Bohr radii |
+
+The orbitals come from `chb/orbitals.py`, and nobody draws a lobe by hand. For hydrogen the functions are exact, for a nucleus at rest and with no spin. `cloud` draws each dot from the square of the function with a fixed seed. For pi orbitals `orbitals.huckel(n, bonds)` solves the matrix of the method of Hückel, and `orbitals.ring(n)` has the closed form for a ring. That method gives the order and the signs of the orbitals, and its energies are in units of beta. `chb` has no program for the orbitals of water or of other molecules in full.
 
 ## Pictures beside the programs
 
@@ -275,7 +346,7 @@ The first line of the docstring of each program (or of each decorated function) 
 
 A figure of the text can also move on the web: the reader moves a slider, and the picture, a readout of numbers and a sentence change with it. The PDF and the EPUB show the still picture of `fig=`, and so does the web page with JavaScript off. A chapter wants three or more of them. Each one is a folder with two files, so a writer adds one in a few minutes.
 
-1. Make the folder `interactive/<name>/` of the handbook, for example `interactive/gnomons/`. The name is lower case letters, digits and hyphens. chb ships `fade` and `titration` (in `site/figures/` of this repository); a handbook may not use these names for its own.
+1. Make the folder `interactive/<name>/` of the handbook, for example `interactive/gnomons/`. The name is lower case letters, digits and hyphens. chb ships `fade`, `titration`, `water`, `benzene`, `carvone` and `orbital` (in `site/figures/` of this repository); a handbook may not use these names for its own.
 2. Write `figure.yaml`: the inputs (one slider each), the readout, the sentences, and at least one check of the model.
 
 ```yaml
@@ -300,7 +371,7 @@ checks:
     out: {sum: 64, say: square}
 ```
 
-3. Write `figure.js`. `model` takes the values of the sliders by key and gives the values of the readout by key (null shows as ∞), and `say`, the key of the sentence. `draw` gives the SVG elements of the picture, in the coordinates of `view`. `t.f2(x)` writes a coordinate with two decimals, `t.num(x, digits)` a number with the decimal mark of the page, and `t.lang` is the language of the page.
+3. Write `figure.js`. `model` takes the values of the sliders by key and gives the values of the readout by key (null shows as ∞), and `say`, the key of the sentence. A sentence is plain text, with no markup. `draw` gives the SVG elements of the picture, in the coordinates of `view`. `t.f2(x)` writes a coordinate with two decimals, `t.num(x, digits)` a number with the decimal mark of the page, and `t.lang` is the language of the page.
 
 ```js
 chbFigure("gnomons", {
@@ -316,6 +387,15 @@ chbFigure("gnomons", {
 6. Run `chb site pages` and open the page. The reader writes the controls under the picture and links `figures/figures.css`, `figures/figures.js` and `figures/<name>.js` in the head of the page, and only on the pages that use them. `site/check_site.py` fails on a moving figure whose page does not load its script.
 
 The classes of `site/figures/figures.css` give the colours of the page in light and dark: `bg`, `axis`, `tick`, `grid`, `ref` (dashed), `path` (the curve, in the accent colour), `alt` (a second curve, dashed), `vel` and `head` (an arrow), `dot`, `dot-a` (a dot in the accent colour), `soft`, `muted`, `num` (the numbers of an axis), `lab` (a label), `it` (italic), `sub`, `line` (a solid line in ink), `body` (a block, a cart or a ball: paper with an ink edge), `ground` (a floor or a slope), `force` (a force arrow in the accent colour), the fills `fill-a`, `fill-ink`, `fill-soft` and `fill-grid` (bars and areas), and `a` on a text (in the accent colour). The model and the picture follow the program of `fig=`: the still picture is the state at the start values. The code is in `chb/interactive.py` and `site/figures/figures.js`, and `uv run pytest tests/test_interactive.py` tests them, with the figures of the about page against `site/gen.py`.
+
+### A molecule that turns
+
+A figure with `uses: space` in `figure.yaml` loads `site/figures/space.js` before its own script. It gives `chbSpace`: `molecule` (balls and sticks in the colours of the library), `paint` (from back to front), `cloud`, `ring` and `fit`. Four steps make a new one, and `site/figures/water/` is the shortest example to copy:
+
+1. Write the record with its places in space, and run `chb check`.
+2. Run `chb model <id>`. It prints the atoms and the bonds for `figure.js`.
+3. Give the figure the sliders `turn` and `tilt`, and `drag: {x: "turn", y: "tilt"}` in `figure.js`. The reader then turns the molecule with the pointer too. On a touch screen a move up or down still scrolls the page. The sliders work from the keyboard.
+4. Draw the still picture with `models.molecule` and the start values of the sliders.
 
 ### A model that runs a Go simulation
 

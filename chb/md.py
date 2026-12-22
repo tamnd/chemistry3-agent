@@ -55,6 +55,9 @@ KINDS = {
     "experiment": Kind("xp", "stmt", "chbrem"),
     "lab": Kind("lab", "stmt", "chblab"),
     "simulation": Kind("sim", "stmt", "chbsim"),
+    "reaction": Kind("rxn", "stmt", "chbreaction"),
+    "mechanism": Kind("mech", "stmt", "chbmechanism"),
+    "substance": Kind("sub", "stmt", "chbsubstance"),
     "misconception": Kind("mis", "", "chbmisconception"),
     "safety": Kind("", "", "chbsafety"),
     "state": Kind("state", "", "chbstate"),
@@ -578,6 +581,7 @@ class Converter:
         self._path, self._line0 = "", 1
         self._names: dict[str, str] | None = None
         self._allowed_materials: dict | None = None   # the materials of style/materials.yaml, by slug
+        self._substances: dict | None = None          # the records of substances/, by id
 
     # ------------------------------------------------------------------ diagnostics
     def fault(self, i: int, code: str, msg: str, hint: str = "", col: int = 1):
@@ -1300,15 +1304,18 @@ class Converter:
     _open_definition = _open_theorem = _open_proposition = _open_lemma = _open_corollary = _open_statement
     _open_example = _open_remark = _open_algorithm = _open_statement
     _open_law = _open_model = _open_derivation = _open_estimate = _open_experiment = _open_statement
+    _open_reaction = _open_statement
 
     def _numbered_box(self, o: _Open, name: str | None, k: Kind, i: int, extra: str = "") -> None:
-        """A lab or a simulation: a box with a number from the counter of the statements in its title."""
+        """A lab, a simulation, a mechanism or a substance: a box with a number from the counter of the statements in
+        its title."""
         num = self._numbered(o, k, i)
         title = self._head_text(self.s(f"kind.{o.kind}"), num, name, i)[:-1]
         self._box(o, o.kind, title, extra)
 
     def _meta(self, parts: list[str]):
-        """The line under the title of a box: the kind of a lab, its kit, the program of a simulation."""
+        """The line under the title of a box: the kind of a lab, its kit, the program of a simulation, the reaction of
+        a mechanism, the data of a substance."""
         if parts:
             self._emit(f"[{' · '.join(parts)}]{{.boxmeta latex-cmd=\"chbboxmeta\"}}")
             self._emit("")
@@ -1361,6 +1368,46 @@ class Converter:
             else:
                 parts.append(f"{number} {q.unit}")
         return f"{name} ({', '.join(parts)})" if parts else name
+
+    def _open_mechanism(self, o: _Open, name: str | None, k: Kind, i: int):
+        self._numbered_box(o, name, k, i)
+        of = o.attrs.get("reaction", "")
+        if not re.fullmatch(LABEL, of) or not of.startswith("rxn:"):
+            self.fault(i, "S004", "a mechanism names the reaction it explains, as {reaction=rxn:chlorine-hydrogen}")
+        else:                       # R002 says that no block has this label
+            self._meta([self.s("mech.of", reaction=self.inline(f"@{of}", i))])
+
+    def _open_substance(self, o: _Open, name: str | None, k: Kind, i: int):
+        if self._substances is None:
+            from .chem import substances
+
+            self._substances = {x.id: x for x in substances.load(self.root)}
+        record = blocks.record_of(o.label, o.attrs)
+        x = self._substances.get(record)       # K014 says that a record does not exist
+        names = x.names if x else {}
+        title = str(names.get(self.text_lang) or names.get("en") or record)
+        if title[:2].isalpha():     # Chlorine, but 2-propanol and D-glucose
+            title = title[0].upper() + title[1:]
+        self._numbered_box(o, name or title or None, k, i)
+        if x is None:
+            return
+        formula = str(x["formula"])
+        parts = [f"\\ce{{{formula}}}"]
+        if mass := blocks.molar_mass(formula) if x["molar_mass"] == "computed" else "":
+            parts.append(self.s("sub.molar_mass", mass=f"\\qty{{{mass}}}{{g/mol}}"))
+        if x["cas"]:
+            parts.append(self.s("sub.cas", number=x["cas"]))
+        if x["state"] in blocks.STATES_OF_MATTER:
+            parts.append(self.s(f"sub.{x['state']}", at=r"\qty{25}{°C}", pressure=r"\qty{1}{bar}"))
+        self._meta(parts)
+        g = x.ghs
+        if g.get("clp") == "none":
+            self._meta([self.s("sub.no_entry")])
+        elif g.get("clp"):
+            pictograms = ", ".join(f"{self.s(f'ghs.{c}')} ({c})" for c in g.get("pictograms") or [])
+            signal = self.s(f"sub.{g['signal']}") if g.get("signal") in blocks.SIGNALS else ""
+            self._meta([x for x in (signal, pictograms, ", ".join(g.get("statements") or []),
+                                    self.s("sub.entry", number=g["clp"])) if x])
 
     def _open_simulation(self, o: _Open, name: str | None, k: Kind, i: int):
         self._numbered_box(o, name, k, i, self._interactive(o, i))

@@ -15,6 +15,9 @@ atoms on the page:
     smiles: "CC(=O)[O-]"
     layout: {by: "rdkit 2026.9.3", xy: [[0, 0], [0.87, 0.5], [0.87, 1.5], [1.73, 0]]}
 
+A record may also have the places of the atoms in space, for a model that turns: `space: {source: ..., xyz: [...]}` in
+angstroms, first each atom of the SMILES and then the hydrogens, atom by atom (the order of `with_hydrogens`).
+
 `load(path)` gives the molecule of a record and stops at the first fault; `record_faults(record)` lists them all. The
 module needs only the standard library, so the checks and the figures do not need a chemistry toolkit. RDKit writes the
 layout of a new record once (`layout`, `chb structure`), and only that step needs it.
@@ -27,6 +30,7 @@ chiral class such as @TH1, or a wildcard.
 
 from __future__ import annotations
 
+import json
 import math
 import os
 import re
@@ -574,8 +578,65 @@ def _cross(a, b, c, d) -> bool:
     return _side(a, b, c) * _side(a, b, d) < 0 and _side(c, d, a) * _side(c, d, b) < 0
 
 
+# ---------------------------------------------------------------------------------------------- the places in space
+def solid(mol: Molecule) -> tuple[Molecule, list[tuple[float, float, float]]]:
+    """The molecule with all its hydrogens as atoms, and the place of each atom in angstroms."""
+    space = mol.record.get("space")
+    if not space:
+        raise ValueError(f"the record {mol.record.get('id', mol.smiles)} has no places in space (`space`)")
+    return mol.with_hydrogens(), [tuple(float(x) for x in p) for p in space["xyz"]]
+
+
+def model(mol: Molecule) -> dict:
+    """The data of a molecule for site/figures/space.js, with the atoms counted from 0."""
+    full, xyz = solid(mol)
+    return {"atoms": [[a.symbol, *p] for a, p in zip(full.atoms, xyz, strict=True)],
+            "bonds": [[b.a, b.b, b.order] for b in full.bonds]}
+
+
+def space_faults(mol: Molecule) -> list[str]:
+    """What is wrong in the places in space: their source and count, a bond of an impossible length, atoms that touch,
+    and a centre or a double bond that does not have the hand or the side of the SMILES. A length must fit the kind
+    of bond only roughly, so the source is what makes the places right."""
+    space = mol.record.get("space")
+    if space is None:
+        return []
+    if not (isinstance(space, dict) and space.get("source") and isinstance(space.get("xyz"), list)):
+        return ["`space` needs `source`, where the places come from, and `xyz`, a place in angstroms for each atom"]
+    full, xyz = solid(mol)
+    if len(xyz) != len(full.atoms) or any(len(p) != 3 for p in xyz):
+        return [f"`space` has {len(xyz)} places, and the molecule has {len(full.atoms)} atoms with its hydrogens"]
+    out = []
+    for i in range(len(xyz)):
+        for j in range(i):
+            d, bond = math.dist(xyz[i], xyz[j]), full._bond(i, j)
+            light = "H" in (full.atoms[i].symbol, full.atoms[j].symbol)
+            low, high = ((0.7, 1.8) if light else (1.05, 2.9)) if bond else (1.4 if light else 1.9, math.inf)
+            if not low <= d <= high:
+                what = "bond" if bond else "distance between the atoms"
+                out.append(f"in space the {what} {j + 1}-{i + 1} is {d:.2f} angstroms")
+    for i, a in enumerate(mol.atoms):
+        if a.stereo:
+            order, sign = a.stereo
+            near = {j: tuple((xyz[j][k] - xyz[i][k]) / math.dist(xyz[i], xyz[j]) for k in range(3))
+                    for j in mol._near(i)}
+            if handedness(order, near) != sign:
+                out.append(f"in space atom {i + 1} ({a.symbol}) does not have the hand of the SMILES")
+    for x, a, b, y, same in mol.sides:
+        axis = [xyz[b][k] - xyz[a][k] for k in range(3)]
+        across = []
+        for p, q in ((x, a), (y, b)):
+            v = [xyz[p][k] - xyz[q][k] for k in range(3)]
+            t = sum(v[k] * axis[k] for k in range(3)) / sum(c * c for c in axis)
+            across.append([v[k] - t * axis[k] for k in range(3)])
+        if (sum(u * v for u, v in zip(*across, strict=True)) > 0) != same:
+            out.append(f"in space the atoms {x + 1} and {y + 1} are on the wrong sides of the double bond "
+                       f"{a + 1}={b + 1}")
+    return out
+
+
 # ---------------------------------------------------------------------------------------------- the records
-FIELDS = {"id", "name", "vi", "formula", "charge", "smiles", "pairs", "open", "layout", "sources"}
+FIELDS = {"id", "name", "vi", "formula", "charge", "smiles", "pairs", "open", "layout", "space", "sources"}
 
 
 def molecule(record: dict) -> Molecule:
@@ -602,7 +663,7 @@ def record_faults(record: dict) -> list[str]:
         mol = molecule(record)
         formula = str(record["formula"])
         return lewis_faults(mol, formula, int(record.get("charge", 0)), record.get("pairs"),
-                            record.get("open") or ()) + layout_faults(mol)
+                            record.get("open") or ()) + layout_faults(mol) + space_faults(mol)
     except (ValueError, TypeError) as e:
         return [str(e)]
 
@@ -656,6 +717,36 @@ def layout(smiles: str, turn: float = 0.0, flip: bool = False) -> dict:
     return {"by": f"rdkit {rdkit.__version__}", "xy": xy}
 
 
+def space(smiles: str, tries: int = 20, seed: int = 1) -> dict:
+    """The places in space of a new record, by RDKit: the conformer of least energy of `tries`, made by ETKDGv3 and
+    then brought to rest in the force field MMFF94. The heavy atoms have their centre at 0, the longest direction of
+    the molecule is x and the shortest is z. It is a model, and a measured structure is better where there is one."""
+    import numpy as np
+    import rdkit
+    from rdkit import Chem
+    from rdkit.Chem import AllChem
+
+    mol = Chem.AddHs(Chem.MolFromSmiles(smiles))
+    params = AllChem.ETKDGv3()
+    params.randomSeed = seed
+    ids = list(AllChem.EmbedMultipleConfs(mol, tries, params))
+    if not ids:
+        raise ValueError(f"RDKit finds no places in space for {smiles!r}")
+    done = AllChem.MMFFOptimizeMoleculeConfs(mol, maxIters=5000)
+    good = [(energy, k) for k, (rest, energy) in zip(ids, done, strict=True) if rest == 0]
+    if not good:
+        raise ValueError(f"the force field MMFF94 does not come to rest for {smiles!r}")
+    p = np.array(mol.GetConformer(min(good)[1]).GetPositions())
+    heavy = np.array([a.GetAtomicNum() > 1 for a in mol.GetAtoms()])
+    p -= p[heavy].mean(axis=0)
+    axes = np.linalg.eigh(p[heavy].T @ p[heavy])[1][:, ::-1]
+    axes *= np.sign(axes[np.abs(axes).argmax(axis=0), range(3)])
+    axes[:, 2] *= np.sign(np.linalg.det(axes))          # a rotation, so that the hands stay
+    source = (f"calculated: the conformer of least energy of {tries} by ETKDGv3 (seed {seed}) and MMFF94, "
+              f"rdkit {rdkit.__version__}")
+    return {"source": source, "xyz": [[round(float(x), 3) + 0.0 for x in q] for q in p @ axes]}
+
+
 def hands(smiles: str) -> list[tuple[int, str]]:
     """The centres of a SMILES and their hands by RDKit: [(5, "R")], and "?" for a centre with no hand."""
     from rdkit import Chem
@@ -664,7 +755,7 @@ def hands(smiles: str) -> list[tuple[int, str]]:
                                                              useLegacyImplementation=False)]
 
 
-def record_text(id: str, name: str, smiles: str, places: dict, pairs=None, open_shell=()) -> str:
+def record_text(id: str, name: str, smiles: str, places: dict, pairs=None, open_shell=(), solid=None) -> str:
     """The YAML of a new structure record. The formula and the charge come from the SMILES, so a person must compare
     them with a source."""
     m = read(smiles)
@@ -677,6 +768,9 @@ def record_text(id: str, name: str, smiles: str, places: dict, pairs=None, open_
         out.append(f"open: {list(open_shell)}")
     out += ["layout:", f"  by: {places['by']}", "  xy:"]
     out += [f"    - [{x:g}, {y:g}]" for x, y in places["xy"]]
+    if solid:
+        out += ["space:", f'  source: "{solid["source"]}"', "  xyz:"]
+        out += [f"    - [{x:g}, {y:g}, {z:g}]" for x, y, z in solid["xyz"]]
     return "\n".join(out) + "\n"
 
 
@@ -689,7 +783,23 @@ def add_parser(sub, common) -> None:
     p.add_argument("smiles", help="the SMILES, in quotes. Its order gives the numbers of the atoms")
     p.add_argument("--turn", type=float, default=0.0, metavar="DEG", help="turn the drawing counterclockwise")
     p.add_argument("--flip", action="store_true", help="mirror the drawing left to right; the hands stay the same")
+    p.add_argument("--space", action="store_true", help="also write the places of the atoms in space, for a model that "
+                   "turns, from a force field")
     p.add_argument("--force", action="store_true", help="write over the record")
+    m = sub.add_parser("model", parents=[common], help="print a molecule of structures/ as the data of a moving "
+                       "figure that turns (site/figures/space.js)")
+    m.add_argument("id", help="the id of a record with `space`")
+
+
+def cmd_model(args) -> int:
+    from .__main__ import find_root
+    try:
+        data = model(load(os.path.join(find_root(args.root), "structures", args.id + ".yaml")))
+    except (ValueError, OSError) as e:
+        print(f"chb model: {e}", file=sys.stderr)
+        return 1
+    print(json.dumps(data))
+    return 0
 
 
 def cmd_structure(args) -> int:
@@ -703,7 +813,7 @@ def cmd_structure(args) -> int:
         mol = read(args.smiles)
         thin = [i + 1 for i in range(len(mol.atoms)) if mol.atoms[i].symbol in FULL_OCTET and mol._around(i) < 8]
         text = record_text(args.id, args.name, args.smiles, layout(args.smiles, args.turn, args.flip),
-                           open_shell=thin)
+                           open_shell=thin, solid=space(args.smiles) if args.space else None)
         faults = record_faults(yaml.safe_load(text))
     except ValueError as e:
         print(f"chb structure: {e}", file=sys.stderr)

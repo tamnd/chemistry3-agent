@@ -1,0 +1,1 @@
+- Fixed: Each merge to `main` has its own CI run. Before, a third merge in a short time removed the waiting run of the second.

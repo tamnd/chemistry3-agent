@@ -1,5 +1,7 @@
 """A 4 by 4 square of dots cut into the gnomons 1, 3, 5 and 7."""
 
+KIND = "drawing"
+
 N = 4
 
 

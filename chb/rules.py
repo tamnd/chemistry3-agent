@@ -32,6 +32,7 @@ FAMILIES = (
     ("U", "Units, quantities and constants"),
     ("N", "Computed examples"),
     ("Q", "Formulas and equations"),
+    ("D", "Substance records"),
     ("L", "Lean"),
     ("E", "Exercises"),
     ("F", "Figures"),
@@ -137,6 +138,32 @@ RULES = (
     Rule("Q004", FAULT, "An oxidation number that a formula states, `\\overset{+7}{Mn}` or `Fe^{III}`, is the one that "
          "the rules give"),
 
+    Rule("D001", FAULT, "A file of `substances/` has the records of one letter in the order of their ids, and each "
+         "record has the fields and the values of `substances/README.md`"),
+    Rule("D002", FAULT, "The formula of a substance parses, its SMILES parses, and the two have the same atoms and the "
+         "same charge"),
+    Rule("D003", FAULT, "The InChIKey and the CAS number of a substance have the right form and check digit, and no "
+         "two records share one, or a public record or a crystal structure. Two forms of a solid may share an InChIKey "
+         "when their `cod` numbers differ"),
+    Rule("D004", FAULT, "The hazards of a substance have the day of the look and the index number of the entry in "
+         "Annex VI of the CLP Regulation, with a right check digit. The statements exist, and the pictograms and the "
+         "signal word fit them"),
+    Rule("D005", FAULT, "A substance with `restricted: true` has `kit: none`, and a substance whose name is in "
+         "`style/restricted.yaml` has the mark"),
+    Rule("D006", FAULT, "A substance has an English and a Vietnamese name. An element has its Vietnamese name of "
+         "`elements.yaml`, and a compound or an ion has the English name of each element"),
+    Rule("D007", FAULT, "A metal, a network solid and a coordination compound have the number of a crystal structure, "
+         "`cod`"),
+    Rule("D008", FAULT, "`elements.yaml` has the 118 elements, with the numbers, the names and the abridged atomic "
+         "weights that chb computes with"),
+    Rule("D010", FAULT, "The formula, the charge, the molar mass and the InChIKey that RDKit computes from the SMILES "
+         "are those of the record (only in `chb substances --verify`)"),
+    Rule("D011", "fault, listed", "OPSIN reads the systematic name as the structure of the record (only in `chb "
+         "substances --verify --opsin`); a name that OPSIN does not read is listed"),
+    Rule("D012", "fault, warning, listed", "The public records of `sources`, the crystal structure and the entry of "
+         "Annex VI have the values of the record, or `differs` has the reason (only in `chb substances --compare`); a "
+         "CAS number that PubChem does not have is a warning, and a source with no value is listed"),
+
     Rule("L001", "fault, warning", "Each formal statement has a tie in `book.json` or a reason `lean=\"none: ...\"`: "
          "a warning when there is neither, a fault for an empty reason or for a tie and a reason"),
     Rule("L002", "fault, warning", "Each tie names a label of a matching kind in its volume: a warning when the label "
@@ -164,7 +191,10 @@ RULES = (
          "and its record has the labels of the figure blocks of the text; with `--lang`, the picture of the language "
          "comes from the program and from its sidecar as they are now (the `sidecar` hash of its record). A picture "
          "with no record of its program, or a picture of a language with no hash of its sidecar, is a warning"),
-    Rule("F004", PLANNED, "Figures for each 1000 words of the chapter, against the target of the volume plan"),
+    Rule("F004", "fault, warning", "Each chapter meets the figure bar of its level ([plan/roadmap/levels.md]"
+         "(plan/roadmap/levels.md)): the figures for its pages (at graduate and research level, for its words), a "
+         "figure on each page of the last build, the moving figures and the kinds that each chapter must have; a "
+         "warning in a draft volume, a fault in a complete one"),
     Rule("F005", PLANNED, "Text in a figure uses only symbols of the notation registry"),
     Rule("F006", WARNING, "Each figure has alt text: `alt=` on the block, or the alt of its program; in a translation, "
          "the sidecar of the program translates it (a warning until M1 is released in v0.5.0, then a fault)"),
@@ -174,6 +204,8 @@ RULES = (
          "with it; with `--lang`, the pictures of the language. The pictures of "
          "`figs/<code>/small-labels.yaml` are allowed until their program changes; an entry that holds no more is a "
          "warning"),
+    Rule("F008", "fault, warning", "Each figure program gives the kind of its figure, for the count of `chb figs "
+         "--count` (a warning), and the kind is one of the list of chb (fault)"),
 
     Rule("W001", FAULT, "No em dash, no en dash, no ellipsis character"),
     Rule("W002", FAULT, "No word of the banned list"),
@@ -224,6 +256,13 @@ RULES = (
     Rule("K007", PLANNED, "A model lists its assumptions, and a section tests it"),
     Rule("K008", PLANNED, "The test of each simulation passes"),
     Rule("K009", PLANNED, "An experiment names its data source when the reader uses the data"),
+    Rule("K010", FAULT, "A reaction has an equation with an arrow, in `\\ce{}`"),
+    Rule("K011", "fault, warning", "Each species of a reaction has a record in `substances/` with its atoms and its "
+         "charge, or `intermediates=` names it (fault); a handbook with no records gives one warning for each volume"),
+    Rule("K012", FAULT, "A mechanism has steps, from its record in `mechanisms/` or from the equations of its text, "
+         "and they add up to an equation of its reaction"),
+    Rule("K013", FAULT, "A mechanism cites its evidence, or refers to an experiment or a lab"),
+    Rule("K014", FAULT, "A substance has a record in `substances/`"),
     Rule("H001", FAULT, "A home lab and a supervised lab have a `::: safety` block, and a safety block has text"),
     Rule("H002", FAULT, "In an elementary or a middle volume, an activity or a home lab with heat, a sharp tool, small "
          "parts, glass, water and electricity, or a material that the allowed list marks `adult: true` has "

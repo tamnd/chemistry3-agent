@@ -4,12 +4,14 @@
     chb build  [--volume A1|all] [--lang vi] [--formats tex,pdf,epub] [--out build] [--date YYYY-MM-DD]
                [--no-cache] [--jobs N] [--draft [--chapter N]]
     chb figs   [--volume A1|all] [--only NAME] [--force] [--index] [--where NAME|fig:LABEL] [--lang vi]
+               [--count [--format json]]
     chb number [--volume A1|all]
     chb i18n status [--lang vi|all] [--volume A1|all] [--files]
     chb site build|check|gen|deploy|pages|sync [--site DIR]   (the website, see chb/website.py)
     chb release vX.Y.Z [--dry-run]                             (a GitHub release, see chb/release.py)
     chb publish [--dry-run] [--release vX.Y.Z|patch]          (all steps from clean clones, see chb/publish.py)
     chb roadmap check|regen|print CMD [--plan DIR]           (the roadmap of the plan, see chb/roadmap.py)
+    chb substances [--verify] [--compare]                    (the substance records, see chb/chem/substances.py)
 
 Each command takes --root DIR, the checkout of the handbook. Without it the root is $CHB_ROOT, else the nearest
 folder above the current folder with an EDITION file, else the current folder. The exit code is 0 for success, 1
@@ -40,6 +42,7 @@ from concurrent.futures import ThreadPoolExecutor
 import yaml
 
 from . import __version__, molecule, publish, release, roadmap, rules, website
+from .chem import substances
 from .paths import ASSETS, HERE
 
 
@@ -213,6 +216,13 @@ def cmd_figs(args) -> int:
         lines = figs.where(root, args.where)
         print("\n".join(lines) if lines else f"no figure {args.where}")
         return 0 if lines else 1
+    if args.count:
+        from . import figbar
+        book = load(args, "en")
+        vols, codes = pick(book, args.volume), [v.code for v in book.volumes]
+        print(figbar.as_json(root, vols, codes) if args.format == "json"
+              else "\n\n".join(figbar.table(root, v, codes) for v in vols))
+        return 0
     if args.rehash:
         for path in figs.rehash(root, args.volume):
             print(path)
@@ -278,7 +288,8 @@ def cmd_i18n(args) -> int:
 
 # The modules of chb that do not shape the pages of the web reader: the releases, the deploys, the stamp and the
 # version. A new chb that changes only these keeps the dry runs of the reader (check.web_store()).
-NOT_WEB = ("__init__.py", "publish.py", "release.py", "gitsync.py", "stamp.py", "csp.py", "lean.py", "budget.py")
+NOT_WEB = ("__init__.py", "publish.py", "release.py", "gitsync.py", "stamp.py", "csp.py", "lean.py", "budget.py",
+           "figbar.py")
 
 
 @functools.cache
@@ -634,6 +645,9 @@ def main(argv=None) -> int:
                    "active language that has sidecars; --lang en draws only the English pictures")
     f.add_argument("--where", default="", metavar="NAME", help="print the program of a figure (name or fig: label) "
                    "and the places that use it, and draw nothing")
+    f.add_argument("--count", action="store_true", help="print the figures of each chapter, by page and by kind, "
+                   "against the figure bar of its level, and draw nothing")
+    f.add_argument("--format", default="text", choices=("text", "json"), help="the form of --count")
     n = sub.add_parser("number", parents=[common], help="print the labels with their numbers")
     n.add_argument("--volume", default="all")
     t = sub.add_parser("i18n", parents=[common], help="the state of the translations")
@@ -647,6 +661,7 @@ def main(argv=None) -> int:
     rules.add_parser(sub, common)
     roadmap.add_parser(sub, common)
     molecule.add_parser(sub, common)
+    substances.add_parser(sub, common)
     try:
         args = ap.parse_args(argv)
     except SystemExit as e:
@@ -655,7 +670,8 @@ def main(argv=None) -> int:
     cmds = {"check": cmd_check, "build": cmd_build, "figs": cmd_figs, "number": cmd_number, "i18n": cmd_i18n,
             "site": website.cmd_site, "release": release.cmd_release,
             "publish": publish.cmd_publish, "rules": rules.cmd_rules,
-            "roadmap": roadmap.cmd_roadmap, "structure": molecule.cmd_structure}
+            "roadmap": roadmap.cmd_roadmap, "structure": molecule.cmd_structure, "model": molecule.cmd_model,
+            "substances": substances.cmd_substances}
     return cmds[args.cmd](args)
 
 

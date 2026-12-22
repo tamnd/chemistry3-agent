@@ -30,6 +30,9 @@ kind.estimate: Estimate
 kind.experiment: Experiment
 kind.lab: Lab
 kind.simulation: Simulation
+kind.reaction: Reaction
+kind.mechanism: Mechanism
+kind.substance: Substance
 kind.misconception: Misconception
 kind.safety: Safety
 kind.state: State of the question
@@ -62,6 +65,17 @@ ghs.GHS07: exclamation mark
 ghs.GHS08: health hazard
 ghs.GHS09: environment
 sim.program: "Program: {path}"
+mech.of: "Mechanism of {reaction}"
+sub.molar_mass: "Molar mass {mass}"
+sub.cas: "CAS {number}"
+sub.solid: "Solid at {at} and {pressure}"
+sub.liquid: "Liquid at {at} and {pressure}"
+sub.gas: "Gas at {at} and {pressure}"
+sub.aqueous: "Only in water at {at} and {pressure}"
+sub.danger: Danger
+sub.warning: Warning
+sub.entry: "Entry {number} in Annex VI of the CLP Regulation"
+sub.no_entry: No entry in Annex VI of the CLP Regulation. This does not say that there is no hazard.
 
 note.parents: For parents
 note.teachers: For teachers
