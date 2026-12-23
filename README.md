@@ -46,6 +46,7 @@ chb figs --count --volume P2                       # the figures of each chapter
 chb number --volume M1                             # list the labels with their numbers
 chb i18n status --lang vi --files                  # the state of the Vietnamese translation, file by file
 chb check --lang vi --volume S1                    # the checks of the Vietnamese files of S1
+chb check --text --volume M1                       # the text alone, with no pictures, while you write
 chb check --merged origin/main                     # before a merge, in seconds: two equal labels and other clashes of the branch with main
 chb check --changed-since origin/main              # as the CI of a pull request: a fault that main has too does not stop it
 chb build --volume S1 --lang vi                    # build/S1-pushes-and-pulls-<version>-vi.pdf and .epub
@@ -194,6 +195,8 @@ A comment on the line before a problem allows it, with a reason:
 A comment with no reason is a fault, and a comment that allows nothing is a warning. `chb check --allowed` lists the allowances that were used.
 
 `chb check --merged BASE` is a fast check before a merge. It makes the merge of HEAD and BASE in a folder of its own and gives the faults of the labels, the references and the concepts, as a label that both sides added. It reads commits only, and it does not take the place of the check of the volume.
+
+`chb check --text` checks the text alone. It leaves out the checks that read the pictures, the programs that draw them or the page counts (B001, B002, F003, F004, F007 to F010, I006, K006 and P001), and gives every other fault and warning of `chb check`. It goes with `--volume` and `--lang`. The whole check still has to pass before a merge.
 
 `chb check --changed-since BASE` is for the CI of a pull request. It checks the whole book and prints each fault, but a fault that the commit BASE has too does not stop it: the line says "fault already on main". A fault counts as always when its file is in a volume that the pull request changes, when the pull request changes that file or `EDITION`, and when BASE does not have the same fault, so a removed label that another volume uses and a changed helper or data file that makes a picture of another volume old still stop the pull request. To know this, chb checks BASE again, for the volumes of these faults only, and only when there is such a fault. BASE has to be in the clone. Main and a release run the check without the option.
 

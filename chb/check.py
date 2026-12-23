@@ -582,13 +582,14 @@ def _records(book: Book, diags: Diags):
                         "write one hyphen, a comma or a colon: the build of the site stops at a dash")
 
 
-def allowances(book: Book, diags: Diags, files=None, english=None, unread: tuple[str, ...] = ()
-               ) -> tuple[Diags, list[Allowance]]:
+def allowances(book: Book, diags: Diags, files=None, english=None, unread: tuple[str, ...] = (),
+               pictures: bool = True) -> tuple[Diags, list[Allowance]]:
     """Drop the diagnostics that a comment on the line before allows. A comment with no reason is a fault, and a
     comment that allows nothing is a warning. `english` (for the files of a translation) gives the English file of a
     translated file: a comment whose codes are all ENGLISH_ONLY allows nothing in the language check, and it is a
     warning only when the English file has no chb:allow comment for one of its codes. `unread` has the folders of the
-    volumes that this check left out: a comment there can allow what only a check of its volume finds."""
+    volumes that this check left out: a comment there can allow what only a check of its volume finds. So can a comment
+    for one of PICTURE_CODES when the check left out the pictures."""
     texts: dict[str, list[str]] = {}
 
     def lines(rel: str) -> list[str]:
@@ -626,6 +627,8 @@ def allowances(book: Book, diags: Diags, files=None, english=None, unread: tuple
                            "a material goes in style/materials.yaml, and a safety review in style/reviews.yaml")
             elif rel.startswith(unread):
                 continue
+            elif not pictures and any(c.strip() in PICTURE_CODES for c in m.group(1).split(",")):
+                continue
             elif english is not None and all(c.strip()[0] in ENGLISH_ONLY for c in m.group(1).split(",")):
                 en = english(rel)
                 theirs = {c.strip() for x in (lines(en) if en else []) if (e := ALLOW.match(x)) and e.group(2)
@@ -641,16 +644,20 @@ def allowances(book: Book, diags: Diags, files=None, english=None, unread: tuple
     return keep, sorted(found.values(), key=lambda a: (a.path, a.line))
 
 
-def check(book: Book, codes: list[str] | None = None, web_pages: bool = True) -> Diags:
+# what `chb check --text` leaves out: the checks that read the pictures, the programs that draw them or the page counts
+PICTURE_CODES = ("B001", "B002", "F003", "F004", "F007", "F008", "F009", "F010", "I006", "K006", "P001")
+
+
+def check(book: Book, codes: list[str] | None = None, web_pages: bool = True, pictures: bool = True) -> Diags:
     """The diagnostics of run_checks, from the store of past checks when nothing that the check reads changed since a
     check with the same key (see check_key): the files of the handbook, chb, pandoc, the page counts of the budgets
     and the pictures that the reader takes. CHB_NO_CHECK_CACHE=1 runs the checks in any case."""
     if os.environ.get("CHB_NO_CHECK_CACHE", "") not in ("", "0"):
-        return run_checks(book, codes, web_pages)
+        return run_checks(book, codes, web_pages, pictures)
     try:
-        key = check_key(book, codes, web_pages)
+        key = check_key(book, codes, web_pages, pictures)
     except OSError:
-        return run_checks(book, codes, web_pages)
+        return run_checks(book, codes, web_pages, pictures)
     f = os.path.join(check_store(), key[:2], f"{key}.json")
     try:
         with open(f, encoding="utf-8") as fh:
@@ -664,7 +671,7 @@ def check(book: Book, codes: list[str] | None = None, web_pages: bool = True) ->
         return out
     except (OSError, ValueError, KeyError, TypeError):
         pass
-    out = run_checks(book, codes, web_pages)
+    out = run_checks(book, codes, web_pages, pictures)
     try:
         os.makedirs(os.path.dirname(f), exist_ok=True)
         tmp = f"{f}.{os.getpid()}.tmp"
@@ -717,7 +724,7 @@ def check_builder_hash() -> str:
     return h.hexdigest()
 
 
-def check_key(book: Book, codes: list[str] | None, web_pages: bool) -> str:
+def check_key(book: Book, codes: list[str] | None, web_pages: bool, pictures: bool = True) -> str:
     """What a check reads: chb and pandoc, the arguments, the files of the handbook, the page counts of the budgets
     (budget.py, in the clone and in the shared store), the names of the drawn pictures in .cache/figs/ (the dry run
     of the reader, P001, takes them), and the names of the moving figures (K006)."""
@@ -726,7 +733,8 @@ def check_key(book: Book, codes: list[str] | None, web_pages: bool) -> str:
     import shutil
     h = hashlib.sha256()
     web = web_pages and os.environ.get("CHB_NO_WEB", "") in ("", "0") and shutil.which("pandoc") is not None
-    for part in (check_builder_hash(), book.lang.tag if book.lang else "", ",".join(codes or ["*"]), str(web)):
+    for part in (check_builder_hash(), book.lang.tag if book.lang else "", ",".join(codes or ["*"]), str(web),
+                 "" if pictures else "text"):
         h.update(part.encode() + b"\0")
     for rel in _handbook_files(book.root):
         p = os.path.join(book.root, rel)
@@ -750,13 +758,14 @@ def _touch_file(p: str) -> None:
         pass
 
 
-def run_checks(book: Book, codes: list[str] | None = None, web_pages: bool = True) -> Diags:
+def run_checks(book: Book, codes: list[str] | None = None, web_pages: bool = True, pictures: bool = True) -> Diags:
     """All diagnostics of the volumes `codes` (all volumes when None). The loader and the first pass always read the
     whole series, because references cross volumes. The allowances are in the attribute `allowed` of the result.
     A translated book gives the checks of its language instead. With `web_pages` (the default), a dry run of the
-    web reader on the volumes (P001)."""
+    web reader on the volumes (P001). With `pictures=False` the checks of PICTURE_CODES do not run."""
+    web_pages = web_pages and pictures
     if book.lang is not None:
-        return check_lang(book, codes, web_pages)
+        return check_lang(book, codes, web_pages, pictures)
     parts = _style_parts(book)
     all_codes = [v.code for v in book.volumes]
     mark = len(book.diags)
@@ -774,10 +783,11 @@ def run_checks(book: Book, codes: list[str] | None = None, web_pages: bool = Tru
         _anatomy(v, out)
         _summary_length(v, out)
         _views(v, conv, out)
-        budget.check(book.root, v, all_codes, out)
-        figbar.check(book.root, v, all_codes, out)
-        _pictures(book, v.code, out)
-        _label_sizes(book, v.code, out)
+        if pictures:
+            budget.check(book.root, v, all_codes, out)
+            figbar.check(book.root, v, all_codes, out)
+            _pictures(book, v.code, out)
+            _label_sizes(book, v.code, out)
         lean.check_volume(book, v, conv, out)
         blocks.check_volume(book, v, conv, out)
         quantities.check_volume(book, v, out, qs)
@@ -808,8 +818,10 @@ def run_checks(book: Book, codes: list[str] | None = None, web_pages: bool = Tru
     parts += [Part(book, functools.partial(volume, v), 10 * _size(v)) for v in chosen]
     parts.append(Part(book, rest))
     parts += web_parts(book, codes) if web_pages else []
-    parts += [Part(book, files), Part(book, functools.partial(_moving, book), 5)]
-    parts += [Part(book, functools.partial(f, book)) for f in (safety.check_files, _molecules, _photos, _encoding)]
+    parts.append(Part(book, files))
+    if pictures:
+        parts += [Part(book, functools.partial(_moving, book), 5), Part(book, functools.partial(_photos, book))]
+    parts += [Part(book, functools.partial(f, book)) for f in (safety.check_files, _molecules, _encoding)]
     cited: set[str] = set().union(*(x for x in _run_parts(book.diags, parts) if x))
     # The registers that every volume shares. A pull request of one volume adds records too, so with `codes` their
     # faults stay in the list; their warnings can belong to any volume, and only the whole check prints them.
@@ -822,7 +834,7 @@ def run_checks(book: Book, codes: list[str] | None = None, web_pages: bool = Tru
         _rules_doc(book, book.diags)
     unread = tuple(f"{os.path.relpath(v.dir, book.root)}/".replace(os.sep, "/") for v in book.volumes
                    if codes is not None and v.code not in codes)
-    stay, allowed = allowances(book, Diags(dict.fromkeys(book.diags)), unread=unread)
+    stay, allowed = allowances(book, Diags(dict.fromkeys(book.diags)), unread=unread, pictures=pictures)
     out = Diags(sorted(stay, key=lambda d: (d.path, d.line, d.col, d.code, d.msg)))
     out.allowed = allowed
     return out
@@ -1066,7 +1078,7 @@ def _line_of_key(root: str, rel: str, key: str) -> int:
     return 0
 
 
-def check_lang(book: Book, codes: list[str] | None = None, web_pages: bool = True) -> Diags:
+def check_lang(book: Book, codes: list[str] | None = None, web_pages: bool = True, pictures: bool = True) -> Diags:
     """The checks of a translation (`chb check --lang vi`): the checks of translation.py on the translated files, the
     faults that the converter finds in them (as R002 for a reference to no label), the terms (I002), the science
     blocks (K001 to K006, K010 to K014), the safety check (H001 to H008), and the strings
@@ -1085,7 +1097,7 @@ def check_lang(book: Book, codes: list[str] | None = None, web_pages: bool = Tru
         chem.check_volume(book, v, out)             # Q001 to Q004 on the translated files
         blocks.check_volume(book, v, conv, out)     # K001 to K014 on the translated files
         safety.check_volume(book, v, conv, out)     # H001 to H008, with the words of the language
-        if v.translation.get("total", 0) > v.translation.get("missing", 0):
+        if pictures and v.translation.get("total", 0) > v.translation.get("missing", 0):
             figure_labels_stored(book, v, out)
             _label_sizes(book, v.code, out, lang)
 
@@ -1094,14 +1106,15 @@ def check_lang(book: Book, codes: list[str] | None = None, web_pages: bool = Tru
     parts += [Part(book, functools.partial(volume, v), 10 * _size(v)) for v in book.volumes
               if codes is None or v.code in codes]
     parts.append(Part(book, lambda out: languages.check_strings(book.root, out)))
-    parts += web_parts(book, codes, english=False) if web_pages else []
+    parts += web_parts(book, codes, english=False) if web_pages and pictures else []
     _run_parts(book.diags, parts)
     mine = (f"i18n/{lang.folder}/", "chb/i18n/")
     found = Diags(d for d in dict.fromkeys(book.diags)
                   if d.path.startswith(mine) or (d.code == "I007" and d.path.startswith("interactive/")))
     base = f"i18n/{lang.folder}/"
     stay, allowed = allowances(book, found, list(translation.files(book.root, lang)),
-                               lambda rel: "content/" + rel.removeprefix(base) if rel.startswith(base) else None)
+                               lambda rel: "content/" + rel.removeprefix(base) if rel.startswith(base) else None,
+                               pictures=pictures)
     out = Diags(sorted(stay, key=lambda d: (d.path, d.line, d.col, d.code, d.msg)))
     out.allowed = allowed
     return out
