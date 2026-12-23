@@ -90,6 +90,13 @@ ref.unnumbered: "{word} trong Mục {section}"
 ref.open: "{word} ({name})"
 ref.open_section: "{word} “{name}”"
 
+sister.volume: tập {name}
+sister.name: "{code} của {series}"
+sister.math3: Math 3.0
+sister.physics3: Physics 3.0
+sister.said: tập|tập phổ thông
+sister.of: của
+
 cite.two: "{first} và {second}"
 cite.many: "{first} và cs."
 cite.ordinal: "{number}{suffix, select, other {}}"

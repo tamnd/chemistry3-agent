@@ -26,6 +26,7 @@ from dataclasses import dataclass, field
 from . import blocks, constants, hazards, index, thermo
 from .diag import Diags
 from .refs import CITE, Refs
+from .strings import Strings
 
 
 @dataclass(frozen=True)
@@ -119,6 +120,8 @@ _CODE = re.compile(r"`[^`\n]*`")
 _ALG_LINE = re.compile(r"^\s*(\d+)\.\s+((?:\|\s*)*)(.*?)\s*$")
 _RAW_HTML = re.compile(r"</?[A-Za-z][A-Za-z0-9-]*(?:\s[^<>]*)?/?>")
 _SECTION_FILE = re.compile(r"^[0-9]{2}-([a-z0-9]+(?:-[a-z0-9]+)*)\.md$")
+# a volume of a sister project, as "math3:N1": the source keeps the code, and the reader gets words
+_SISTER = re.compile(r"(?<![\w:/.#@`-])(math3|physics3):([A-Z]\d+)(?![\w:/-])")
 _CONCEPT = re.compile(r"\[\[([a-z0-9]+(?:-[a-z0-9]+)*)(>)?(?:\|([^\[\]|\n]+))?\]\]")
 _NO_CONCEPT = re.compile(r"\[\[[^\[\]\n]*\]\]")      # what _CONCEPT leaves, as [[id> |text]]
 _COMMENT = re.compile(r"^\s*<!--.*-->\s*$")
@@ -593,6 +596,7 @@ class Converter:
         self.volume = volume            # content.Volume
         self.s = strings
         self.text_lang = strings.lang    # the language of the file being converted
+        self._english: Strings | None = None           # the English labels in a translated book, when it needs them
         self.fig_variant = ""            # in a translated book: ".vi", the translated pictures <name>.vi.pdf
         self.state = state
         self.labels = state.labels
@@ -762,11 +766,36 @@ class Converter:
                            "space round it")
         s = CITE.sub(lambda m: self._cite(m, i), s)
         s = _XREF.sub(lambda m: self._xref(m, i), s)
+        if "3:" in s:
+            s = self._sisters(s)
         if "idx" in s:
             s = index.plain(s)
         while "\x00" in s:
             s = re.sub(r"\x00(\d+)\x00", lambda m: keep[int(m[1])], s)
         return s
+
+    def _sisters(self, s: str) -> str:
+        """The code of a volume of a sister project in words: "math3:N1" is "Volume N1 of Mathematics 3.0". A sentence
+        that has the word itself, as "the school volume math3:S18", keeps its own word, and one that names the series
+        itself, as "math3:A1 of Math 3.0", names it once."""
+        words_in = self.s
+        if self.text_lang != self.s.lang:              # a file with no translation: English text in a translated book
+            words_in = self._english = self._english or Strings("en")
+        said = "|".join(re.escape(w) for w in words_in("sister.said").split("|"))
+        again = re.compile(rf"\s+{re.escape(words_in('sister.of'))}\s+(?:Mathematics|Math|Physics) 3\.0(?!\w)")
+        out: list[str] = []
+        end = 0
+        for m in _SISTER.finditer(s):
+            before = s[end:m.start()]
+            words = words_in("sister.name", code=m[2], series=words_in(f"sister.{m[1]}"))
+            if not re.search(rf"(?<!\w)(?:{said})\s+$", before, re.I):
+                words = words_in("sister.volume", name=words)
+                if re.search(r"(?:^[\s*#>-]*|[.?!|]\s*)\(?$", s[:m.start()]):
+                    words = words[0].upper() + words[1:]
+            out += [before, words]
+            twice = again.match(s, m.end())
+            end = twice.end() if twice else m.end()
+        return "".join(out) + s[end:]
 
     def _cite(self, m: re.Match, i: int) -> str:
         keys = [m[1]] + re.findall(r"@([A-Za-z][A-Za-z0-9_+-]*)", m[2] or "")

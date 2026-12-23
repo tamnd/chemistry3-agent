@@ -6,3 +6,4 @@
 - Fixed: in a Vietnamese figure the decimal comma goes only into the numbers of a label, not into the lengths of TeX. `\scalebox{0.86}` became `\scalebox{0,86}`, and the words were drawn too large.
 - Fixed: in the PDF the line with the page of an answer stands on the page of its exercise.
 - Fixed: in the PDF a work cited whose title begins with a digit keeps it: "0.9% Sodium Chloride" was printed as ".9% Sodium Chloride".
+- Changed: the reader gets the name of a volume of Mathematics 3.0 or of Physics 3.0 in words. `math3:N1` in the source is "Volume N1 of Mathematics 3.0" in print, in the EPUB and on the site, and "tập N1 của Math 3.0" in Vietnamese. A word "Volume" or "tập" before the code and a name of the series after it are not printed twice. Code spans keep the code.
