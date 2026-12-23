@@ -228,6 +228,8 @@ RULES = (
     Rule("W007", PLANNED, "Spelling against a word list of US English plus the words of the registries"),
     Rule("W008", WARNING, "No subscript such as `S_4` in a box title outside `$...$` and backticks, because the PDF "
          "prints the underscore"),
+    Rule("W009", WARNING, "In English a large number has a comma between its groups from 10,000 on (`14,400`, and "
+         "`14{,}400` in mathematics), and a number of four digits has no mark (`1300`)"),
 
     Rule("B001", "fault, warning", "Pages of a chapter against its budget: a warning at 10 percent over; a fault at 25 "
          "percent over, from the pages of a build"),

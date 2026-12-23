@@ -323,8 +323,10 @@ def check_file(root: str, diags) -> dict[str, Constant] | None:
     return consts
 
 
-# a number as the text writes it: 299792458, 299\,792\,458, 6.674\,30, 6.674e-11, 6.674 \times 10^{-11}
-_NUM = re.compile(r"(?<![\w.^_\\])(\d{1,3}(?:(?:\\,|\u2009|\u202f| )\d{3})+(?![\d])|\d+)"
+# a number as the text writes it: 299792458, 299\,792\,458, 96{,}485, 96,485, 6.674\,30, 6.674e-11,
+# 6.674 \times 10^{-11}
+_NUM = re.compile(r"(?<![\w.^_\\])(\d{1,3}(?:(?:\\,|\u2009|\u202f| )\d{3})+(?![\d])|"
+                  r"[1-9]\d{0,2}(?:(?:\{,\}|,)\d{3})+(?!\d|\{,\}\d|,\d)|\d+)"
                   r"((?:\.|\{,\})\d+(?:\\,\d{1,3})*)?"
                   r"(?:\s*(?:[eE]|(?:\\times|\\cdot|×)\s*10\s*\^\s*)\{?\s*([-−+]?\d+)\s*\}?)?(?!\w|\.\d)")
 _SKIP = re.compile(r"\\const(?:\[[^\]]*\])?\{[^{}]*\}|\{#[^}]*\}|\{[a-z]+=[^}]*\}|\[@[^\]]*\]|@[a-z]+:[\w-]+|"
@@ -478,6 +480,8 @@ def check_volume(book, v, diags, consts: dict[str, Constant] | None) -> None:
                 u = unit_of(clean, pos, pos + len(shown))
                 if u is not None and value == 1:
                     continue        # 1.000\,00\ \mathrm{au}: one of a unit, which the unit itself defines
+                if u is None and not point and not exp_written and len(re.sub(r"\D", "", shown).strip("0")) < 3:
+                    continue        # one in 100,000 is a round number, not the standard pressure
                 si = value * u.factor if u is not None and not u.offset else value    # 101.325 kPa is 101325 Pa
                 hits = [c for c in consts.values()
                         if same_unit(u, c) and matches(si, sig, exp_written, point, c, unit_digits(u, c, shown))]

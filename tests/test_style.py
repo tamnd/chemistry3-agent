@@ -72,3 +72,23 @@ def test_real_text_is_no_double_encoded_utf8():
     for text in ("ĐÃ ĐỌC, NGÃ BA, Ã.", "Những điều đã nói ở chương trước.", "1 Å³ và 2 Å²", "10×² m, 5 °C, ±0,5 µm",
                  "naïve café, “quoted”, ’", "Ö·, ÿ", "à ¢"):
         assert [f for f in check_text(text + "\n", False) if f.code == "S014"] == [], text
+
+
+def test_the_form_of_a_large_number_is_a_warning():
+    """W009: 14,400 and 14{,}400 from 10,000 on, 1300 with no mark; the groups after the point are thin."""
+    from chb import prose
+    good = ("---\ntitle: 14 400\n---\n\nIn 14,400 s and 1300 s, $14{,}400/1300$; light has 299 792 458 m/s, a mole "
+            "6.022 140 76, a mass 12.000 000 012 6(37) g and 45,288.9 J.\n\nTake 3 100 mL flasks, `14 400`, "
+            "[@key, p. 1,300], the points $(1,300)$ and $0{,}250$, and \\const[4]{c}.\n\n```text\n14 400\n```\n\n"
+            "$$\nx = 14{,}400 \\ce{H2O} + 1\\,000.5\\,x\n$$\n")
+    found = prose.large_numbers(good)
+    assert [(f.line, f.hint.split(",")[0]) for f in found] == [(14, "write 1000")]
+    bad = ("In 14 400 s, 1,300 s, 4 000 s and $14\\,400$ s.\n\n| 6 227 020 800 | 14\u202f400.5 |\n\n"
+           "$$\n\\nu = 1{,}176 + 12,500\\,000\n$$\n")
+    found = prose.large_numbers(bad)
+    assert [(f.line, f.col, f.hint.split(", ")[0]) for f in found][:6] == [
+        (1, 4, "write 14,400"), (1, 14, "write 1300"), (1, 23, "write 4000"), (1, 36, "write 14{,}400"),
+        (3, 3, "write 6,227,020,800"), (3, 19, "write 14,400")]
+    assert (6, "write 1176") in [(f.line, f.hint.split(", ")[0]) for f in found]
+    assert {f.code for f in found} == {"W009"}
+    assert "W009" in __import__("chb.check", fromlist=["WARNINGS"]).WARNINGS

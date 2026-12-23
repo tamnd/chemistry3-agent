@@ -1051,3 +1051,22 @@ def test_a_perp_in_a_subscript_is_a_name(tex, codes):
     """v_\\perp is a speed with a subscript, not a sign of geometry: chb reads the formula."""
     assert faults(tex) == codes
 
+
+
+def test_a_large_number_has_the_comma_of_english():
+    """\\qty writes 14{,}400 in English and 14\\,400 in Vietnamese; the groups after the point keep the thin space."""
+    assert dims.qty_tex("16132", "kg") == "16{,}132\\ \\mathrm{kg}"
+    assert dims.qty_tex("16132", "kg", ",") == "16\\,132\\ \\mathrm{kg}"
+    assert dims.qty_tex("1234567.12345", "") == "1{,}234{,}567.123\\,45"
+    assert dims.qty_tex("45288.9", "", ",") == "45\\,288{,}9"
+    assert dims.qty_tex("4500", "J") == "4500\\ \\mathrm{J}"
+    assert dims.format_number("299792458") == "299\\,792\\,458"          # \const keeps the thin space
+
+
+def test_a_typed_comma_between_groups_is_no_decimal_comma():
+    for s, v in (("14{,}400", 14400), ("1{,}234{,}567.5", 1234567.5), ("-6{,}120", -6120), ("3{,}5", 3.5),
+                 ("0{,}250", 0.25), ("12{,}3456", 12.3456), ("14{,}400e3", 14400e3)):
+        assert dims.parse_number(s).value == pytest.approx(v), s
+    assert [t.text for t in dims.tokens("14{,}400 + 5{,}694.5")] == ["14400", "+", "5694.5"]
+    assert [t.text for t in dims.tokens("(1, 200)")] == ["(", "1", ",", "200", ")"]
+    assert "3{,}5" not in [t.text for t in dims.tokens("3{,}5")]

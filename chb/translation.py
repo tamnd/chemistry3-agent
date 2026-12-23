@@ -48,7 +48,7 @@ from dataclasses import dataclass
 
 import yaml
 
-from . import content, languages
+from . import constants, content, dims, languages
 from .concepts import norm
 from .diag import Diags
 from .index import _BOLD, mask
@@ -140,8 +140,12 @@ def _block(spec: str) -> str:
     return " ".join(x for x in (kind, label or "", f"{{{shown}}}" if shown else "") if x)
 
 
-def _math(tex: str) -> str:
-    """Display math as it is compared: the words of \\text{...} out, and no spaces."""
+def _math(tex: str, narrow: bool = False) -> str:
+    """Display math as it is compared: the words of \\text{...} out, and no spaces. With `narrow`, the comma between
+    the groups of a large number of English is the thin space of a language with a decimal comma: 14{,}400 is
+    14\\,400."""
+    if narrow:
+        tex = dims.GROUPED.sub(lambda m: m.group(0).replace("{,}", r"\,"), tex)
     return re.sub(r"\s+", "", _TEXT.sub(r"\\text{}", tex))
 
 
@@ -155,7 +159,7 @@ def _refs(ln: str) -> list[str]:
     return out
 
 
-def skeleton(body: str, line0: int = 1) -> tuple[list[Item], list[tuple[int, Counter]]]:
+def skeleton(body: str, line0: int = 1, narrow: bool = False) -> tuple[list[Item], list[tuple[int, Counter]]]:
     """The structural items of a body in order, and for each stretch of prose before an item (and after the last)
     the references it makes, with the line where the stretch starts."""
     items: list[Item] = []
@@ -196,7 +200,7 @@ def skeleton(body: str, line0: int = 1) -> tuple[list[Item], list[tuple[int, Cou
             label = end.group(1) or "" if end else ""
             tex = tex[:end.start()] if end else tex
             cut(at)
-            items.append(Item(f"display math {label}".rstrip() + f": $${_math(tex)}$$", at))
+            items.append(Item(f"display math {label}".rstrip() + f": $${_math(tex, narrow)}$$", at))
             start = line0 + j + 1
             i = j + 1
             continue
@@ -222,12 +226,13 @@ def _show(c: Counter) -> str:
     return ", ".join(f"{k} ({n} times)" if n > 1 else k for k, n in sorted(c.items())) or "nothing"
 
 
-def compare(en: content.File, tr: content.File, diags: Diags) -> None:
-    """I001 for a translated Markdown file: the front matter, then the structure, then the references."""
+def compare(en: content.File, tr: content.File, diags: Diags, narrow: bool = False) -> None:
+    """I001 for a translated Markdown file: the front matter, then the structure, then the references. `narrow`: the
+    language has a decimal comma, so its large numbers have a thin space where English has a comma."""
     report = _report(en.text, tr.fm, diags)
     _front(en, tr, diags, report)
     since = _since(en, tr)
-    a_items, a_refs = skeleton(en.body, en.line0)
+    a_items, a_refs = skeleton(en.body, en.line0, narrow)
     b_items, b_refs = skeleton(tr.body, tr.line0)
     for a, b in zip(a_items, b_items, strict=False):     # a different count is the next check
         if a.what != b.what:
@@ -549,7 +554,7 @@ def check(book, lang: languages.Language, codes: list[str] | None, diags: Diags)
             continue
         for tr in v.files:
             if tr.source:
-                compare(_english(root, tr.source), tr, diags)
+                compare(_english(root, tr.source), tr, diags, constants.decimal_of(lang.tag) == ",")
     if codes is None and units is not None and lang.folder == "vi":     # the vi: lines of the moving figures
         for path in sorted(glob.glob(os.path.join(root, "interactive", "*", "figure.yaml"))):
             rel = os.path.relpath(path, root).replace(os.sep, "/")

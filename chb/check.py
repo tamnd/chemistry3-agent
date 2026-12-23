@@ -100,7 +100,7 @@ from .content import _line_of
 from .diag import FAULT, WARNING, Diag, Diags
 
 ALLOW = re.compile(r"^\s*(?:<!--|#)\s*chb:allow\s+([A-Z][0-9]{3}(?:\s*,\s*[A-Z][0-9]{3})*)\s*(.*?)\s*(?:-->)?\s*$")
-WARNINGS = ("W003", "W004", "W005", "W006", "W008")
+WARNINGS = ("W003", "W004", "W005", "W006", "W008", "W009")
 # The families of the codes that only `chb check` gives, on the English files: the units and the constants (U), the
 # computed examples (N) and Lean (L) read the mathematics, which a translation keeps from its English file, so
 # `chb check --lang` does not run them. A translated file can keep the chb:allow comment of its English file for such
