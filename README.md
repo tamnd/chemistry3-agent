@@ -158,6 +158,8 @@ Each PDF build counts the pages of each chapter from the table of contents and k
 
 1 and 2 give the fault at more than 25% over. Exactly 25% over (30 pages against 24) is a warning.
 
+A check keeps what takes long and cannot change by itself: that a picture with an old hash has the same drawing (F010), and that the models of the moving figures are right (K006). The result is kept only when it is good, under a key of the content of all files that it depends on and of chb itself, in `$CHB_CHECK_DIR` or `~/.cache/chb/check`. `CHB_NO_CHECK_CACHE=1` computes all again. The caches in `~/.cache/chb` together keep at most 600 MB (`$CHB_CACHE_MB`; 0 is no limit): a check or `chb figs` removes the entries that no run used for the longest time, at most each half hour, and never one of the last 20 minutes. The books and the state of `chb publish` are not in this count.
+
 The writers plan the series before they write it. A volume of `series.yaml` with no folder in `content/` is not started, and a chapter of `volume.yaml` with no folder is not written yet: neither is a problem, and the written chapters keep the numbers of their places in `volume.yaml`. The optional field `status` of `volume.yaml` is `draft` or `complete`; another value is the fault S003. A volume with `status: draft` is a draft even when each chapter of its list has a folder, and a volume with `status: complete` is complete. A volume with no `status` is a draft while `volume.yaml` lists a chapter with no folder. A draft gives an open reference as the warning R010 (see the table above). Set `status: draft` while the chapters are written, and remove it at the minor release of the volume.
 
 ### Concepts

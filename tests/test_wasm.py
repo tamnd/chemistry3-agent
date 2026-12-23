@@ -97,8 +97,10 @@ def test_the_bundle_builds_once_and_runs_the_checks(tmp_path, monkeypatch):
     root = handbook(tmp_path)
     path, fault = wasm.build(root, "X1")
     assert fault == "" and path and os.path.getsize(path) > 1000
-    stamp = os.path.getmtime(path)
-    assert wasm.build(root, "X1") == (path, "") and os.path.getmtime(path) == stamp
+    file = os.stat(path).st_ino
+    os.utime(path, (1, 1))
+    assert wasm.build(root, "X1") == (path, "") and os.stat(path).st_ino == file
+    assert os.path.getmtime(path) > 1       # the last use: kept.trim() removes the oldest first
     assert wasm.build(root, "Y2")[0] is None
 
     out = str(tmp_path / "out")

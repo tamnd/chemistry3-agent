@@ -1,0 +1,5 @@
+- Changed: `chb` reads YAML with libyaml when PyYAML has it, and with the slow reader when not. Both read the 2,591 YAML files of the handbook the same way.
+- Changed: a check keeps the result that a picture with an old hash has the same drawing (F010), and that the models of the moving figures are right (K006), until a file that the result depends on changes. A volume where a helper changed after its pictures were drawn, as O1, drew hundreds of pictures again in each check.
+- Added: the caches in `~/.cache/chb` have a limit of 600 MB (`$CHB_CACHE_MB`). The entries that no run used for the longest time go first.
+- Fixed: a drawing in the store that had lost its files stayed lost: chb took the empty folder for a stored drawing and drew the figure again each time.
+- Changed: a say key of a moving figure that YAML reads as true or false, as `off`, gets a message that names this cause.
