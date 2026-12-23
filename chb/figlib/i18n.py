@@ -218,6 +218,16 @@ GROUPED_MATH = re.compile(r"(?<![\d.,}])[1-9]\d{0,2}(?:\{,\}\d{3})+(?!\d|\{,\}\d
 GROUPED_TEXT = re.compile(r"(?<![\d.,(\[])[1-9]\d{0,2}(?:,\d{3})+(?!\d|,\d)")
 
 
+# the lengths and factors of TeX, which keep their point: \scalebox{0,86} does not scale
+LAYOUT = re.compile(r"""\\(?:(?:scalebox|raisebox|[hv]space\*?)\s*\{[^{}]*\}
+                         | (?:resizebox\*?|fontsize)\s*\{[^{}]*\}\s*\{[^{}]*\}
+                         | rule\s*(?:\[[^\]]*\])?\s*\{[^{}]*\}\s*\{[^{}]*\}
+                         | (?:makebox|parbox|framebox)\s*(?:\[[^\]]*\])*\s*(?:\{[\d.]+\s*[a-z\\]+\})?
+                         | (?:kern|hskip|vskip|mkern|mskip)\s*-?[\d.]+
+                         | (?:text)?color\s*\[[^\]]*\]\s*\{[^{}]*\}
+                         | \\\s*\[[^\]]*\])""", re.X)
+
+
 def _groups(m: re.Match) -> str:
     """The digits of a large number with narrow spaces, 285\\,720; a number of four digits has no mark."""
     digits = re.sub(r"\D", "", m.group(0))
@@ -228,10 +238,17 @@ def decimal_comma(tikz: str, done: frozenset[str] = frozenset()) -> str:
     """The TikZ picture with a decimal comma in each number of each label: 0.5 becomes 0{,}5 in math (the braces
     keep TeX from adding a space after the comma) and 0,5 in text. A large number gets a narrow space in place of its
     comma, 285\\,720 for 285{,}720, since the comma is the decimal mark now; the labels of `done` come from a
-    translator, and a comma of theirs is a decimal comma. Only the texts of the nodes change, not the coordinates."""
+    translator, and a comma of theirs is a decimal comma. Only the texts of the nodes change, not the coordinates and
+    not the lengths of TeX in a label (LAYOUT)."""
+    kept = []
+
+    def keep(m: re.Match) -> str:
+        kept.append(m.group(0))
+        return f"\0{len(kept) - 1}\0"
+
     for a, b in reversed(bodies(tikz)):
-        body = tikz[a:b]
-        if norm(parts(body)[1]) not in done:
+        body = LAYOUT.sub(keep, tikz[a:b])
+        if norm(parts(tikz[a:b])[1]) not in done:
             spans, last = [], 0
             for m in MATH.finditer(body):
                 spans += [GROUPED_TEXT.sub(_groups, body[last:m.start()]), GROUPED_MATH.sub(_groups, m.group(0))]
@@ -244,7 +261,7 @@ def decimal_comma(tikz: str, done: frozenset[str] = frozenset()) -> str:
             last = m.end()
         out.append(DECIMAL.sub(",", body[last:]))
         tikz = tikz[:a] + "".join(out) + tikz[b:]
-    return tikz
+    return re.sub("\0(\\d+)\0", lambda m: kept[int(m.group(1))], tikz)
 
 
 # ------------------------------------------------------------------ matplotlib

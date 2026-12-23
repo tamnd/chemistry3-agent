@@ -330,6 +330,19 @@ def test_the_large_numbers_of_the_labels(english, vietnamese):
         rf"\node at (1,250) {{\small {vietnamese}}};"
 
 
+@pytest.mark.parametrize("english, vietnamese", [
+    (r"\scalebox{0.86}{hydrogen}", r"\scalebox{0.86}{hydrogen}"),
+    (r"\scalebox{0.86}{0.5 mol}", r"\scalebox{0.86}{0,5 mol}"),
+    (r"\resizebox{1.5cm}{!}{1.5 g}", r"\resizebox{1.5cm}{!}{1,5 g}"),
+    (r"\raisebox{-0.3em}{2.5}\hspace{0.3em}2.5", r"\raisebox{-0.3em}{2,5}\hspace{0.3em}2,5"),
+    (r"\fontsize{7.5}{9.5}\selectfont 7.5", r"\fontsize{7.5}{9.5}\selectfont 7,5"),
+    (r"1.5\\[0.4em]2.5\kern0.2em\rule{0.4pt}{1.2ex}", r"1,5\\[0.4em]2,5\kern0.2em\rule{0.4pt}{1.2ex}"),
+    (r"$0.5\hspace{0.3em}\mathrm{g}$", r"$0{,}5\hspace{0.3em}\mathrm{g}$")])
+def test_the_lengths_in_a_label_keep_their_point(english, vietnamese):
+    """\\scalebox{0,86} does not scale: the words ran out of the cells of s13-03-table-first-twenty."""
+    assert i18n.decimal_comma(rf"\node at (1,2.5) {{{english}}};") == rf"\node at (1,2.5) {{{vietnamese}}};"
+
+
 def test_a_number_of_a_translator_keeps_its_comma():
     t = r"\node at (0,0) {$3{,}500$ kg}; \node at (0,1) {$3{,}500$ g};"
     assert i18n.decimal_comma(t, frozenset({"$3{,}500$ kg"})) == \
