@@ -251,6 +251,9 @@ def compare(en: content.File, tr: content.File, diags: Diags, narrow: bool = Fal
             report(tr.rel, b.line, 1, "I001", f"the translation has {_first(b.what)}, which English does not "
                         "have", since.lstrip("; "))
         return
+    if en.rel.endswith("-glossary.md"):   # sorted by the alphabet, so its words stand under other letters
+        a_refs, b_refs = ([(line0, sum((c for _, c in refs), Counter()))]
+                          for line0, refs in ((en.line0, a_refs), (tr.line0, b_refs)))
     for (_, a), (line, b) in zip(a_refs, b_refs, strict=False):  # the same items give the same stretches
         if a != b:
             lost, extra = a - b, b - a

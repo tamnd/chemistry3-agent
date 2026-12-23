@@ -14,11 +14,12 @@ import zipfile
 
 import pytest
 
-from chb import index, languages, latex
+from chb import content, index, languages, latex, translation
 from chb.__main__ import main
 from chb.book import Book, out_name
 from chb.check import check
 from chb.content import source_hash
+from chb.diag import Diags
 
 ROOT = os.path.join(os.path.dirname(__file__), "..", "testdata", "handbook")
 VI = "i18n/vi/Z0-even-and-odd"
@@ -444,3 +445,26 @@ def test_a_large_number_of_display_math_in_the_two_languages():
     one = translation.skeleton(en, 1, True)[0]
     assert one == translation.skeleton(en.replace("{,}", "\\,"))[0]
     assert one != translation.skeleton(en)[0]
+
+
+def glossary(name: str, *groups: str) -> list[str]:
+    """The I001 messages of a translated page with these groups, against an English one with two groups."""
+    def page(rel, *groups):
+        body = "".join(f"## {g[0]} {{.unnumbered}}\n\n{g[1:]}\n\n" for g in groups)
+        fm = {"source": en, "source_hash": "", "translator": "x", "reviewed_by": ""} if rel != en else {}
+        return content.File(rel, rel, fm, body, 1, body)
+    en = f"content/F4-names/99-back/{name}.md"
+    d = Diags()
+    translation.compare(page(en, "A**acid** [[acid]] @sec:one", "B**base** [[base]] [[acid]]"),
+                        page(f"i18n/vi/F4-names/99-back/{name}.md", *groups), d)
+    return [x.msg for x in d]
+
+
+def test_a_glossary_has_its_references_under_other_letters():
+    moved = "A[[acid]] [[base]]", "B@sec:one [[acid]]"
+    assert glossary("04-f4-glossary", *moved) == []
+    assert len(glossary("04-names", *moved)) == 2                            # any other page: under each heading
+    assert "it lacks [[base]]" in glossary("04-f4-glossary", "A[[acid]]", "B@sec:one [[acid]]")[0]
+    assert "it lacks [[acid]]" in glossary("04-f4-glossary", "A[[acid]] [[base]]", "B@sec:one")[0]     # one of two
+    assert "it adds @sec:two" in glossary("04-f4-glossary", "A[[acid]] [[base]]", "B@sec:one [[acid]] @sec:two")[0]
+    assert "stops before" in glossary("04-f4-glossary", "A[[acid]] [[base]] [[acid]] @sec:one")[0]
