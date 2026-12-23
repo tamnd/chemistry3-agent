@@ -381,12 +381,14 @@
   \ifchbboxfits\else\hbox{}\vfil\break\advance\chbboxtries\@ne\expandafter\chb@boxroom\fi}
 \let\chb@split@USL\tcb@split@USL
 \def\tcb@split@USL{\chbboxtries\z@\chb@boxroom\chb@split@USL}
-% A part of a box that is still higher than its page is written into the log: latex.lost_lines() reads it. The first 6pt
-% stand in the lower margin of the box and do no harm.
+% A part of a box that is still higher than its page is written into the log: latex.lost_lines() reads it. The space between
+% paragraphs may shrink first, and 6pt more stand in the lower margin of the box and do no harm.
 \def\tcb@setbox#1#2#3{\setbox#1\vbox{\unvbox#3}%
   \ifdim\dimexpr\ht#1+\dp#1\relax>#2\relax
-    \ifdim\dimexpr\ht#1+\dp#1-#2\relax>6pt
-      \immediate\write-1{chbboxover \number\c@page\space\the\dimexpr\ht#1+\dp#1-#2\relax}\fi
+    \begingroup\vfuzz\maxdimen
+      \setbox\z@\vbox to\dimexpr#2-\dp#1+6pt\relax{\unvcopy#1}%
+      \ifnum\badness=1000000 \immediate\write-1{chbboxover \number\c@page\space\the\dimexpr\ht#1+\dp#1-#2\relax}\fi
+    \endgroup
     \setbox#1\vbox to\dimexpr#2-\dp#1\relax{\unvbox#1}%
   \fi}
 % the line under the title of a box: the kind and the kit of a lab, the program of a simulation, the data of a
