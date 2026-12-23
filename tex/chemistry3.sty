@@ -260,7 +260,7 @@
 % an exercise: its head (number, stars, marks), its text, and the links to its hint and solution
 \newenvironment{chbexercise}{\par\addvspace{5pt plus 1pt}\chbkeepend\setlength{\parindent}{0pt}\setlength{\parskip}{3pt}}{\par\aftergroup\chbnoindentnext}
 % the list of works cited: a gap between entries, and a hanging indent for the lines after the first
-\newenvironment{chbrefs}{\par\small\raggedright\setlength{\parindent}{0pt}\setlength{\parskip}{5pt plus 1pt}\everypar{\hangindent=1.5em\hangafter=1}}{\par}
+\newenvironment{chbrefs}{\par\small\raggedright\setlength{\parindent}{0pt}\setlength{\parskip}{5pt plus 1pt}\everypar{\hangindent=1.5em\hangafter=1\relax}}{\par}
 
 % ------------------------------------------------------------------ numbered statements
 % Theorem 2.3 (Name). The head in bold sans, the statement of a theorem in italics; definitions, examples and

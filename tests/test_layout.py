@@ -317,3 +317,13 @@ def test_the_page_of_the_answer_stands_on_the_page_of_its_exercise(tmp_path):
                    f"\\chbsolrefs{{Answer{gap}}}\n" for gap in gaps)
     book = pages(tmp_path, body)
     assert [gap for gap in gaps if on(book, f"Last{gap} ") != on(book, f"Answer{gap}")] == []
+
+
+@tex
+def test_a_work_cited_that_begins_with_a_digit_keeps_it(tmp_path):
+    titles = ["1911 Encyclopedia Britannica", "0.9 percent sodium chloride", "7 rules"]
+    body = "\\begin{chbrefs}\n" + "\n\n".join(f"\\phantomsection\\label{{r{i}}}{t}. " + "word " * 40
+                                              for i, t in enumerate(titles)) + "\n\\end{chbrefs}\n"
+    text = pages(tmp_path, body)[0]
+    assert [t for t in titles if t not in text] == []
+    assert re.search(r"^ {2,}word", text, re.M)          # the lines after the first one stand further in

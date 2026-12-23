@@ -5,3 +5,4 @@
 - Changed: a say key of a moving figure that YAML reads as true or false, as `off`, gets a message that names this cause.
 - Fixed: in a Vietnamese figure the decimal comma goes only into the numbers of a label, not into the lengths of TeX. `\scalebox{0.86}` became `\scalebox{0,86}`, and the words were drawn too large.
 - Fixed: in the PDF the line with the page of an answer stands on the page of its exercise.
+- Fixed: in the PDF a work cited whose title begins with a digit keeps it: "0.9% Sodium Chloride" was printed as ".9% Sodium Chloride".
