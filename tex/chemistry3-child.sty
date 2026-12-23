@@ -47,6 +47,6 @@
 \tcbset{every box/.append style={before upper={\raggedright}}}
 \AtBeginEnvironment{chbcheck}{\tcbset{every box/.append style={breakable=false}}}
 % the safety box of a lab is for the adult: small type as in the line for the adult, and in one piece
-\AtBeginEnvironment{chbsafety}{\tcbset{every box/.append style={breakable=false}}\fontsize{10}{12.8}\selectfont\sffamily}
+\AtBeginEnvironment{chbsafety}{\chbsafetyopentrue\tcbset{every box/.append style={breakable=false}}\fontsize{10}{12.8}\selectfont\sffamily}
 % the steps of a lab stay together
 \AtBeginEnvironment{chblab}{\@itempenalty=10000 }
