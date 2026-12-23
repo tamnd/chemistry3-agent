@@ -383,3 +383,22 @@ def test_typed_numbers_with_a_comma_between_the_groups():
         "It is 96,485 C, or $96{,}485.3$, and $6{,}5$; the pairs $(1,20)$ and 10, 200.")]
     assert got == [("96,485", 96485), ("96{,}485.3", 96485.3), ("6{,}5", 6.5), ("1", 1), ("20", 20), ("10", 10),
                    ("200", 200)]
+
+
+def test_a_round_number_is_no_constant(tmp_path):
+    """One in 100,000 is no standard pressure; 100,000 Pa is."""
+    more = """
+p_std:
+  symbol: p^\\circ
+  name: standard pressure
+  value: "100000"
+  uncertainty: exact
+  unit: Pa
+  source: CODATA
+  version: "2022"
+  digits: 3
+"""
+    body = "One in 100,000 has it, and $\\log_{10} 100{,}000 = 5$.\n\nThe pressure is 100,000 Pa.\n"
+    root = make(str(tmp_path), {"constants.yaml": CONSTANTS + more, SETS: page(body)})
+    got = [d for d in check(Book(root)) if d.code == "U008"]
+    assert [d.line for d in got] == [21] and "100,000" in got[0].msg
