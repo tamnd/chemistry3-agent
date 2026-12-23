@@ -1,0 +1,52 @@
+% The books for young readers (level elementary), on top of chemistry3.sty: larger type (the class option 14pt of
+% main.tex), lines that end where the words end, no hyphens, no indent, a chapter head that leaves room for a picture
+% on the same page, and a new page for each numbered section, so that a section of two pages is one spread. The line
+% for the adult is small, so that a child sees which words are for whom.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{chemistry3-child}[2026/12/23 Chemistry 3.0, books for young readers]
+\newcommand\chbchildspread{1.1}     % main.tex sets a larger one for Vietnamese
+\AtBeginDocument{\raggedright\hyphenpenalty=10000\exhyphenpenalty=10000
+  \widowpenalty=10000\clubpenalty=10000
+  \setlength{\parindent}{0pt}\setlength{\parskip}{7pt plus 2pt}\linespread{\chbchildspread}\selectfont}
+\renewcommand\chbchapter[3]{%
+  \cleardoublepage\thispagestyle{chbplain}%
+  \phantomsection\label{#3}\gdef\chbchapnum{#1}%
+  \addcontentsline{toc}{chapter}{\protect\numberline{#1}#2}\markboth{#1\quad #2}{#1\quad #2}%
+  {\noindent\sffamily\bfseries\fontsize{27}{31}\selectfont{\color{chbaccent}#1}\hspace{0.5em}#2\par}%
+  \vspace{4pt}{\noindent\color{chbaccent}\rule{\textwidth}{1.2pt}\par}\vspace{8pt}\@afterheading}
+\renewcommand\chbsection[3]{%
+  \chbfigbarrier\ifblank{#1}{\addvspace{11pt plus 3pt}\chbneedlines{4}}{\clearpage}%
+  \phantomsection\label{#3}%
+  \ifblank{#1}{\addcontentsline{toc}{section}{#2}}{\addcontentsline{toc}{section}{#1\enspace #2}}%
+  \markright{\ifblank{#1}{}{#1\quad}#2}%
+  {\noindent\raggedright\sffamily\bfseries\fontsize{20}{24}\selectfont#2\par}\nobreak\vspace{6pt}\@afterheading}
+% a definition is a card with the new word, and its number stays in the file for the links
+\newtcolorbox{chbwordcard}{enhanced,colback=chbgold!10!white,colframe=chbgold!55,boxrule=0.8pt,arc=5pt,
+  left=10pt,right=10pt,top=5pt,bottom=5pt,before skip=7pt,after skip=7pt,fontupper=\large}
+\renewenvironment{chbdefn}{\begin{chbwordcard}\renewcommand\chbsthead[1]{}\ignorespaces}{\end{chbwordcard}\aftergroup\chbnoindentnext}
+\renewenvironment{chbnote}[1]{\par\addvspace{8pt}\begingroup\fontsize{10}{12.5}\selectfont\sffamily\color{black!72}%
+  \setlength{\parskip}{0pt}\noindent{\color{chbrule}\rule{\textwidth}{0.5pt}}\par\nobreak\noindent\textbf{#1.}\enspace\ignorespaces}%
+  {\par\nobreak\vspace{2pt}\noindent{\color{chbrule}\rule{\textwidth}{0.5pt}}\par\endgroup\addvspace{8pt}}
+% a picture stands where the text needs it: it never waits for the next page, because the child looks and hears at once.
+% The paragraph before it goes with it to a new page, and in a problem the line with the pages of the answer stays with it.
+\renewcommand\chbfig[5][0.8]{\par\nobreak\addvspace{5pt plus 2pt}%
+  \phantomsection\label{#5}%
+  \nobreak
+  {\centering\leavevmode\chbfigmark{#5}%
+   \IfFileExists{#2}{\sbox\chbfigbox{\includegraphics{#2}}%
+     \ifdim\wd\chbfigbox>#1\linewidth\resizebox{#1\linewidth}{!}{\usebox\chbfigbox}\else\usebox\chbfigbox\fi}%
+     {\fcolorbox{chbrule}{chbtintgray}{\parbox[c][1.2in][c]{#1\linewidth}{\centering\sffamily\scriptsize
+       \color{chbmuted}\chbfigmissing: \detokenize{#2}}}}\par}
+  \nopagebreak\vspace{-3pt}%
+  {\fontsize{11}{13}\selectfont\sffamily{\bfseries\leavevmode\color{chbaccentdark}\chbfigurename~#3.}\enspace #4\par}%
+  \def\chb@tmp{chbexercise}\ifx\@currenvir\chb@tmp\nobreak\fi\addvspace{4pt plus 2pt}}
+\renewcommand\chbsolrefs[1]{\par\nobreak{\small\sffamily\leavevmode\color{chbmuted}#1}\par}
+\renewcommand\chbsubsection[2]{\par\addvspace{10pt plus 3pt}\chbneedlines{3}\phantomsection\label{#2}%
+  {\noindent\sffamily\bfseries\normalsize\color{chbaccentdark}#1\par}\nobreak\vspace{1pt}\@afterheading}
+% the questions of a spread stay in one piece, and the lines of a box end where the words end
+\tcbset{every box/.append style={before upper={\raggedright}}}
+\AtBeginEnvironment{chbcheck}{\tcbset{every box/.append style={breakable=false}}}
+% the safety box of a lab is for the adult: small type as in the line for the adult, and in one piece
+\AtBeginEnvironment{chbsafety}{\tcbset{every box/.append style={breakable=false}}\fontsize{10}{12.8}\selectfont\sffamily}
+% the steps of a lab stay together
+\AtBeginEnvironment{chblab}{\@itempenalty=10000 }

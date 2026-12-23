@@ -9,6 +9,7 @@ import subprocess
 import pytest
 
 from chb import codestyle, latex
+from chb.book import Book
 from chb.paths import asset
 from chb.refs import Refs
 
@@ -118,11 +119,17 @@ def test_the_start_of_a_lab_is_measured_up_to_its_safety_box():
 
 
 # ------------------------------------------------------------------ pages
-def pages(tmp_path, body: str) -> list[str]:
-    shutil.copy(asset("tex", "chemistry3.sty"), tmp_path)
+HEAD = "\\documentclass[10pt,twoside,openany]{book}\n"
+YOUNG = "\\documentclass[14pt,twoside,openany]{extbook}\n"      # a volume of the level elementary
+
+
+def pages(tmp_path, body: str, head: str = HEAD) -> list[str]:
+    for f in ("chemistry3.sty", "chemistry3-child.sty"):
+        shutil.copy(asset("tex", f), tmp_path)
+    child = "\\usepackage{chemistry3-child}\n" if head == YOUNG else ""
     (tmp_path / "chbcode.tex").write_text(codestyle.latex(), encoding="utf-8")
-    (tmp_path / "t.tex").write_text("\\documentclass[10pt,twoside,openany]{book}\n\\RequirePackage{xcolor}\n"
-                                    "\\definecolor{chbaccent}{HTML}{0F766E}\n\\usepackage{chemistry3}\n"
+    (tmp_path / "t.tex").write_text(head + "\\RequirePackage{xcolor}\n"
+                                    "\\definecolor{chbaccent}{HTML}{0F766E}\n\\usepackage{chemistry3}\n" + child +
                                     "\\begin{document}\n" + body + "\n\\end{document}\n", encoding="utf-8")
     r = subprocess.run(["tectonic", "-X", "compile", "--keep-logs", "t.tex"], cwd=tmp_path, capture_output=True,
                        text=True)
@@ -180,3 +187,35 @@ def test_two_headings_do_not_stand_alone_at_the_foot(tmp_path):
 
 def test_a_stray_sign_of_tikz_is_no_empty_box():
     assert latex.missing_letters("Missing character: There is no ; in font nullfont!\n") == []
+
+
+# ------------------------------------------------------------------ books for young readers
+def test_only_the_level_elementary_has_the_style_for_children(handbook):
+    book = Book(handbook())
+    vol = book.volumes[0]
+    vol.level = "high"
+    plain = latex.main_tex(book, vol, "0.1.0", "2026-12-14")
+    assert plain.startswith("\\documentclass[10pt,twoside,openany]{book}\n") and "child" not in plain
+    vol.level = "elementary"
+    young = latex.main_tex(book, vol, "0.1.0", "2026-12-14")
+    assert young.replace("[14pt,twoside,openany]{extbook}", "[10pt,twoside,openany]{book}").replace(
+        "\\usepackage{chemistry3-child}\n", "").replace("Y1, elementary}", "Y1, high}") == plain
+    vol.lang = "vi"
+    assert "\\renewcommand\\chbchildspread{1.2}" in latex.main_tex(book, vol, "0.1.0", "2026-12-14")
+
+
+@pandoc
+def test_a_table_in_larger_type_has_fewer_letters_on_a_line():
+    table = f"| n | words |\n|---|---|\n| Mendeleev | {LONG} |\n"
+    assert widths(latex.pandoc_latex(table, line=latex.YOUNG_LINE))[0] > widths(latex.pandoc_latex(table))[0]
+
+
+@tex
+def test_in_a_book_for_children_a_figure_goes_with_the_words_before_it(tmp_path):
+    body = "".join(f"\\clearpage Top.\\par\\vspace*{{{gap}pt}}\nMiddle.\n\nLook{gap} at it.\n\n"
+                   + figure(gap) + f"After{gap}.\n\n\\begin{{chbexercise}}Task{gap}.\n\n" + figure(gap + 1)
+                   + f"\\chbsolrefs{{Answer{gap}}}\\end{{chbexercise}}\n" for gap in range(200, 480, 20))
+    book = pages(tmp_path, body, YOUNG)
+    for gap in range(200, 480, 20):
+        assert on(book, f"Look{gap} ") == on(book, f"Caption{gap}.") <= on(book, f"After{gap}."), gap
+        assert on(book, f"Task{gap}.") == on(book, f"Caption{gap + 1}.") == on(book, f"Answer{gap}"), gap
