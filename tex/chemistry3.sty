@@ -92,8 +92,10 @@
 \setlength{\parindent}{1.2em}
 \setlength{\parskip}{0pt plus 1pt}
 \frenchspacing
-% the paragraph after a box, a list of exercises or a display starts flush left
-\newcommand\chbnoindentnext{\everypar{{\setbox0\lastbox}\everypar{}}}
+% the paragraph after a box, a list of exercises or a display starts flush left. It takes the place of \@afterheading, so it
+% ends the state "just after a heading" as that does: when \if@nobreak stays true after a heading with an example under
+% it, the next heading gets no page break before it and its lines run over the foot of the page.
+\newcommand\chbnoindentnext{\everypar{{\setbox0\lastbox}\@nobreakfalse\everypar{}}}
 \widowpenalty=3000
 \clubpenalty=3000
 \raggedbottom
@@ -260,7 +262,7 @@
 % an exercise: its head (number, stars, marks), its text, and the links to its hint and solution
 \newenvironment{chbexercise}{\par\addvspace{5pt plus 1pt}\chbkeepend\setlength{\parindent}{0pt}\setlength{\parskip}{3pt}}{\par\aftergroup\chbnoindentnext}
 % the list of works cited: a gap between entries, and a hanging indent for the lines after the first
-\newenvironment{chbrefs}{\par\small\raggedright\setlength{\parindent}{0pt}\setlength{\parskip}{5pt plus 1pt}\everypar{\hangindent=1.5em\hangafter=1\relax}}{\par}
+\newenvironment{chbrefs}{\par\small\raggedright\setlength{\parindent}{0pt}\setlength{\parskip}{5pt plus 1pt}\everypar{\@nobreakfalse\hangindent=1.5em\hangafter=1\relax}}{\par}
 
 % ------------------------------------------------------------------ numbered statements
 % Theorem 2.3 (Name). The head in bold sans, the statement of a theorem in italics; definitions, examples and
@@ -502,7 +504,7 @@
 \RequirePackage[font={small,sf},labelfont={bf,color=chbaccentdark},labelsep=period]{caption}
 \captionsetup[table]{labelformat=empty,textfont={color=chbmuted}}
 \newenvironment{chbindex}{\par\small\setlength{\parindent}{0pt}\setlength{\parskip}{0.5pt}\setlength{\columnsep}{1.5em}\raggedright
-  \everypar{\hangindent=1.5em\hangafter=1\relax}\begin{multicols}{2}}{\end{multicols}}
+  \everypar{\@nobreakfalse\hangindent=1.5em\hangafter=1\relax}\begin{multicols}{2}}{\end{multicols}}
 \newcommand\chbidx[2]{\par\hangindent=1.5em #1\enspace{\color{chbmuted}#2}}
 \newcommand\chbidxsub[2]{\par\hangindent=2.5em\hspace*{1em}#1\enspace{\color{chbmuted}#2}}
 \newcommand\chbidxletter[1]{\par\addvspace{8pt}{\sffamily\bfseries\color{chbaccent}#1}\par\nobreak}

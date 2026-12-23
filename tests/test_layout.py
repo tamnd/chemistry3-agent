@@ -187,6 +187,22 @@ def test_two_headings_do_not_stand_alone_at_the_foot(tmp_path):
         assert on(book, f"Notes{gap}") == on(book, f"Text{gap}"), gap
 
 
+@tex
+def test_a_heading_after_an_example_under_a_heading_may_begin_a_page(tmp_path):
+    """The example took the place of the state after a heading, which stayed on. After a figure further down there was
+    then no page break, so a heading right after the figure ran over the foot of the page (E1 Chapter 8, 17.6 pt)."""
+    gaps = range(340, 520, 5)
+    body = "".join(f"\\clearpage\\chbsubsection{{Grams{gap}}}{{a{gap}}}\n\\begin{{chbrem}}\nExample{gap}.\n\n"
+                   f"\\end{{chbrem}}\n\nAfter.\\par\\vspace*{{{gap}pt}}\n" + figure(gap) +
+                   f"\\chbsubsection{{Builder{gap}}}{{b{gap}}}\nText{gap} of it. " + "More words. " * 60 + "\n\n"
+                   for gap in gaps)
+    book = pages(tmp_path, body)
+    for gap in gaps:
+        assert on(book, f"Builder{gap}") == on(book, f"Text{gap}"), gap
+    moved = [on(book, f"Builder{gap}") - on(book, f"Example{gap}") for gap in gaps]
+    assert moved[0] == 0 and moved[-1] == 1         # the gaps go over the place where the heading does not fit
+
+
 def lab(c: int, n: int, gap: int, first: str = "Open.\n\n") -> str:
     """A lab under `gap` pt of the page, with a safety box of n lines. Its words are C<c>L<line>x."""
     return (f"\\clearpage Top.\\par\\vspace*{{{gap}pt}}\n\\begin{{chblab}}{{Lab}}\n{first}"
