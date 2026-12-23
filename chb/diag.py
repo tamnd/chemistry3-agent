@@ -11,6 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 FAULT, WARNING, LISTED = "fault", "warning", "listed"
+ON_MAIN = "fault already on main"        # chb check --changed-since (chb/onmain.py): it does not stop the check
 
 
 @dataclass(frozen=True)
@@ -19,7 +20,7 @@ class Diag:
     line: int      # from 1; 0 for a whole file
     col: int       # from 1, in characters
     code: str      # "R002"
-    level: str     # fault, warning or listed
+    level: str     # fault, warning, listed or ON_MAIN
     msg: str
     hint: str = ""
 
@@ -28,9 +29,10 @@ class Diag:
         return s + (f"\n    hint: {self.hint}" if self.hint else "")
 
     def github(self) -> str:
-        kind = "error" if self.level == FAULT else "warning" if self.level == WARNING else "notice"
+        kind = {FAULT: "error", WARNING: "warning", ON_MAIN: "warning"}.get(self.level, "notice")
         where = f"file={self.path},line={max(self.line, 1)},col={max(self.col, 1)}"
-        return f"::{kind} {where},title={self.code}::{self.msg}"
+        old = " already on main" if self.level == ON_MAIN else ""
+        return f"::{kind} {where},title={self.code}{old}::{self.msg}"
 
     def json(self) -> dict:
         return {"path": self.path, "line": self.line, "col": self.col, "code": self.code, "level": self.level,
