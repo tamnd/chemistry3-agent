@@ -335,6 +335,60 @@
 \chbnewbox{chbsubstance}{chbgold!45}{chbgold!4!white}{chbgold!85!black}
 \chbnewbox{chbmisconception}{chbwarn!45}{chbwarn!5!white}{chbwarn!85!black}
 \chbnewbox{chbstate}{chbslate!40}{chbslate!4!white}{chbslate!90!black}
+% A tcolorbox inside another one is always in one piece. A safety box higher than the page then ran over the foot of the
+% page, and its last lines were lost. So the box is measured first. One that is too high stands between two red lines
+% and not in a frame, and the lab around it can break between its lines.
+% \chbsafetyend writes the place of the last line into the log when the page is printed: latex.lost_lines() reads it.
+\newcommand\chbsafetyend{\par\nobreak\pdfsavepos\write-1{chbsafety \number\c@page\space\number\pdflastypos}}
+\let\chbsafetywhole\chbsafety
+\let\endchbsafetywhole\endchbsafety
+\newif\ifchbsafetyopen
+\newcommand\chbsafetyrule{\noindent{\color{chbred!60}\rule{\linewidth}{1pt}}\par}
+\RenewDocumentEnvironment{chbsafety}{m +b}{\par
+  \ifinner\chbsafetyopentrue\fi
+  \ifchbsafetyopen
+    \edef\chb@notes{\the\c@footnote}%
+    \setbox\chbtrial\vbox{\begin{chbsafetywhole}{#1}#2\chbsafetyend\end{chbsafetywhole}}%
+    \global\c@footnote\chb@notes\relax
+    \ifdim\dimexpr\ht\chbtrial+\dp\chbtrial\relax<\dimexpr\textheight-5\baselineskip\relax\chbsafetyopenfalse\fi
+  \fi
+  \ifchbsafetyopen
+    \addvspace{12pt plus 2pt}\setlength{\parindent}{0pt}\setlength{\parskip}{4pt plus 1pt}%
+    \chbsafetyrule\nobreak
+    {\sffamily\bfseries\scriptsize\addfontfeatures{LetterSpace=6}\leavevmode\color{chbred!85!black}\MakeUppercase{#1}\par}\nobreak
+    #2\chbsafetyend\nobreak\chbsafetyrule\addvspace{10pt plus 2pt}%
+  \else\begin{chbsafetywhole}{#1}#2\chbsafetyend\end{chbsafetywhole}\fi}{\aftergroup\chbnoindentnext}
+% A box can only break where its lines allow it. tcolorbox puts a box whose first piece does not fit on the next page, but
+% only once: when figures that waited stand at the top of that page, the piece was printed over the foot of the page. So the
+% box goes on to a page that has room, as \chbneed does it, and so does each later part of the box.
+\newcount\chbboxtries
+\def\tcb@split@pagebreak{%
+  \ifdim\pagegoal=\maxdimen\hbox{}\vfil\else\tcb@undo@before\fi
+  \iftcb@multicol\columnbreak\else\pagebreak\fi
+  \tcb@nobreak@warning\tcb@enlbreak@init
+  \advance\chbboxtries\@ne
+  \ifdim\vsize<0.98\textheight\else\chbboxtries99\relax\fi
+  \ifnum\chbboxtries<6 \else\tcb@break@allowedfalse\fi}
+\newif\ifchbboxfits
+\newcommand\chb@boxroom{\chbboxfitstrue
+  \ifdim\pagegoal=\maxdimen\ifdim\vsize<0.98\textheight\ifnum\chbboxtries<6
+    \begingroup\vfuzz\maxdimen\vbadness\@M\splittopskip\z@\splitmaxdepth\z@
+      \setbox\z@\copy\tcb@totalupperbox
+      \setbox\tw@\vsplit\z@ to\dimexpr\vsize-\tcb@h@padding@middle\relax
+      \ifnum\badness=1000000 \aftergroup\chbboxfitsfalse\fi
+    \endgroup
+  \fi\fi\fi
+  \ifchbboxfits\else\hbox{}\vfil\break\advance\chbboxtries\@ne\expandafter\chb@boxroom\fi}
+\let\chb@split@USL\tcb@split@USL
+\def\tcb@split@USL{\chbboxtries\z@\chb@boxroom\chb@split@USL}
+% A part of a box that is still higher than its page is written into the log: latex.lost_lines() reads it. The first 6pt
+% stand in the lower margin of the box and do no harm.
+\def\tcb@setbox#1#2#3{\setbox#1\vbox{\unvbox#3}%
+  \ifdim\dimexpr\ht#1+\dp#1\relax>#2\relax
+    \ifdim\dimexpr\ht#1+\dp#1-#2\relax>6pt
+      \immediate\write-1{chbboxover \number\c@page\space\the\dimexpr\ht#1+\dp#1-#2\relax}\fi
+    \setbox#1\vbox to\dimexpr#2-\dp#1\relax{\unvbox#1}%
+  \fi}
 % the line under the title of a box: the kind and the kit of a lab, the program of a simulation, the data of a
 % substance. The page does not end after it: \color stands in the paragraph, because between two paragraphs it lets the
 % page end there.

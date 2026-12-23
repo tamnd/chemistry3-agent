@@ -123,14 +123,16 @@ HEAD = "\\documentclass[10pt,twoside,openany]{book}\n"
 YOUNG = "\\documentclass[14pt,twoside,openany]{extbook}\n"      # a volume of the level elementary
 
 
+def top(head: str = HEAD) -> str:
+    return (head + "\\RequirePackage{xcolor}\n\\definecolor{chbaccent}{HTML}{0F766E}\n\\usepackage{chemistry3}\n"
+            + ("\\usepackage{chemistry3-child}\n" if head == YOUNG else "") + "\\begin{document}\n")
+
+
 def pages(tmp_path, body: str, head: str = HEAD) -> list[str]:
     for f in ("chemistry3.sty", "chemistry3-child.sty"):
         shutil.copy(asset("tex", f), tmp_path)
-    child = "\\usepackage{chemistry3-child}\n" if head == YOUNG else ""
     (tmp_path / "chbcode.tex").write_text(codestyle.latex(), encoding="utf-8")
-    (tmp_path / "t.tex").write_text(head + "\\RequirePackage{xcolor}\n"
-                                    "\\definecolor{chbaccent}{HTML}{0F766E}\n\\usepackage{chemistry3}\n" + child +
-                                    "\\begin{document}\n" + body + "\n\\end{document}\n", encoding="utf-8")
+    (tmp_path / "t.tex").write_text(top(head) + body + "\n\\end{document}\n", encoding="utf-8")
     r = subprocess.run(["tectonic", "-X", "compile", "--keep-logs", "t.tex"], cwd=tmp_path, capture_output=True,
                        text=True)
     assert r.returncode == 0, r.stderr[-2000:]
@@ -183,6 +185,80 @@ def test_two_headings_do_not_stand_alone_at_the_foot(tmp_path):
     book = pages(tmp_path, body)
     for gap in range(340, 500, 10):
         assert on(book, f"Notes{gap}") == on(book, f"Text{gap}"), gap
+
+
+def lab(c: int, n: int, gap: int, first: str = "Open.\n\n") -> str:
+    """A lab under `gap` pt of the page, with a safety box of n lines. Its words are C<c>L<line>x."""
+    return (f"\\clearpage Top.\\par\\vspace*{{{gap}pt}}\n\\begin{{chblab}}{{Lab}}\n{first}"
+            "\\begin{chbsafety}{Safety}\n"
+            + "".join(f"C{c}L{i}x line.\\par\n" for i in range(n)) + "\\end{chbsafety}\n\nRest.\n\\end{chblab}\n\n")
+
+
+def below(tmp_path, words: list[str]) -> list[str]:
+    """The words that are not printed in the text area of a page of t.pdf."""
+    out = subprocess.run(["pdftotext", "-bbox", "t.pdf", "-"], cwd=tmp_path, capture_output=True, text=True).stdout
+    foot = float(re.search(r'<page width="[\d.]+" height="([\d.]+)"', out)[1]) - 0.95 * 72 + 4
+    y = {w: float(at) for at, w in re.findall(r'yMax="([\d.-]+)">(C\d+L\d+x)<', out)}
+    return [w for w in words if y.get(w, 9999) > foot]
+
+
+@tex
+@pytest.mark.parametrize("head", [HEAD, YOUNG])
+def test_a_long_safety_box_in_a_lab_loses_no_line(tmp_path, head):
+    """A box in a box has no page break: the last lines of a safety box higher than the page were not printed."""
+    firsts = "Open.\n\n", "\\chbboxmeta{Home lab}\n"
+    cases = [(n, gap, first) for n in (10, 28, 32, 36, 40, 48, 120) for gap in (0, 200, 400) for first in firsts]
+    book = pages(tmp_path, "".join(lab(c, *x) for c, x in enumerate(cases)), head)
+    assert len(book) > len(cases)
+    lost = [cases[c] for c, n in enumerate(x[0] for x in cases) if below(tmp_path, [f"C{c}L{i}x" for i in range(n)])]
+    assert lost == []
+    log = (tmp_path / "t.log").read_text(encoding="utf-8", errors="replace")
+    assert len(re.findall(r"^chbsafety ", log, re.M)) == len(cases) and latex.lost_lines(log) == ""
+
+
+def tall(c: int, n: int, m: int) -> str:
+    """A box with n lines, then a piece of m lines that cannot break, then 9 lines."""
+    line = [f"C{c}L{i}x line" for i in range(n + m + 9)]
+    return ("\\begin{chbpitfall}{Pit}\n" + "".join(x + ".\\par\n" for x in line[:n]) + "\\begin{minipage}{5cm}"
+            + "\\\\\n".join(line[n:n + m]) + "\\end{minipage}\\par\n" + "".join(x + ".\\par\n" for x in line[n + m:])
+            + "\\end{chbpitfall}\n")
+
+
+@tex
+def test_a_box_under_the_figures_that_waited_loses_no_line(tmp_path):
+    """The figures go to the top of the next page. A box that moved to that page and has no room there moves on."""
+    cases = [((), 200), ((300,), 360), ((420,), 160), ((420,), 320), ((250, 200), 320), ((250, 200), 480),
+             ((400, 400), 0), ((400, 400), 280), ((400, 400), 480)]
+    body = ""
+    for c, (figs, gap) in enumerate(cases * 2):
+        body += f"\\clearpage Top.\\par\\vspace*{{{gap}pt}}\n" + "".join(
+            f"\\begin{{figure}}[!ht]\\rule{{1cm}}{{{h}pt}}\\end{{figure}}\n" for h in figs) + "Words.\\par\n"
+        body += tall(c, 12, 22) if c < len(cases) else lab(c, 20, 0).split("\\vspace*{0pt}\n")[1]
+    pages(tmp_path, body + "Words after the last box.")
+    k = len(cases)
+    lost = [cases[c % k] for c in range(2 * k)
+            if below(tmp_path, [f"C{c}L{i}x" for i in range(43 if c < k else 20)])]
+    assert lost == []
+    assert latex.lost_lines((tmp_path / "t.log").read_text(encoding="utf-8", errors="replace")) == ""
+
+
+@tex
+def test_a_safety_box_over_the_foot_of_the_page_stops_the_build(tmp_path):
+    """The box as it was before, in one piece: the check of the log finds it, and compile_pdf() fails."""
+    body = lab(0, 20, 0) + lab(1, 60, 0).replace("{chbsafety}", "{chbsafetywhole}").replace(
+        "\\end{chbsafetywhole}", "\\chbsafetyend\\end{chbsafetywhole}")
+    shutil.copy(asset("tex", "chemistry3.sty"), tmp_path)
+    (tmp_path / "chbcode.tex").write_text(codestyle.latex(), encoding="utf-8")
+    (tmp_path / "main.tex").write_text(top() + body + "\n\\end{document}\n", encoding="utf-8")
+    info = latex.compile_pdf(None, None, str(tmp_path), record=False)
+    assert info["ok"] is False and info["error"].count("a safety box runs over the foot of page") == 1
+
+
+@tex
+def test_a_box_with_a_piece_higher_than_the_page_stops_the_build(tmp_path):
+    pages(tmp_path, tall(0, 12, 60) + "\n\n" + tall(1, 12, 22))
+    text = latex.lost_lines((tmp_path / "t.log").read_text(encoding="utf-8", errors="replace"))
+    assert text.count("a box runs") == 1 and "over the foot of page" in text
 
 
 def test_a_stray_sign_of_tikz_is_no_empty_box():

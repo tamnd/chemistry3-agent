@@ -46,7 +46,8 @@
 % the questions of a spread stay in one piece, and the lines of a box end where the words end
 \tcbset{every box/.append style={before upper={\raggedright}}}
 \AtBeginEnvironment{chbcheck}{\tcbset{every box/.append style={breakable=false}}}
-% the safety box of a lab is for the adult: small type as in the line for the adult, and in one piece
-\AtBeginEnvironment{chbsafety}{\tcbset{every box/.append style={breakable=false}}\fontsize{10}{12.8}\selectfont\sffamily}
+% the safety box of a lab is for the adult: small type as in the line for the adult, and in one piece when it fits on a
+% page (\chbsafetyopentrue: it is measured first, see chemistry3.sty)
+\AtBeginEnvironment{chbsafety}{\chbsafetyopentrue\tcbset{every box/.append style={breakable=false}}\fontsize{10}{12.8}\selectfont\sffamily}
 % the steps of a lab stay together
 \AtBeginEnvironment{chblab}{\@itempenalty=10000 }

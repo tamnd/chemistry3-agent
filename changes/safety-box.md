@@ -1,0 +1,4 @@
+- Safety: a safety box in a lab that is nearly as high as a page of the PDF, or higher, goes on over the end of the page. Before, its last lines ran over the foot of the page and were lost in print.
+- Safety: a box that moves to the next page of the PDF, where figures that waited already stand at the top, goes on to a page with room for it. Before, its lines ran over the foot of the page, and some were lost in print: a safety box of 20 lines could lose 10.
+- Added: `chb build` fails when the last line of a safety box is under the text area of its page, and when a part of any box is higher than the room on its page.
+- Fixed: `chb check --lang vi` compares the references of a translated glossary (`*-glossary.md`) for the whole page, and not under each letter: the words of a translation stand under other letters.
