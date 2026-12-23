@@ -407,6 +407,17 @@ _LOST = re.compile(r"Missing character: There is no (.+?) (?:\((U\+[0-9A-Fa-f]+)
 _SHIPPED = re.compile(r"(?<![\w\]\\])\[(\d+)(?=[\]\s{<])")
 
 
+FOOT = 0.95 * 72.27 * 65536        # the lower margin of chemistry3.sty, in sp
+
+
+def lost_safety(log: str) -> str:
+    """The safety boxes whose last line is under the text area of its page, as a message, or "". A box that runs over
+    the foot of the page loses lines in print, and a reader does not see that a safety rule is missing. The place of
+    the last line comes from \\chbsafetyend of chemistry3.sty: the page and the height over the lower edge."""
+    bad = [page for page, y in re.findall(r"^chbsafety (-?\d+) (-?\d+)", log, re.M) if int(y) < FOOT - 4 * 65536]
+    return "\n".join(f"a safety box runs over the foot of page {p}: its last lines are lost in print" for p in bad)
+
+
 def missing_letters(log: str) -> list[dict]:
     """The letters that the reader of the PDF sees as an empty box, from the text of main.log: for each letter and
     font, the count of the lines of XeTeX and the number of the last page that was ready at the first one, so the
@@ -505,8 +516,12 @@ def compile_pdf(book: Book, vol: Volume, outdir: str, seed: str = "", record: bo
     logp = os.path.join(outdir, "main.log")
     if os.path.exists(logp):
         with open(logp, encoding="utf-8", errors="replace") as f:
-            if lost := missing_letters(f.read()):
-                info["missing_letters"] = lost
+            log = f.read()
+        if lost := missing_letters(log):
+            info["missing_letters"] = lost
+        if text := lost_safety(log):
+            info["ok"] = False
+            info["error"] = "\n".join(x for x in (info.get("error"), text) if x)
     pdfp = os.path.join(outdir, "main.pdf")
     if os.path.exists(pdfp):
         info["pdf"] = pdfp

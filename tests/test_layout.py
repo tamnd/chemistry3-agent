@@ -118,12 +118,14 @@ def test_the_start_of_a_lab_is_measured_up_to_its_safety_box():
 
 
 # ------------------------------------------------------------------ pages
+TOP = ("\\documentclass[10pt,twoside,openany]{book}\n\\RequirePackage{xcolor}\n"
+       "\\definecolor{chbaccent}{HTML}{0F766E}\n\\usepackage{chemistry3}\n\\begin{document}\n")
+
+
 def pages(tmp_path, body: str) -> list[str]:
     shutil.copy(asset("tex", "chemistry3.sty"), tmp_path)
     (tmp_path / "chbcode.tex").write_text(codestyle.latex(), encoding="utf-8")
-    (tmp_path / "t.tex").write_text("\\documentclass[10pt,twoside,openany]{book}\n\\RequirePackage{xcolor}\n"
-                                    "\\definecolor{chbaccent}{HTML}{0F766E}\n\\usepackage{chemistry3}\n"
-                                    "\\begin{document}\n" + body + "\n\\end{document}\n", encoding="utf-8")
+    (tmp_path / "t.tex").write_text(TOP + body + "\n\\end{document}\n", encoding="utf-8")
     r = subprocess.run(["tectonic", "-X", "compile", "--keep-logs", "t.tex"], cwd=tmp_path, capture_output=True,
                        text=True)
     assert r.returncode == 0, r.stderr[-2000:]
@@ -176,6 +178,41 @@ def test_two_headings_do_not_stand_alone_at_the_foot(tmp_path):
     book = pages(tmp_path, body)
     for gap in range(340, 500, 10):
         assert on(book, f"Notes{gap}") == on(book, f"Text{gap}"), gap
+
+
+def lab(c: int, n: int, gap: int, first: str = "Open.\n\n") -> str:
+    """A lab under `gap` pt of the page, with a safety box of n lines. Its words are C<c>L<line>x."""
+    return (f"\\clearpage Top.\\par\\vspace*{{{gap}pt}}\n\\begin{{chblab}}{{Lab}}\n{first}"
+            "\\begin{chbsafety}{Safety}\n"
+            + "".join(f"C{c}L{i}x line.\\par\n" for i in range(n)) + "\\end{chbsafety}\n\nRest.\n\\end{chblab}\n\n")
+
+
+@tex
+def test_a_long_safety_box_in_a_lab_loses_no_line(tmp_path):
+    """A box in a box has no page break: the last lines of a safety box higher than the page were not printed."""
+    firsts = "Open.\n\n", "\\chbboxmeta{Home lab}\n"
+    cases = [(n, gap, first) for n in (10, 28, 32, 36, 40, 48, 120) for gap in (0, 200, 400) for first in firsts]
+    book = pages(tmp_path, "".join(lab(c, *x) for c, x in enumerate(cases)))
+    assert len(book) > len(cases)
+    out = subprocess.run(["pdftotext", "-bbox", "t.pdf", "-"], cwd=tmp_path, capture_output=True, text=True).stdout
+    foot = float(re.search(r'<page width="[\d.]+" height="([\d.]+)"', out)[1]) - 0.95 * 72 + 4
+    y = {w: float(at) for at, w in re.findall(r'yMax="([\d.-]+)">(C\d+L\d+x)<', out)}
+    lost = [(*x, i) for c, x in enumerate(cases) for i in range(x[0]) if y.get(f"C{c}L{i}x", 9999) > foot]
+    assert lost == []
+    log = (tmp_path / "t.log").read_text(encoding="utf-8", errors="replace")
+    assert len(re.findall(r"^chbsafety ", log, re.M)) == len(cases) and latex.lost_safety(log) == ""
+
+
+@tex
+def test_a_safety_box_over_the_foot_of_the_page_stops_the_build(tmp_path):
+    """The box as it was before, in one piece: the check of the log finds it, and compile_pdf() fails."""
+    body = lab(0, 20, 0) + lab(1, 60, 0).replace("{chbsafety}", "{chbsafetywhole}").replace(
+        "\\end{chbsafetywhole}", "\\chbsafetyend\\end{chbsafetywhole}")
+    shutil.copy(asset("tex", "chemistry3.sty"), tmp_path)
+    (tmp_path / "chbcode.tex").write_text(codestyle.latex(), encoding="utf-8")
+    (tmp_path / "main.tex").write_text(TOP + body + "\n\\end{document}\n", encoding="utf-8")
+    info = latex.compile_pdf(None, None, str(tmp_path), record=False)
+    assert info["ok"] is False and info["error"].count("a safety box runs over the foot of page") == 1
 
 
 def test_a_stray_sign_of_tikz_is_no_empty_box():
