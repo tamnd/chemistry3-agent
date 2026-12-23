@@ -413,6 +413,7 @@ The default is no `--remote`: the books build on the Mac. A measure on 2026-12-1
 | `chb/` | The Python package `chb` |
 | `chb/i18n/` | The list of languages, and for each language the fixed words of the outputs and the word lists of the prose checks |
 | `tex/chemistry3.sty` | The LaTeX style of the PDF |
+| `tex/chemistry3-child.sty` | What the level elementary changes in it: 14 pt type, one spread for each section, figures that do not move |
 | `filters/chb.lua` | The pandoc filter from the Markdown of a volume to LaTeX and EPUB |
 | `filters/site.lua` | The pandoc filter from the Markdown of a volume to the HTML of the web reader |
 | `web/book.css` | The style of the EPUB |

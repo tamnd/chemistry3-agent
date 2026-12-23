@@ -29,8 +29,9 @@ PANDOC_LATEX = ["-f", "markdown-auto_identifiers-raw_tex", "-t", "latex", "--col
                 "--top-level-division=chapter", "--wrap=preserve"]
 
 
-def pandoc_latex(md: str, log: list[str] | None = None) -> str:
+def pandoc_latex(md: str, log: list[str] | None = None, line: float | None = None) -> str:
     """The LaTeX of the Markdown of a volume. The warnings of pandoc go to `log`, else to the standard output.
+    `line` is the width of a table in em of its type, when the type is not that of the 10 pt books.
 
     Pandoc runs on each part of the volume (chapter_parts) at the same time, pandoc_jobs() at a time, and the parts
     join to the same bytes as one run on the whole volume gives. Each part goes to a store (pandoc_part), so a
@@ -39,9 +40,9 @@ def pandoc_latex(md: str, log: list[str] | None = None) -> str:
     if len(parts) > 1:
         from concurrent.futures import ThreadPoolExecutor
         with ThreadPoolExecutor(min(len(parts), pandoc_jobs())) as pool:
-            got = list(pool.map(pandoc_part, parts))
+            got = list(pool.map(lambda p: pandoc_part(p, line), parts))
     else:
-        got = [pandoc_part(p) for p in parts]
+        got = [pandoc_part(p, line) for p in parts]
     warnings = "\n".join(w for _, w in got if w)
     if warnings:
         if log is None:
@@ -122,15 +123,18 @@ def pandoc_store() -> str:
     return os.path.join(html_store(), "latex")
 
 
-def pandoc_part(md: str) -> tuple[str, str]:
+def pandoc_part(md: str, line: float | None = None) -> tuple[str, str]:
     """The LaTeX of one part, without its last newline, and the warnings of pandoc. The key of the store is the
-    Markdown, the command, the filter, the theme of the code and the version of pandoc."""
+    Markdown, the command, the filter, the theme of the code, the version of pandoc and `line`, when it is given."""
     from .reader import pandoc_version
     lua = asset("filters", "chb.lua")
     cmd = [*PANDOC_LATEX, "--lua-filter", lua, "--syntax-highlighting=" + codestyle.theme()]
     h = hashlib.sha256(pandoc_version().encode() + b"\0" + "\0".join(PANDOC_LATEX).encode() + b"\0")
     for f in (lua, codestyle.theme()):
         h.update(open(f, "rb").read() + b"\0")
+    if line:
+        cmd += ["-V", f"chbline={line}"]
+        h.update(f"chbline={line}".encode() + b"\0")
     h.update(md.encode())
     key = h.hexdigest()
     path = os.path.join(pandoc_store(), key[:2], key[2:40])
@@ -212,6 +216,14 @@ VIETNAMESE = "".join(chr(o) for o in [*range(0xC0, 0x1B1), *range(0x1EA0, 0x1EFA
 LANG_LETTERS = {"vi": VIETNAMESE}
 
 
+YOUNG_LINE = 28.9      # the 38.5 em of filters/chb.lua in the \small of the class option 14pt, 12 pt for 9 pt
+
+
+def young(vol: Volume) -> bool:
+    """True for a book that an adult reads with a child: larger type, and the style tex/chemistry3-child.sty."""
+    return vol.level == "elementary"
+
+
 def main_tex(book: Book, vol: Volume, version: str, date: str, draft: bool = False) -> str:
     """The main file of the book. A draft (chb build --draft) has the same preamble and no cover, title page,
     copyright page or contents."""
@@ -228,11 +240,15 @@ def main_tex(book: Book, vol: Volume, version: str, date: str, draft: bool = Fal
 \chbcopyright{{{copy}}}
 \tableofcontents
 """)
-    return rf"""\documentclass[10pt,twoside,openany]{{book}}
+    size, cls = ("14pt", "extbook") if young(vol) else ("10pt", "book")
+    child = "\\usepackage{chemistry3-child}\n" if young(vol) else ""
+    if child and vol.lang == "vi":      # two marks over one letter, as in ế and ộ, need more room between the lines
+        child += "\\renewcommand\\chbchildspread{1.2}\n"
+    return rf"""\documentclass[{size},twoside,openany]{{{cls}}}
 \RequirePackage{{xcolor}}
 \definecolor{{chbaccent}}{{HTML}}{{{book_accent(vol.code)}}}
 \usepackage{{chemistry3}}
-{LANG_TEX.get(vol.lang, "")}\renewcommand\chbcontentsname{{{tex(s("book.contents"))}}}
+{child}{LANG_TEX.get(vol.lang, "")}\renewcommand\chbcontentsname{{{tex(s("book.contents"))}}}
 \renewcommand\chbfigurename{{{tex(s("kind.figure"))}}}
 \renewcommand\chbfigmissing{{{tex(s("figure.missing"))}}}
 \renewcommand\chbpageword{{{tex(s("book.page"))}}}
@@ -468,7 +484,7 @@ def prepare(book: Book, vol: Volume, md: str, outdir: str, version: str, date: s
     os.makedirs(outdir, exist_ok=True)
     t0 = time.time()
     open(os.path.join(outdir, "body.md"), "w").write(md)
-    body = pandoc_latex(md, log)
+    body = pandoc_latex(md, log, YOUNG_LINE if young(vol) else None)
     # a long Lean term in a code block: let fvextra break it at any character
     body = body.replace("\\begin{verbatim}", "\\begin{Verbatim}[breaklines=true,breakanywhere=true,fontsize=\\small]")
     body = body.replace("\\end{verbatim}", "\\end{Verbatim}")
@@ -491,7 +507,8 @@ def prepare(book: Book, vol: Volume, md: str, outdir: str, version: str, date: s
     code = codestyle.latex()
     open(os.path.join(outdir, "body.tex"), "w").write(body)
     open(os.path.join(outdir, "main.tex"), "w").write(main_tex(book, vol, version, date, draft))
-    shutil.copy(asset("tex", "chemistry3.sty"), outdir)
+    for f in ("chemistry3.sty", "chemistry3-child.sty") if young(vol) else ("chemistry3.sty",):
+        shutil.copy(asset("tex", f), outdir)
     open(os.path.join(outdir, "chbcode.tex"), "w").write(code)
     for f in LANG_FILES.get(vol.lang, []):
         shutil.copy(asset("tex", f), outdir)

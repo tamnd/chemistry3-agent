@@ -157,6 +157,8 @@ end
 -- nothing: each column gets the same width. Then chb takes the widths from the text of the cells. A row of dashes of
 -- different lengths is a choice of the writer and stays.
 local LINE = 38.5       -- the width of a table in em of its type (\small sans on a line of 5.35 in)
+local given = PANDOC_WRITER_OPTIONS and PANDOC_WRITER_OPTIONS.variables and PANDOC_WRITER_OPTIONS.variables["chbline"]
+if given then LINE = tonumber((tostring(given):gsub("%s", ""))) or LINE end   -- a book in larger type (YOUNG_LINE of chb/latex.py)
 local GAP = 1.2         -- two \tabcolsep, in em
 local NARROW, WIDE = "[%.,;:'!|ijlftrI%(%)%[%] ]", "[mwMW%%@]"
 
