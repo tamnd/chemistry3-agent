@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import os
 import shutil
+import signal
 import subprocess
+import tempfile
 
 import pytest
 
@@ -82,6 +84,46 @@ def test_a_fault_of_main_does_not_stop(clash):
         add(TWO, SAME)(root)
     code, out, err = clash(lambda root: None, add(ONE, "\nOne more line.\n"), base)
     assert code == 0 and "R001 fault already on main" in out and "1 already there" in err
+
+
+def test_a_fault_of_main_stays_one_when_its_line_numbers_move(clash):
+    new = "- id: heap\n  term: heap\n  home: Y1/01-small-numbers/02-pairs\n"
+
+    def base(root):
+        add("concepts/Y.yaml", new)(root)
+        add("concepts/Z.yaml", new)(root)
+
+    def longer(root):
+        p = os.path.join(root, "concepts/Y.yaml")
+        s = open(p, encoding="utf-8").read()
+        open(p, "w", encoding="utf-8").write("# One more line.\n" + s)
+    code, out, _ = clash(lambda root: None, longer, base)
+    assert code == 0 and "S003 fault already on main" in out
+
+
+def test_a_new_clash_stops_also_when_main_has_a_fault(clash):
+    def base(root):
+        add(ONE, SAME)(root)
+        add(TWO, SAME)(root)
+    new = SAME.replace("same", "new")
+    code, out, _ = clash(add(TWO, new), add(ONE, new), base)
+    assert code == 1 and "R001 fault: the label ex:new" in out
+    assert "R001 fault already on main: the label ex:same" in out
+
+
+def test_the_folder_goes_away_after_a_kill(clash, tmp_path_factory, monkeypatch):
+    here = tmp_path_factory.mktemp("folders")
+    monkeypatch.setattr(tempfile, "tempdir", str(here))
+    before = signal.getsignal(signal.SIGTERM)
+
+    def kill(self):
+        assert os.listdir(here)
+        os.kill(os.getpid(), signal.SIGTERM)
+    monkeypatch.setattr("chb.book.Book.collect", kill)
+    with pytest.raises(SystemExit) as e:
+        clash(add(TWO, SAME), add(ONE, SAME))
+    assert e.value.code == 128 + signal.SIGTERM and os.listdir(here) == []
+    assert signal.getsignal(signal.SIGTERM) == before
 
 
 def test_a_conflict_names_the_file(clash):
