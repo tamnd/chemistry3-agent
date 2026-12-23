@@ -1,4 +1,0 @@
-- Changed: `\qty{16132}{kg}` prints 16,132 kg in English. Vietnamese keeps the thin space, 16 132 kg, and so do the constants of `\const` and the groups after the point.
-- Added: The warning W009 for a large number of an English page in another form: "14 400" in place of 14,400, or "1,300" in place of 1300.
-- Fixed: `chb check` reads a typed `14{,}400` as 14400, not as 14.4, and takes `14{,}400` in the display mathematics of English and `14\,400` in Vietnamese as the same number.
-- Fixed: `chb check` gives no U008 for a round number with no unit, as "one in 100,000", which is no standard pressure.
