@@ -1,6 +1,6 @@
 [project]
 name = "chb"
-version = "0.1.13"
+version = "0.1.14"
 description = "The builder of Chemistry 3.0: checks the source of the handbook and writes its volumes as PDF and EPUB"
 readme = "README.md"
 requires-python = ">=3.14"
