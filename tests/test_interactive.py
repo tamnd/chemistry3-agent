@@ -134,6 +134,16 @@ def test_a_model_that_misses_a_check_is_a_fault(tmp_path):
         for w in ("the start values", "check 1")]
 
 
+def test_a_say_key_that_yaml_reads_as_false_names_the_cause(tmp_path):
+    """The key `off` became false, and the message named a key "False" that is not in the file."""
+    text = GOOD.replace("checks:", 'say:\n  off: {en: "a", vi: "b"}\nchecks:').replace("{x: 6}", "{x: 6, say: off}")
+    figure(tmp_path / "interactive", "lamp", text)
+    figure(tmp_path / "interactive", "quoted", text.replace("off", '"off"'))
+    _, faults = interactive.registry(str(tmp_path))
+    cause = "YAML reads off, no and false as false, not as a text: write the word in quotes, or another name"
+    assert len(faults) == 2 and all("lamp" in f and f.endswith(cause) for f in faults)
+
+
 @needs_node
 @pytest.mark.parametrize("lang", ["en", "vi"])
 def test_the_figures_draw_what_gen_py_draws(lang):

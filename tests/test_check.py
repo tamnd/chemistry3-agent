@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import glob
 import json
 import os
 import shutil
@@ -581,6 +582,24 @@ def test_a_check_with_nothing_changed_takes_its_results_from_the_store(handbook,
     monkeypatch.setenv("CHB_NO_CHECK_CACHE", "1")
     check(Book(root))
     assert calls == [1, 1]
+
+
+def test_the_check_of_the_text_alone(handbook):
+    """chb check --text gives each fault and warning of the whole check but those that need the pictures, a comment
+    that allows one of these is no warning, and its result is not taken for the result of the whole check."""
+    from chb import check as chk
+    sets = "content/Y1-counting/01-small-numbers/01-sets.md"
+    root = handbook()
+    with open(os.path.join(root, sets), "a", encoding="utf-8") as f:
+        f.write("\nThis is very simple.\n\n<!-- chb:allow F007 the labels are small for a reason -->\n\nText.\n")
+    os.remove(glob.glob(os.path.join(root, "figs", "Y1", "*.svg"))[0])
+    alone = check(Book(root), ["Y1"], pictures=False)
+    whole = check(Book(root), ["Y1"])
+    faults = {(d.code, d.path, d.line) for d in whole}
+    assert "F003" in {c for c, _, _ in faults} and ("S004", sets) in {(c, f) for c, f, _ in faults}
+    text = {(d.code, d.path, d.line) for d in alone}
+    assert "W002" in {c for c, _, _ in text}
+    assert text == {x for x in faults if x[0] not in (*chk.PICTURE_CODES, "S004")}
 
 
 def test_the_style_of_a_file_that_did_not_change_comes_from_the_store(handbook, monkeypatch):

@@ -258,6 +258,55 @@ def test_no_doubled_kind_word(handbook, text):
     assert [d for d in check(Book(root)) if d.code == "R011"] == []
 
 
+SISTERS = {
+    "en": [
+        ("What is $1/2 + 1/3$? (math3:S5, Chapter 6)",
+         "What is $1/2 + 1/3$? (Volume S5 of Mathematics 3.0, Chapter 6)"),
+        ("Volume math3:N1, Chapter 7, says so.", "Volume N1 of Mathematics 3.0, Chapter 7, says so."),
+        ("Volume math3:N4 of Math 3.0 is planned.", "Volume N4 of Mathematics 3.0 is planned."),
+        ("The school volume math3:S18 of Math 3.0 begins.", "The school volume S18 of Mathematics 3.0 begins."),
+        ("The planned volume math3:N2 has it.", "The planned volume N2 of Mathematics 3.0 has it."),
+        ("The proof is in math3:N1.", "The proof is in Volume N1 of Mathematics 3.0."),
+        ("Volume physics3:S9 has the density.", "Volume S9 of Physics 3.0 has the density."),
+        ("(math3:S23, Chapter 1), (math3:A1, Chapter 2)",
+         "(Volume S23 of Mathematics 3.0, Chapter 1), (Volume A1 of Mathematics 3.0, Chapter 2)"),
+        ("| areas | math3:N1 |", "| areas | Volume N1 of Mathematics 3.0 |"),
+        ("The code `math3:N1` and `volume physics3:S9` stay.", "The code `math3:N1` and `volume physics3:S9` stay."),
+        ("See [it](https://example.org/math3:N1) here.", "See [it](https://example.org/math3:N1) here."),
+    ],
+    "vi": [
+        ("Tập math3:N1, Chương 7, nói thế.", "Tập N1 của Math 3.0, Chương 7, nói thế."),
+        ("Nó ở tập math3:A1 của Math 3.0.", "Nó ở tập A1 của Math 3.0."),
+        ("Ở tập phổ thông math3:S18 của Math 3.0 có nó.", "Ở tập phổ thông S18 của Math 3.0 có nó."),
+        ("Phần ấy nằm ở math3:N1.", "Phần ấy nằm ở tập N1 của Math 3.0."),
+        ("Bằng bao nhiêu? (math3:S5, Chương 6)", "Bằng bao nhiêu? (Tập S5 của Math 3.0, Chương 6)"),
+        ("Tập physics3:S9 nói về nó.", "Tập S9 của Physics 3.0 nói về nó."),
+        ("Mã `math3:N1` vẫn thế.", "Mã `math3:N1` vẫn thế."),
+    ]}
+
+
+@pytest.mark.parametrize("lang, source, printed", [(lang, *c) for lang, cases in SISTERS.items() for c in cases])
+def test_the_code_of_a_volume_of_a_sister_project_is_words(handbook, lang, source, printed):
+    """The source keeps the code math3:N1, and the reader gets the words, once each."""
+    book = Book(handbook(), lang)
+    conv = book.converter(book.volume("Y1"))
+    assert conv.inline(source) == printed
+
+
+def test_english_text_in_a_translated_book_has_english_words(handbook):
+    book = Book(handbook(), "vi")
+    conv = book.converter(book.volume("Y1"))
+    conv.text_lang = "en"
+    assert conv.inline("Volume math3:N1 has it.") == "Volume N1 of Mathematics 3.0 has it."
+
+
+def test_a_sister_volume_in_a_title_and_in_a_table(handbook):
+    md = md_of(handbook({SETS: page("Sets", "| What | Where |\n|---|---|\n| areas | (math3:N1, Chapter 10) |\n\n"
+                                            "### What math3:N1 has\n\nText.")}))
+    assert "| areas | (Volume N1 of Mathematics 3.0, Chapter 10) |" in md
+    assert "What Volume N1 of Mathematics 3.0 has" in md and "math3:" not in md
+
+
 def test_a_citation_needs_its_work(handbook):
     root = handbook({PAIRS: page("Pairs", "As [@nobody2020] says.")})
     assert ("R005", PAIRS, 5) in codes(root)

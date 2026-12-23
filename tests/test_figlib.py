@@ -320,6 +320,38 @@ def test_scan_finds_decorated_figures(tmp_path):
     assert figs.known(root, "T1") >= {"t1-pair", "t1-lone"}
 
 
+def test_known_reads_the_programs_again_only_after_a_change(tmp_path, monkeypatch):
+    root, scans, programs = book(tmp_path), [], figs.programs
+    monkeypatch.setattr(figs, "programs", lambda *a: scans.append(a) or programs(*a))
+    for _ in range(3):
+        assert figs.known(root, "T1") == {"t1-pair", "t1-lone", "t1-old"}
+    assert len(scans) == 1
+    write(root, {"figs/T1/t1-new.py": "def tikz():\n    return ''\n"})           # a new program
+    assert "t1-new" in figs.known(root, "T1")
+    write(root, {"figs/T1/t1-figs.py": PROG.replace("t1-lone", "t1-alone")})      # a changed one
+    assert figs.known(root, "T1") == {"t1-pair", "t1-alone", "t1-old", "t1-new"}
+    os.remove(os.path.join(root, "figs/T1/t1-old.py"))                            # one that is gone
+    assert figs.known(root, "T1") == {"t1-pair", "t1-alone", "t1-new"}
+    assert len(scans) == 4 and figs.known(root, "T2") == set()
+
+
+def test_the_programs_of_one_name_and_no_helper(tmp_path, monkeypatch):
+    root = book(tmp_path)
+    write(root, {"figs/T1/t1-kit.py": "X = 1\n", "figs/T1/_t1.py": "import t1kit\n",
+                 "figs/T1/t1-file.py": "print('t1-pair')\n", "figs/T1/t1kit.py": "Y = 't1-pair'\n",
+                 "figs/T2/t2-one.py": "import t1kit\ndef tikz():\n    return ''\n"})
+    every = {p.name for p in figs.programs(root, "T1")}
+    assert every == {"t1-pair", "t1-lone", "t1-old", "t1-kit", "t1-file"}      # t1kit is imported, t1-kit is not
+    for only in ("t1-pair", "t1-", "kit", "old", "none"):
+        assert {p.name for p in figs.programs(root, "T1", only)} == {n for n in every if only in n}
+    # with --only, a volume with no such figure is not drawn, so one volume needs no pool of processes
+    monkeypatch.setattr(figs, "run_volumes", lambda *a, **k: 1 / 0)
+    seen = []
+    monkeypatch.setattr(figs, "run_volume", lambda root, code, *a, **k: seen.append(code) or (0, []))
+    assert figs.run(root, "all", "t1-lone", 4) == (0, []) and seen == ["T1"]
+    assert figs.run(root, "all", "none", 4) == (0, []) and seen == ["T1"]
+
+
 def test_scan_decorator_on_several_lines(tmp_path):
     prog = ('from chb.figlib import HALF, figure\n\n\n'
             '@figure("t1-long", size=(HALF, 1),\n'
@@ -901,9 +933,10 @@ def test_the_pictures_of_a_volume_go_in_documents_of_at_most_chunk():
     items = list(range(294))
     docs = figs.chunks(items, 2)
     assert [len(d) for d in docs] == [30] * 9 + [24] and sum(docs, []) == items
-    assert [len(d) for d in figs.chunks(items, 16)] == [19] * 15 + [9]
-    assert [len(d) for d in figs.chunks(list(range(40)), 4)] == [10] * 4
-    assert [len(d) for d in figs.chunks(list(range(20)), 8)] == [8, 8, 4]       # MIN_CHUNK
+    assert [len(d) for d in figs.chunks(items, 16)] == [25] * 11 + [19]                  # MIN_CHUNK
+    assert [len(d) for d in figs.chunks(items[:112], 4)] == [28] * 4
+    assert [len(d) for d in figs.chunks(items[:50], 10)] == [25, 25]
+    assert figs.chunks(items[:20], 8) == [items[:20]]
     assert figs.chunks(list(range(5)), 4) == [list(range(5))]
     assert figs.chunks(list(range(5)), 0) == [list(range(5))]
 

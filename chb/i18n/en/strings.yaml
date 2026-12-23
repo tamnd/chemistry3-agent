@@ -88,6 +88,16 @@ ref.unnumbered: "{word} in Section {section}"
 ref.open: "{word} ({name})"
 ref.open_section: "{word} “{name}”"
 
+# a volume of a sister project, whose code the source writes as math3:N1. sister.said has the words, with | between
+# them, that a sentence can have before the code itself ("volume math3:N1"), and sister.of the word between the code
+# and the name of the series ("math3:N1 of Math 3.0")
+sister.volume: Volume {name}
+sister.name: "{code} of {series}"
+sister.math3: Mathematics 3.0
+sister.physics3: Physics 3.0
+sister.said: volume
+sister.of: of
+
 cite.two: "{first} and {second}"
 cite.many: "{first} et al."
 cite.ordinal: "{number}{suffix, select, st {st} nd {nd} rd {rd} other {th}}"

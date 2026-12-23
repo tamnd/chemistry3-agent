@@ -328,6 +328,7 @@ def _pages_store(tmp_path_factory, monkeypatch):
     monkeypatch.setenv("CHB_PANDOC_DIR", str(tmp_path_factory.mktemp("pandoc")))      # never the store of the user
     monkeypatch.setenv("CHB_FIG_DIR", str(tmp_path_factory.mktemp("figstore")))
     monkeypatch.setenv("CHB_BOOK_DIR", str(tmp_path_factory.mktemp("bookstore")))
+    monkeypatch.setenv("CHB_CACHE_MB", "0")           # no test trims the caches of the user
     monkeypatch.setenv("CHB_CHECK_DIR", str(tmp_path_factory.mktemp("check")))
     monkeypatch.setenv("CHB_TEX_DIR", str(tmp_path_factory.mktemp("tex")))
     monkeypatch.setenv("CHB_SITE_CHECK_DIR", str(tmp_path_factory.mktemp("sitecheck")))

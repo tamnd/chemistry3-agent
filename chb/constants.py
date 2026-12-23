@@ -34,9 +34,8 @@ import os
 import re
 from dataclasses import dataclass
 
-import yaml
-
 from . import dims, registry
+from . import yamls as yaml
 
 # U001 to U008 and N001 to N003: warnings while the writers convert the text, faults from chb v0.2.0 on
 UNITS_ARE_FAULTS = False

@@ -139,25 +139,47 @@ def _kinds(text: str) -> dict[str, str]:
     return out
 
 
-def programs(root: str, code: str = "all") -> list[Program]:
+def programs(root: str, code: str = "all", only: str = "") -> list[Program]:
+    """The figures of volume `code`. With `only`, those with this text in the name: a program that has the text
+    neither in its file name nor in its lines is not read further, and no helper is parsed for it."""
     out = []
     for d in sorted(glob.glob(os.path.join(root, "figs", "*"))):
         c = os.path.basename(d)
         if not os.path.isdir(d) or (code != "all" and c not in code.split(",")):
             continue
         files = sorted(glob.glob(os.path.join(d, "*.py")))
-        imported = set().union(*(_imports(f) for f in files)) if files else set()
+        imported = None
         for f in files:
             name = os.path.basename(f)[:-3]
-            if name.startswith("_") or (name in imported and not PROGRAM.search(open(f, encoding="utf-8").read())):
-                continue                    # a helper module of the folder, not a figure
-            out += scan(f, c)
+            if name.startswith("_"):
+                continue
+            text = open(f, encoding="utf-8").read()
+            if only and only not in name and only not in text:
+                continue
+            if not PROGRAM.search(text):
+                if imported is None:
+                    imported = set().union(*(_imports(x) for x in files))
+                if name in imported:
+                    continue                    # a helper module of the folder, not a figure
+            out += [p for p in scan(f, c) if only in p.name]
     return out
 
 
-def known(root: str, code: str) -> set[str]:
-    """The names of the figures of volume `code`."""
-    return {p.name for p in programs(root, code)}
+_KNOWN: dict[tuple[str, str], tuple[list, frozenset[str]]] = {}
+
+
+def known(root: str, code: str) -> frozenset[str]:
+    """The names of the figures of volume `code`. The reader of the text asks for each figure block, and a volume can
+    have hundreds of figures in shared modules, so the names stay in memory until a program of the volume is new, gone
+    or changed (its time and its size)."""
+    state = []
+    for f in sorted(glob.glob(os.path.join(root, "figs", code, "*.py"))):
+        st = os.stat(f)
+        state.append((f, st.st_mtime_ns, st.st_size))
+    kept = _KNOWN.get((root, code))
+    if not kept or kept[0] != state:
+        kept = _KNOWN[root, code] = state, frozenset(p.name for p in programs(root, code))
+    return kept[1]
 
 
 def cache_dir(root: str, code: str) -> str:
@@ -216,12 +238,13 @@ def to_store(base: str, key: str) -> None:
     """Keep the drawing base.pdf/.svg/.png under its stamp in the store (once; a failure to write is no fault)."""
     d = os.path.join(store_dir(), key[:2], key)
     have = [e for e in FIG_EXTS if os.path.exists(base + e)]
-    if os.path.isdir(d):
+    if any(os.path.exists(os.path.join(d, "fig" + e)) for e in (".pdf", ".png")):
         with contextlib.suppress(OSError):
             os.utime(d)      # in use: the prune keeps it
         return
     if not have:
         return
+    shutil.rmtree(d, ignore_errors=True)        # a folder that lost its files: from_store() cannot use it
     try:
         os.makedirs(os.path.dirname(d), exist_ok=True)
         tmp = tempfile.mkdtemp(prefix=".new-", dir=os.path.dirname(d))
@@ -475,8 +498,13 @@ def read_files(root: str, code: str) -> dict[str, bytes]:
     """The files outside figs/ that the programs of a volume read, with their sha256: data_files(), and the tables of
     the elements, of thermo/ and of substances/ that a program names. The checks that keep a result of the programs
     of a volume have them in the key."""
+    return read_files_of(root, programs(root, code))
+
+
+def read_files_of(root: str, progs: list[Program]) -> dict[str, bytes]:
+    """read_files() for some programs."""
     out: set[str] = set()
-    for p in programs(root, code):
+    for p in progs:
         out.update(data_files(p), data_files(p, every=True))
         words = frozenset().union(*(_strings(f) for f in [p.path, *helpers(p)]))
         if "elements.yaml" in words and os.path.isfile(os.path.join(root, "elements.yaml")):
@@ -612,7 +640,8 @@ def _load(path: str, code: str):
 
 
 CHUNK = 30        # the most pictures in one document of tectonic
-MIN_CHUNK = 8     # the fewest when there are more: each run of tectonic loads the fonts again, a few seconds
+MIN_CHUNK = 25    # the fewest when there are more: a run of tectonic takes 1.9 s of the processor before the first
+                  # picture and 0.15 s for each one, so 50 pictures in 7 documents take twice the time of 2 documents
 _SLOTS = None     # the runs of tectonic and pdftocairo at once over all the processes of run_volumes, or None
 TIKZ = "the TikZ figures"   # what needs tectonic, pdfseparate and pdftocairo, in the message of a missing tool
 
@@ -1235,6 +1264,10 @@ def run(root: str, code: str = "all", only: str = "", jobs: int = 0, force: bool
     one volume, or jobs=1, draws in this process. `jobs` 0 is fig_jobs()."""
     jobs = jobs or fig_jobs()
     codes = volume_codes(root, code)
+    if only and len(codes) > 1:     # no process for a volume with no such figure
+        codes = [c for c in codes if programs(root, c, only)]
+        if not codes:
+            return 0, []
     if jobs > 1 and len(codes) > 1:
         return run_volumes(root, codes, only, jobs, force, lang)
     if len(codes) > 1:
@@ -1321,10 +1354,10 @@ def run_volume(root: str, code: str, only: str = "", jobs: int = 0, force: bool 
 def _run_volume(root: str, code: str, only: str, jobs: int, force: bool) -> tuple[int, list[str]]:
     tikz: dict[str, list[tuple[Program, str]]] = {}
     drawn, failed = 0, []
-    used = uses(root, code)
+    progs = programs(root, code, only)
+    used = uses(root, code) if progs else {}
     loaded: dict[str, tuple] = {}
     alts: dict[str, str] = {}
-    progs = [p for p in programs(root, code) if not only or only in p.name]
     for p in progs:
         base = os.path.join(cache_dir(root, p.code), p.name)
         if not force and current(root, p):
@@ -1420,9 +1453,7 @@ def run_lang(root: str, lang: str, code: str = "all", only: str = "", jobs: int 
     drawn, failed = 0, []
     loaded: dict[str, tuple] = {}
     sides: list[Program] = []
-    for p in programs(root, code):
-        if only and only not in p.name:
-            continue
+    for p in programs(root, code, only):
         side = i18n.sidecar(root, folder, p.path)
         base = os.path.join(cache_dir(root, p.code), f"{p.name}.{folder}")
         if not os.path.exists(side):

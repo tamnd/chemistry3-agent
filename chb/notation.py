@@ -48,8 +48,7 @@ import os
 import re
 from dataclasses import dataclass, field
 
-import yaml
-
+from . import yamls as yaml
 from .md import _FENCE, _flip, label_id
 
 _HEADER = re.compile(r"^\|\s*Symbol\s*\|\s*Meaning\s*\|\s*Section\s*\|\s*$")

@@ -27,8 +27,7 @@ import os
 import re
 from dataclasses import dataclass
 
-import yaml
-
+from . import yamls as yaml
 from .style import Fault, front_end
 
 HERE = os.path.dirname(os.path.abspath(__file__))

@@ -39,9 +39,8 @@ import time
 import traceback
 from concurrent.futures import ThreadPoolExecutor
 
-import yaml
-
-from . import __version__, molecule, publish, release, roadmap, rules, website
+from . import __version__, kept, molecule, publish, release, roadmap, rules, website
+from . import yamls as yaml
 from .chem import substances
 from .paths import ASSETS, HERE
 
@@ -186,11 +185,12 @@ def cmd_check(args) -> int:
         return 1 if faults else 0
     book = load(args)
     diags = check(book, None if args.volume == "all" else [v.code for v in pick(book, args.volume)],
-                  web_pages=not args.no_web)
+                  web_pages=not args.no_web, pictures=not args.text)
     if args.changed_since:
         from . import onmain
         diags = onmain.mark(book.root, diags, args.changed_since, {v.code for v in book.volumes},
-                            ["--lang", args.lang, *(["--no-web"] if args.no_web else [])])
+                            ["--lang", args.lang, *(["--no-web"] if args.no_web else []),
+                             *(["--text"] if args.text else [])])
     if args.summary:
         print(summary(diags))
     else:
@@ -273,6 +273,7 @@ def cmd_figs(args) -> int:
     if args.index:
         for path in figs.write_index(root, args.volume):
             print(f"index: {os.path.relpath(path, root)}", file=sys.stderr)
+    kept.trim()
     return 1 if failed else 0
 
 
@@ -659,6 +660,9 @@ def main(argv=None) -> int:
     c.add_argument("--lang", default="en", help="check the translation into this language (as vi) instead of English")
     c.add_argument("--no-web", action="store_true", help="skip the dry run of the web reader (P001), which takes "
                    "pandoc and about 5 seconds a volume")
+    c.add_argument("--text", action="store_true", help="check the text alone, in a fraction of the time: leave out "
+                   "the checks that read the pictures, the programs that draw them or the page counts (B001, B002, "
+                   "F003, F004, F007 to F010, I006, K006 and P001)")
     c.add_argument("--changed-since", default="", metavar="BASE", help="for the check of a pull request: a fault "
                    "that the commit BASE has too, in a volume that the change does not touch, is printed as already "
                    "on main and does not stop the check")
