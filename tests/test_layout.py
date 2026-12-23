@@ -253,5 +253,17 @@ def test_a_box_with_a_piece_higher_than_the_page_stops_the_build(tmp_path):
     assert text.count("a box runs") == 1 and "over the foot of page" in text
 
 
+@tex
+def test_a_box_that_fits_when_its_space_shrinks_is_no_fault(tmp_path):
+    """The space between the paragraphs of a full page shrinks. Then all lines are printed, and the build goes on."""
+    body = ("\\clearpage Top.\\par\n\\begin{chbpitfall}{Pit}\nC0L0x line.\\par\\nobreak"
+            "\\rule{1cm}{.6\\textheight}\\par\\nobreak\\vskip.4\\textheight minus.2\\textheight"
+            "\\nobreak C0L1x line.\\par\n"
+            + "".join(f"C0L{i}x line.\\par\n" for i in range(2, 9)) + "\\end{chbpitfall}\n")
+    pages(tmp_path, body)
+    assert below(tmp_path, [f"C0L{i}x" for i in range(9)]) == []
+    assert latex.lost_lines((tmp_path / "t.log").read_text(encoding="utf-8", errors="replace")) == ""
+
+
 def test_a_stray_sign_of_tikz_is_no_empty_box():
     assert latex.missing_letters("Missing character: There is no ; in font nullfont!\n") == []
