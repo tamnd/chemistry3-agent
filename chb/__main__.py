@@ -175,6 +175,15 @@ def print_diags(diags, fmt: str):
 def cmd_check(args) -> int:
     from .check import check, counts
     from .diag import ON_MAIN, summary
+    if args.merged:
+        from . import merged
+        book = load(args)
+        diags = merged.check(book.root, args.merged, {v.code for v in book.volumes})
+        print_diags(diags, args.format)
+        faults, old = counts(diags)[0], sum(d.level == ON_MAIN for d in diags)
+        print(f"{faults} faults of the labels, the references and the concepts after a merge with {args.merged}"
+              + (f"; {old} already there without this change" if old else ""), file=sys.stderr)
+        return 1 if faults else 0
     book = load(args)
     diags = check(book, None if args.volume == "all" else [v.code for v in pick(book, args.volume)],
                   web_pages=not args.no_web)
@@ -653,6 +662,9 @@ def main(argv=None) -> int:
     c.add_argument("--changed-since", default="", metavar="BASE", help="for the check of a pull request: a fault "
                    "that the commit BASE has too, in a volume that the change does not touch, is printed as already "
                    "on main and does not stop the check")
+    c.add_argument("--merged", default="", metavar="BASE", help="only this fast check, before a merge: the faults of "
+                   "the labels, the references and the concepts (R and C) that HEAD and BASE have together, as two "
+                   "equal labels; it reads commits and not the files with no commit")
     c.add_argument("--strict", action="store_true", help="stop when this chb is not the release that EDITION pins "
                    "(also when CI is set)")
     b = sub.add_parser("build", parents=[common], help="write the PDF and the EPUB of each volume")
