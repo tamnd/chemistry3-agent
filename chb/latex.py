@@ -426,12 +426,17 @@ _SHIPPED = re.compile(r"(?<![\w\]\\])\[(\d+)(?=[\]\s{<])")
 FOOT = 0.95 * 72.27 * 65536        # the lower margin of chemistry3.sty, in sp
 
 
-def lost_safety(log: str) -> str:
-    """The safety boxes whose last line is under the text area of its page, as a message, or "". A box that runs over
-    the foot of the page loses lines in print, and a reader does not see that a safety rule is missing. The place of
-    the last line comes from \\chbsafetyend of chemistry3.sty: the page and the height over the lower edge."""
-    bad = [page for page, y in re.findall(r"^chbsafety (-?\d+) (-?\d+)", log, re.M) if int(y) < FOOT - 4 * 65536]
-    return "\n".join(f"a safety box runs over the foot of page {p}: its last lines are lost in print" for p in bad)
+def lost_lines(log: str) -> str:
+    """The boxes that run over the foot of the page, as a message, or "". Such a box loses lines in print or covers the
+    footer, and a reader does not see that a safety rule is missing. chemistry3.sty writes two kinds of lines into the
+    log: \\chbsafetyend the page and the height of the last line of each safety box over the lower edge, and
+    \\tcb@setbox the page of a part of any box that is higher than its room."""
+    safety = [p for p, y in re.findall(r"^chbsafety (-?\d+) (-?\d+)", log, re.M) if int(y) < FOOT - 4 * 65536]
+    boxes = re.findall(r"^chbboxover (-?\d+) ([\d.]+)pt", log, re.M)
+    out = [f"a safety box runs over the foot of page {p}: its last lines are lost in print" for p in safety]
+    out += [f"a box runs {float(h):.0f} pt over the foot of page {p}: lines of it are covered or lost"
+            for p, h in boxes]
+    return "\n".join(out)
 
 
 def missing_letters(log: str) -> list[dict]:
@@ -536,7 +541,7 @@ def compile_pdf(book: Book, vol: Volume, outdir: str, seed: str = "", record: bo
             log = f.read()
         if lost := missing_letters(log):
             info["missing_letters"] = lost
-        if text := lost_safety(log):
+        if text := lost_lines(log):
             info["ok"] = False
             info["error"] = "\n".join(x for x in (info.get("error"), text) if x)
     pdfp = os.path.join(outdir, "main.pdf")
