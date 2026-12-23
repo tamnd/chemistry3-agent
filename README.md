@@ -46,6 +46,7 @@ chb figs --count --volume P2                       # the figures of each chapter
 chb number --volume M1                             # list the labels with their numbers
 chb i18n status --lang vi --files                  # the state of the Vietnamese translation, file by file
 chb check --lang vi --volume S1                    # the checks of the Vietnamese files of S1
+chb check --changed-since origin/main              # as the CI of a pull request: a fault that main has too does not stop it
 chb build --volume S1 --lang vi                    # build/S1-pushes-and-pulls-<version>-vi.pdf and .epub
 chb figs --volume S14 --lang vi                    # draw the figures of S14 with the Vietnamese labels of i18n/vi/figs/
 chb rules --check docs/quality.md                  # the table of the rules in docs/quality.md is the list of chb
@@ -188,6 +189,8 @@ A comment on the line before a problem allows it, with a reason:
 ```
 
 A comment with no reason is a fault, and a comment that allows nothing is a warning. `chb check --allowed` lists the allowances that were used.
+
+`chb check --changed-since BASE` is for the CI of a pull request. It checks the whole book and prints each fault, but a fault that the commit BASE has too does not stop it: the line says "fault already on main". A fault counts as always when its file is in a volume that the pull request changes, when the pull request changes that file or `EDITION`, and when BASE does not have the same fault, so a removed label that another volume uses and a changed helper or data file that makes a picture of another volume old still stop the pull request. To know this, chb checks BASE again, for the volumes of these faults only, and only when there is such a fault. BASE has to be in the clone. Main and a release run the check without the option.
 
 `chb check --lang` does not run the checks of the units (U), the computed examples (N) and Lean (L), because a translation keeps the mathematics of its English file. So a translated file can keep the comment of its English file for such a code. The comment is a warning only when the English file has no comment for the code.
 
