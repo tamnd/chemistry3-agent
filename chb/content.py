@@ -23,8 +23,7 @@ import os
 import re
 from dataclasses import dataclass, field
 
-import yaml
-
+from . import yamls as yaml
 from .diag import Diags
 
 LEVELS = ("elementary", "middle", "high", "undergraduate", "graduate", "research")

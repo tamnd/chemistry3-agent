@@ -43,9 +43,8 @@ import re
 from collections import Counter
 from dataclasses import dataclass, field
 
-import yaml
-
 from .. import registry
+from .. import yamls as yaml
 from ..blocks import KITS
 from . import formula as chem
 
@@ -261,7 +260,7 @@ def load(root: str, say=lambda path, line, msg: None) -> list[Substance]:
             say(path, 0, "a file of substances has one letter as its name, as substances/a.yaml")
         try:
             with open(os.path.join(root, path), encoding="utf-8") as f:
-                node = yaml.compose(f, Loader=yaml.SafeLoader)
+                node = yaml.compose(f)
         except yaml.YAMLError as e:
             mark = getattr(e, "problem_mark", None)
             say(path, mark.line + 1 if mark else 0, f"it is no YAML: {getattr(e, 'problem', None) or e}")
@@ -561,7 +560,7 @@ def _elements(root: str, diags) -> dict[str, dict]:
         return {}
     try:
         with open(full, encoding="utf-8") as f:
-            node = yaml.compose(f, Loader=yaml.SafeLoader)
+            node = yaml.compose(f)
         rows = [(x.start_mark.line + 1, _plain(x, path, lambda *a: None)) for x in node.value]
         table = {str(e["symbol"]): (line, e) for line, e in rows}
         keys = ("name_en", "name_vi_element", "name_vi_compound")

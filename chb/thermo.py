@@ -58,9 +58,8 @@ from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from fractions import Fraction
 
-import yaml
-
 from . import dims, registry
+from . import yamls as yaml
 from .chem import formula as chem
 from .content import Volume
 from .diag import Diags

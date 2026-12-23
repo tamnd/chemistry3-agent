@@ -216,12 +216,13 @@ def to_store(base: str, key: str) -> None:
     """Keep the drawing base.pdf/.svg/.png under its stamp in the store (once; a failure to write is no fault)."""
     d = os.path.join(store_dir(), key[:2], key)
     have = [e for e in FIG_EXTS if os.path.exists(base + e)]
-    if os.path.isdir(d):
+    if any(os.path.exists(os.path.join(d, "fig" + e)) for e in (".pdf", ".png")):
         with contextlib.suppress(OSError):
             os.utime(d)      # in use: the prune keeps it
         return
     if not have:
         return
+    shutil.rmtree(d, ignore_errors=True)        # a folder that lost its files: from_store() cannot use it
     try:
         os.makedirs(os.path.dirname(d), exist_ok=True)
         tmp = tempfile.mkdtemp(prefix=".new-", dir=os.path.dirname(d))
@@ -475,8 +476,13 @@ def read_files(root: str, code: str) -> dict[str, bytes]:
     """The files outside figs/ that the programs of a volume read, with their sha256: data_files(), and the tables of
     the elements, of thermo/ and of substances/ that a program names. The checks that keep a result of the programs
     of a volume have them in the key."""
+    return read_files_of(root, programs(root, code))
+
+
+def read_files_of(root: str, progs: list[Program]) -> dict[str, bytes]:
+    """read_files() for some programs."""
     out: set[str] = set()
-    for p in programs(root, code):
+    for p in progs:
         out.update(data_files(p), data_files(p, every=True))
         words = frozenset().union(*(_strings(f) for f in [p.path, *helpers(p)]))
         if "elements.yaml" in words and os.path.isfile(os.path.join(root, "elements.yaml")):

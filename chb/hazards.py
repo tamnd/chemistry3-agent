@@ -60,8 +60,7 @@ import os
 import re
 from dataclasses import dataclass, field
 
-import yaml
-
+from . import yamls as yaml
 from .blocks import KITS, SLUG, YES
 from .content import LEVELS
 

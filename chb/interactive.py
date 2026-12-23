@@ -30,9 +30,8 @@ import subprocess
 from dataclasses import dataclass, field
 from functools import lru_cache
 
-import yaml
-
 from . import wasm
+from . import yamls as yaml
 from .paths import asset
 
 FOLDER = "interactive"          # the moving figures of a handbook, beside content/ and figs/
@@ -84,6 +83,14 @@ def _text(value, where: str, faults: list[str]) -> dict[str, str]:
         if "<" in rest or ">" in rest:
             faults.append(f"{where} ({lang}) may hold only <var>, <sub>, <sup>, <i>, <b> and <em>")
     return out
+
+
+def _yaml_word(value) -> str:
+    """The cause, for a name that YAML did not read as a text."""
+    if isinstance(value, bool):
+        words = "on, yes and true" if value else "off, no and false"
+        return f". YAML reads {words} as {str(value).lower()}, not as a text: write the word in quotes, or another name"
+    return ""
 
 
 def _number(value) -> bool:
@@ -161,7 +168,8 @@ def _load(folder: str, text: str, code: str) -> tuple[Figure | None, tuple[str, 
         say = {}
     for key, text in say.items():
         if not NAME.match(str(key)):
-            faults.append(f"{where}/figure.yaml: the say key {key} is lower case letters, digits and hyphens")
+            faults.append(f"{where}/figure.yaml: the say key {key} is lower case letters, digits and hyphens"
+                          + _yaml_word(key))
         fig.say[str(key)] = _text(text, f"{where}/figure.yaml: say {key}", faults)
     checks = data.get("checks") or []
     if not checks:
@@ -175,7 +183,7 @@ def _load(folder: str, text: str, code: str) -> tuple[Figure | None, tuple[str, 
         if set(c["in"]) - keys:
             faults.append(f"{w}: in: names no input {', '.join(sorted(set(c['in']) - keys))}")
         if "say" in c["out"] and c["out"]["say"] not in fig.say:
-            faults.append(f"{w}: the say key {c['out']['say']} is not in say:")
+            faults.append(f"{w}: the say key {c['out']['say']} is not in say:" + _yaml_word(c["out"]["say"]))
         fig.checks.append(c)
     if "sim" in data:
         if isinstance(data["sim"], str) and wasm.CODE.match(data["sim"]):

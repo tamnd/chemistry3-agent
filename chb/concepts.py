@@ -32,8 +32,7 @@ import os
 import re
 from dataclasses import dataclass, field
 
-import yaml
-
+from . import yamls as yaml
 from .diag import Diags
 
 ID = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")

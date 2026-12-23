@@ -46,9 +46,8 @@ import unicodedata
 from collections import Counter
 from dataclasses import dataclass
 
-import yaml
-
 from . import constants, content, dims, languages
+from . import yamls as yaml
 from .concepts import norm
 from .diag import Diags
 from .index import _BOLD, mask

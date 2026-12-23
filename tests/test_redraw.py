@@ -83,6 +83,23 @@ def test_a_change_of_a_helper_that_does_not_reach_the_drawing_is_a_warning(root,
         assert new != old and re.sub('"sha256": "[0-9a-f]+"', "", new) == re.sub('"sha256": "[0-9a-f]+"', "", old)
 
 
+def test_the_same_drawing_is_kept(root, monkeypatch):
+    """O1 had 345 old records, and each check drew the 345 pictures again."""
+    drawn = []
+    real = redraw._run
+    monkeypatch.setattr(redraw, "_run", lambda r, c, names, *a: drawn.append(sorted(names)) or real(r, c, names, *a))
+    write(root, {"figs/Y1/_y1.py": "SIDE = 2\nOTHER = 3\n"})
+    old = [(p, "") for p in figs.programs(root, "Y1")]
+    first = redraw.look(root, old)
+    assert first == redraw.look(root, old) and drawn == [["y1-dots", "y1-plot"]]
+    assert all(f.same for f in first.values())
+    write(root, {"figs/Y1/y1-plot.py": PLOT.replace("[0, 1]", "[0, 9]")})
+    for n in (2, 3):            # another drawing is drawn again each time
+        out = redraw.look(root, old)
+        assert out["y1-plot", ""].other and out["y1-dots", ""].same
+        assert len(drawn) == n and drawn[-1] == ["y1-plot"]
+
+
 def test_a_change_of_a_helper_that_changes_the_drawing_is_a_fault(root, capsys):
     was = text(root, "figs/Y1/y1-dots.svg")
     write(root, {"figs/Y1/_y1.py": "SIDE = 2.01\n"})

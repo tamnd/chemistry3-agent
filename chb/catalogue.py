@@ -13,7 +13,7 @@ import glob
 import os
 import re
 
-import yaml
+from . import yamls as yaml
 
 WHY = re.compile(r"^\*\*Why read it\.\*\*\s*(.+)$")
 HEAD = re.compile(r"^### ([A-Z][0-9]+) ")

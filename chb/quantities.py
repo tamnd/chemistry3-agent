@@ -45,9 +45,8 @@ import os
 import re
 from dataclasses import dataclass, field
 
-import yaml
-
 from . import constants, dims, notation, registry, thermo
+from . import yamls as yaml
 from .concepts import closure
 from .content import Volume
 from .diag import Diags

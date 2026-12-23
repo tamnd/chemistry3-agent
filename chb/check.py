@@ -82,6 +82,7 @@ from . import (
     constants,
     examples,
     figbar,
+    kept,
     languages,
     lean,
     notation,
@@ -330,12 +331,44 @@ def _moving(book: Book, diags: Diags):
     mine = set(os.listdir(os.path.join(book.root, interactive.FOLDER)))
     figs, faults = interactive.registry(book.root)
     local = {n: f for n, f in figs.items() if not f.folder.startswith(interactive.shipped())}
-    for msg in faults + (interactive.check_models(local) or []):
+    key = _models_key(book.root, local)
+    bad = [] if key and kept.read("models", key) == "good" else interactive.check_models(local)
+    if key and bad == []:
+        kept.write("models", key, "good")
+    for msg in faults + (bad or []):
         m = re.match(interactive.FOLDER + r"/([^/:]+)", msg) or re.match(r"([a-z][a-z0-9-]*):", msg)
         if m and m.group(1) not in mine:
             continue        # a fault of a figure that chb ships: the tests of chb catch it
         where = f"{interactive.FOLDER}/{m.group(1)}/figure.yaml" if m else interactive.FOLDER
         diags.fault(where, 1, 1, "K006", msg)
+
+
+def _models_key(root: str, local: dict) -> str:
+    """What the checks of the models depend on: chb, Node, every file of interactive/, and for the figures with sim:
+    Go and the Go files of sims/. "" when Node or a Go that a figure needs is missing: then nothing is kept."""
+    import hashlib
+    import shutil
+
+    from . import interactive, wasm
+    sims = sorted({f.sim for f in local.values() if f.sim})
+    tools = [shutil.which("node")] + ([wasm.go_cmd()] if sims else [])
+    h = hashlib.sha256(check_builder_hash().encode())
+    try:
+        for t in tools:
+            real = os.path.realpath(shutil.which(t or "") or "/dev/null/none")
+            st = os.stat(real)
+            h.update(f"{real} {st.st_size} {st.st_mtime_ns}\0".encode())
+        for code in sims:
+            h.update(wasm._key(os.path.join(root, "sims"), code, "").encode() + b"\0")
+        for d, dirs, names in os.walk(os.path.join(root, interactive.FOLDER)):
+            dirs.sort()
+            for n in sorted(names):
+                f = os.path.join(d, n)
+                data = open(f, "rb").read()
+                h.update(f"{os.path.relpath(f, root)} {len(data)}\0".encode() + data)
+    except OSError:
+        return ""
+    return h.hexdigest()
 
 
 def _molecules(book: Book, diags: Diags):
@@ -642,6 +675,7 @@ def check(book: Book, codes: list[str] | None = None, web_pages: bool = True) ->
         os.replace(tmp, f)
     except OSError:
         pass
+    kept.trim()
     return out
 
 
@@ -788,8 +822,8 @@ def run_checks(book: Book, codes: list[str] | None = None, web_pages: bool = Tru
         _rules_doc(book, book.diags)
     unread = tuple(f"{os.path.relpath(v.dir, book.root)}/".replace(os.sep, "/") for v in book.volumes
                    if codes is not None and v.code not in codes)
-    kept, allowed = allowances(book, Diags(dict.fromkeys(book.diags)), unread=unread)
-    out = Diags(sorted(kept, key=lambda d: (d.path, d.line, d.col, d.code, d.msg)))
+    stay, allowed = allowances(book, Diags(dict.fromkeys(book.diags)), unread=unread)
+    out = Diags(sorted(stay, key=lambda d: (d.path, d.line, d.col, d.code, d.msg)))
     out.allowed = allowed
     return out
 
@@ -1066,8 +1100,8 @@ def check_lang(book: Book, codes: list[str] | None = None, web_pages: bool = Tru
     found = Diags(d for d in dict.fromkeys(book.diags)
                   if d.path.startswith(mine) or (d.code == "I007" and d.path.startswith("interactive/")))
     base = f"i18n/{lang.folder}/"
-    kept, allowed = allowances(book, found, list(translation.files(book.root, lang)),
+    stay, allowed = allowances(book, found, list(translation.files(book.root, lang)),
                                lambda rel: "content/" + rel.removeprefix(base) if rel.startswith(base) else None)
-    out = Diags(sorted(kept, key=lambda d: (d.path, d.line, d.col, d.code, d.msg)))
+    out = Diags(sorted(stay, key=lambda d: (d.path, d.line, d.col, d.code, d.msg)))
     out.allowed = allowed
     return out

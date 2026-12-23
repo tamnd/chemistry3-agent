@@ -25,6 +25,8 @@ docs/figures.md.
 from __future__ import annotations
 
 import contextlib
+import glob
+import hashlib
 import json
 import os
 import re
@@ -36,7 +38,7 @@ import time
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 
-from . import figs
+from . import figs, kept
 
 SECONDS = 300      # the time for all the drawings of one check
 POINT = 0.05       # two lengths are the same up to this, in points: a fiftieth of a millimetre
@@ -192,16 +194,47 @@ def old(root: str, p: figs.Program, suffix: str = "") -> tuple[str, dict, dict] 
     return path, rec, {**rec, "sha256": figs.source_hash(p), **({"sidecar": side} if side else {})}
 
 
+def _key(root: str, p: figs.Program, suffix: str, path: str) -> str:
+    """What the comparison of the picture `path` with a new drawing depends on: chb, the stamp of the drawing (the
+    program, its helpers, its data, the preamble, the versions of tectonic and matplotlib), the Python files of
+    another volume that they import from, the other files that they read, the sidecar, and the picture itself."""
+    from .check import _OTHER_FIGS, check_builder_hash
+    from .figlib import i18n
+
+    h = hashlib.sha256(f"{check_builder_hash()}\0{p.code}\0{p.name}{suffix}\0".encode())
+    side = i18n.sidecar(root, suffix[1:], p.path) if suffix else ""
+    h.update((figs.lang_stamp(p, side) if side else figs.stamp(p)).encode())
+    more: set[str] = set()
+    for f in [p.path, *figs.helpers(p)]:
+        with open(f, encoding="utf-8", errors="replace") as fh:
+            more.update(_OTHER_FIGS.findall(fh.read()))
+    other = [f for c in sorted(more - {p.code}) for f in sorted(glob.glob(os.path.join(root, "figs", c, "*.py")))]
+    for f in [path, *([side] if side and os.path.exists(side) else []), *other]:
+        with open(f, "rb") as fh:
+            h.update(os.path.relpath(f, root).encode() + b"\0" + hashlib.sha256(fh.read()).digest())
+    for rel, sha in figs.read_files_of(root, [p]).items():
+        h.update(rel.encode() + b"\0" + sha)
+    return h.hexdigest()
+
+
 def look(root: str, items: list[tuple[figs.Program, str]]) -> dict[tuple[str, str], Found]:
     """Draw each picture of `items` (a program and "", or ".vi" for the picture of a language) that has an old record
-    again, and compare: {(name, suffix): Found}. The programs of one volume run in one process."""
+    again, and compare: {(name, suffix): Found}. The programs of one volume run in one process. The result "the same
+    drawing" is kept (kept.py), so the next check does not draw the picture again."""
     global _USED
     root = os.path.abspath(root)
     out: dict[tuple[str, str], Found] = {}
+    keys: dict[tuple[str, str], str] = {}
     by_code: dict[str, list[tuple[figs.Program, str, tuple[str, dict, dict]]]] = {}
     for p, suffix in items:
         was = old(root, p, suffix)
-        if was:
+        if not was:
+            continue
+        key = keys[p.name, suffix] = _key(root, p, suffix, was[0])
+        now = kept.read("redraw", key)
+        if isinstance(now, dict):
+            out[p.name, suffix] = Found(was[0], was[1], now)
+        else:
             by_code.setdefault(p.code, []).append((p, suffix, was))
     for code, group in by_code.items():
         left = limit() - _USED
@@ -211,7 +244,9 @@ def look(root: str, items: list[tuple[figs.Program, str]]) -> dict[tuple[str, st
                 f"the {limit():g} seconds for the drawings of one check are over"
             _USED += time.monotonic() - start
             for p, suffix, (path, rec, now) in group:
-                out[p.name, suffix] = _judge(p, suffix, path, rec, now, tmp, why)
+                f = out[p.name, suffix] = _judge(p, suffix, path, rec, now, tmp, why)
+                if f.same:          # only what is sure: another drawing, and one that failed, are drawn again
+                    kept.write("redraw", keys[p.name, suffix], f.now)
     return out
 
 

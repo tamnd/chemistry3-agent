@@ -40,7 +40,7 @@ import os
 import re
 from dataclasses import dataclass, field
 
-import yaml
+from . import yamls as yaml
 
 CITE = re.compile(r"\[@([A-Za-z][A-Za-z0-9_+-]*)((?:\s*;\s*@[A-Za-z][A-Za-z0-9_+-]*)*)(?:,\s*([^\]]+))?\]")
 

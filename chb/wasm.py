@@ -14,6 +14,7 @@ wasm_exec.js of the same Go beside them. The go command is $CHB_GO, else go on P
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import os
 import re
@@ -69,6 +70,8 @@ def build(root: str, code: str, go: str | None = None) -> tuple[str | None, str]
         return None, f"go does not run: {e}"
     path = os.path.join(cache_dir(), f"{code}-{_key(sims, code, version)}.wasm")
     if os.path.isfile(path):
+        with contextlib.suppress(OSError):
+            os.utime(path)          # in use: kept.trim() keeps it
         return path, ""
     os.makedirs(cache_dir(), exist_ok=True)
     tmp = f"{path}.{os.getpid()}.tmp"

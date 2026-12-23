@@ -39,9 +39,8 @@ import time
 import traceback
 from concurrent.futures import ThreadPoolExecutor
 
-import yaml
-
-from . import __version__, molecule, publish, release, roadmap, rules, website
+from . import __version__, kept, molecule, publish, release, roadmap, rules, website
+from . import yamls as yaml
 from .chem import substances
 from .paths import ASSETS, HERE
 
@@ -273,6 +272,7 @@ def cmd_figs(args) -> int:
     if args.index:
         for path in figs.write_index(root, args.volume):
             print(f"index: {os.path.relpath(path, root)}", file=sys.stderr)
+    kept.trim()
     return 1 if failed else 0
 
 

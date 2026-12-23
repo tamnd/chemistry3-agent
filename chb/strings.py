@@ -11,7 +11,7 @@ from __future__ import annotations
 import os
 import re
 
-import yaml
+from . import yamls as yaml
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 

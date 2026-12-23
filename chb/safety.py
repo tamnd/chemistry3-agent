@@ -47,9 +47,8 @@ import os
 import re
 from dataclasses import dataclass
 
-import yaml
-
 from . import blocks, constants, content, hazards
+from . import yamls as yaml
 from .blocks import YES
 from .chem import substances
 from .diag import Diags
