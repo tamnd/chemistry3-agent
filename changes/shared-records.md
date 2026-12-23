@@ -1,0 +1,1 @@
+- Fixed: `chb check --volume X` finds a wrong record of `refs/` and `substances/` too. Before, only the check of the whole book did.

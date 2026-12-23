@@ -523,6 +523,17 @@ def test_two_hyphens_in_a_record_are_a_fault(handbook):
     assert "authors" in got[0].msg and "'--'" in got[1].msg
 
 
+def test_the_check_of_one_volume_finds_the_faults_of_the_shared_records(handbook):
+    """Before a merge a writer checks one volume, and the pull request adds records of refs/ too. The warnings can
+    belong to any volume, so only the whole check has them."""
+    rec = "key: b2012\ntype: book\nauthors: [A. B]\ntitle: Sorption 3--5\npublisher: E\nyear: 2012\nmonth: May\n"
+    root = handbook({"refs/b2012.yaml": rec, PAIRS: page("Pairs", "See [@b2012].")})
+    book = Book(root)
+    one = [d.level for d in check(book, [book.volumes[0].code]) if d.code == "R006"]
+    assert one == ["fault"]
+    assert sorted(d.level for d in check(Book(root)) if d.code == "R006") == ["fault", "warning"]
+
+
 @pytest.mark.skipif(not shutil.which("pandoc"), reason="needs pandoc")
 def test_a_doi_with_two_hyphens_has_no_dash():
     import subprocess
