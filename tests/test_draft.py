@@ -116,6 +116,7 @@ def test_an_empty_box_is_a_fault_of_a_draft_and_a_release(handbook, drafts, monk
         open(os.path.join(outdir, "main.pdf"), "w").write("pdf")
         return {"ok": True, "missing_letters": latex.missing_letters(LOG)}
 
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)     # there the warning has the form ::warning::
     monkeypatch.setattr(latex, "compile_pdf", compile_pdf)
     root = handbook()
     run = ["build", "--root", root, "--volume", "Y1", "--formats", "pdf", "--out", os.path.join(root, "out")]
