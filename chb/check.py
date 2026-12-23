@@ -777,10 +777,14 @@ def run_checks(book: Book, codes: list[str] | None = None, web_pages: bool = Tru
     parts += [Part(book, files), Part(book, functools.partial(_moving, book), 5)]
     parts += [Part(book, functools.partial(f, book)) for f in (safety.check_files, _molecules, _photos, _encoding)]
     cited: set[str] = set().union(*(x for x in _run_parts(book.diags, parts) if x))
+    # The registers that every volume shares. A pull request of one volume adds records too, so with `codes` their
+    # faults stay in the list; their warnings can belong to any volume, and only the whole check prints them.
+    shared = Diags()
+    substances.check(book.root, shared)
+    _records(book, shared)
+    book.diags.extend(d for d in shared if codes is None or d.level == FAULT)
     if codes is None:
-        substances.check(book.root, book.diags)
-        _uncited(book, cited, book.diags)
-        _records(book, book.diags)
+        _uncited(book, cited, book.diags)       # a record that another volume cites is not in `cited`
         _rules_doc(book, book.diags)
     unread = tuple(f"{os.path.relpath(v.dir, book.root)}/".replace(os.sep, "/") for v in book.volumes
                    if codes is not None and v.code not in codes)
