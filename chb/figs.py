@@ -165,9 +165,21 @@ def programs(root: str, code: str = "all", only: str = "") -> list[Program]:
     return out
 
 
-def known(root: str, code: str) -> set[str]:
-    """The names of the figures of volume `code`."""
-    return {p.name for p in programs(root, code)}
+_KNOWN: dict[tuple[str, str], tuple[list, frozenset[str]]] = {}
+
+
+def known(root: str, code: str) -> frozenset[str]:
+    """The names of the figures of volume `code`. The reader of the text asks for each figure block, and a volume can
+    have hundreds of figures in shared modules, so the names stay in memory until a program of the volume is new, gone
+    or changed (its time and its size)."""
+    state = []
+    for f in sorted(glob.glob(os.path.join(root, "figs", code, "*.py"))):
+        st = os.stat(f)
+        state.append((f, st.st_mtime_ns, st.st_size))
+    kept = _KNOWN.get((root, code))
+    if not kept or kept[0] != state:
+        kept = _KNOWN[root, code] = state, frozenset(p.name for p in programs(root, code))
+    return kept[1]
 
 
 def cache_dir(root: str, code: str) -> str:

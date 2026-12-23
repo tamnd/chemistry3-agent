@@ -320,6 +320,21 @@ def test_scan_finds_decorated_figures(tmp_path):
     assert figs.known(root, "T1") >= {"t1-pair", "t1-lone"}
 
 
+def test_known_reads_the_programs_again_only_after_a_change(tmp_path, monkeypatch):
+    root, scans, programs = book(tmp_path), [], figs.programs
+    monkeypatch.setattr(figs, "programs", lambda *a: scans.append(a) or programs(*a))
+    for _ in range(3):
+        assert figs.known(root, "T1") == {"t1-pair", "t1-lone", "t1-old"}
+    assert len(scans) == 1
+    write(root, {"figs/T1/t1-new.py": "def tikz():\n    return ''\n"})           # a new program
+    assert "t1-new" in figs.known(root, "T1")
+    write(root, {"figs/T1/t1-figs.py": PROG.replace("t1-lone", "t1-alone")})      # a changed one
+    assert figs.known(root, "T1") == {"t1-pair", "t1-alone", "t1-old", "t1-new"}
+    os.remove(os.path.join(root, "figs/T1/t1-old.py"))                            # one that is gone
+    assert figs.known(root, "T1") == {"t1-pair", "t1-alone", "t1-new"}
+    assert len(scans) == 4 and figs.known(root, "T2") == set()
+
+
 def test_the_programs_of_one_name_and_no_helper(tmp_path, monkeypatch):
     root = book(tmp_path)
     write(root, {"figs/T1/t1-kit.py": "X = 1\n", "figs/T1/_t1.py": "import t1kit\n",

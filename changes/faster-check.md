@@ -10,3 +10,4 @@
 - Added: `chb check --text` checks the text alone, with no pictures, no page counts and no dry run of the web reader. It gives every other fault and warning of the whole check in a fraction of the time.
 - Changed: `chb figs --only NAME` reads only the programs that have the name, and starts no process for a volume with no such figure. A document of tectonic has at least 25 pictures (it had 8), so 50 TikZ figures take about half the processor time.
 - Fixed: in the PDF a heading right after a figure can begin a new page, also when an example stands right under the heading before it. Before, no page break was allowed there, and the heading and its first lines could run over the foot of the page.
+- Fixed: the reader of the text read all figure programs of a volume again for each figure from a shared module. Now it reads them once, and again only when a program changes. The check of a volume with hundreds of such figures took more than 10 minutes for its text.
