@@ -282,7 +282,8 @@
   {\end{chbreactionbox}\aftergroup\chbnoindentnext}
 % \chbseeref{label}{text}: a link with the page of its target (an exercise and its solution)
 \newcommand\chbseeref[2]{\hyperref[#1]{#2, \chbpageword~\pageref*{#1}}}
-\newcommand\chbsolrefs[1]{\par{\small\sffamily\color{chbmuted}#1}\par}
+% the line under an exercise with the pages of its hint and answer: the page does not end before it
+\newcommand\chbsolrefs[1]{\par\nobreak{\small\sffamily\leavevmode\color{chbmuted}#1\par}}
 % \chbhomeref{A1 §3.2}: the home of a concept, at its first use in a chapter, in the outer margin
 \RequirePackage{marginnote}
 \newcommand\chbhomeref[1]{\marginnote{\raggedright\footnotesize\sffamily\color{chbmuted}#1}}

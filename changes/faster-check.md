@@ -3,5 +3,5 @@
 - Added: the caches in `~/.cache/chb` have a limit of 600 MB (`$CHB_CACHE_MB`). The entries that no run used for the longest time go first.
 - Fixed: a drawing in the store that had lost its files stayed lost: chb took the empty folder for a stored drawing and drew the figure again each time.
 - Changed: a say key of a moving figure that YAML reads as true or false, as `off`, gets a message that names this cause.
-- Fixed: Safety: a safety box in a lab that is higher than one page of the PDF loses no line. Before, its last lines ran over the foot of the page.
 - Fixed: in a Vietnamese figure the decimal comma goes only into the numbers of a label, not into the lengths of TeX. `\scalebox{0.86}` became `\scalebox{0,86}`, and the words were drawn too large.
+- Fixed: in the PDF the line with the page of an answer stands on the page of its exercise.

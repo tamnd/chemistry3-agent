@@ -307,3 +307,13 @@ def test_in_a_book_for_children_a_figure_goes_with_the_words_before_it(tmp_path)
     for gap in range(200, 480, 20):
         assert on(book, f"Look{gap} ") == on(book, f"Caption{gap}.") <= on(book, f"After{gap}."), gap
         assert on(book, f"Task{gap}.") == on(book, f"Caption{gap + 1}.") == on(book, f"Answer{gap}"), gap
+
+
+@tex
+def test_the_page_of_the_answer_stands_on_the_page_of_its_exercise(tmp_path):
+    gaps = range(400, 540, 4)
+    body = "".join(f"\\clearpage Top.\\par\\vspace*{{{gap}pt}}\nMiddle.\n\n"
+                   f"Task{gap}, first line.\\\\Last{gap} line.\n\n"
+                   f"\\chbsolrefs{{Answer{gap}}}\n" for gap in gaps)
+    book = pages(tmp_path, body)
+    assert [gap for gap in gaps if on(book, f"Last{gap} ") != on(book, f"Answer{gap}")] == []
