@@ -174,10 +174,14 @@ def print_diags(diags, fmt: str):
 
 def cmd_check(args) -> int:
     from .check import check, counts
-    from .diag import summary
+    from .diag import ON_MAIN, summary
     book = load(args)
     diags = check(book, None if args.volume == "all" else [v.code for v in pick(book, args.volume)],
                   web_pages=not args.no_web)
+    if args.changed_since:
+        from . import onmain
+        diags = onmain.mark(book.root, diags, args.changed_since, {v.code for v in book.volumes},
+                            ["--lang", args.lang, *(["--no-web"] if args.no_web else [])])
     if args.summary:
         print(summary(diags))
     else:
@@ -190,6 +194,10 @@ def cmd_check(args) -> int:
     extra = f", {sum(a.used for a in allowed)} allowed" if allowed else ""
     if book.lang is not None:
         extra += behind_note(book, None if args.volume == "all" else [v.code for v in pick(book, args.volume)])
+    old = sum(d.level == ON_MAIN for d in diags)
+    if old:
+        extra += (f"; {old} fault{'s' if old != 1 else ''} already on main (not of this change; main needs a pull "
+                  "request that repairs it)")
     print(f"{faults} faults, {warns} warnings{extra}", file=sys.stderr)
     return 1 if faults else 0
 
@@ -642,6 +650,9 @@ def main(argv=None) -> int:
     c.add_argument("--lang", default="en", help="check the translation into this language (as vi) instead of English")
     c.add_argument("--no-web", action="store_true", help="skip the dry run of the web reader (P001), which takes "
                    "pandoc and about 5 seconds a volume")
+    c.add_argument("--changed-since", default="", metavar="BASE", help="for the check of a pull request: a fault "
+                   "that the commit BASE has too, in a volume that the change does not touch, is printed as already "
+                   "on main and does not stop the check")
     c.add_argument("--strict", action="store_true", help="stop when this chb is not the release that EDITION pins "
                    "(also when CI is set)")
     b = sub.add_parser("build", parents=[common], help="write the PDF and the EPUB of each volume")
