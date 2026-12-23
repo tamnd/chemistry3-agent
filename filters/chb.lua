@@ -288,8 +288,16 @@ local function fit_widths(tab)
 end
 
 function Table(tab)
+  -- a reference such as "Section 8.1" does not break in a cell
+  tab = tab:walk({ Link = function(a)
+    local c = a.content
+    if #c == 3 and c[2].t == "Space" and c[3].t == "Str" and c[3].text:match("^%w*%.?%d") then
+      a.content = { c[1], pandoc.Str("\u{a0}"), c[3] }
+      return a
+    end
+  end })
   local w = fit_widths(tab)
-  if not w then return nil end
+  if not w then return tab end
   tab.colspecs = tab.colspecs:map(function(c, i) return { c[1], w[i] } end)
   return tab
 end
@@ -422,7 +430,8 @@ local function keep_items(list)
   local n = #list.content
   if n < 2 then return nil end
   for k, item in ipairs(list.content) do
-    item:insert(1, pandoc.RawBlock("latex", (k <= 2 or k >= n - 1) and "\\chblineskeep" or "\\chblinesfree"))
+    local short = pandoc.text.len(pandoc.utils.stringify(item)) <= 450
+    item:insert(1, pandoc.RawBlock("latex", (k <= 2 or k >= n - 1 or short) and "\\chblineskeep" or "\\chblinesfree"))
     if k == 1 or k == n - 1 then item:insert(pandoc.RawBlock("latex", "\\chbitemkeep"))
     elseif k == 2 then item:insert(pandoc.RawBlock("latex", "\\chbitemfree")) end
   end

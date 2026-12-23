@@ -138,14 +138,22 @@
 \newcommand\chbkeepend{\@endparpenalty\@M}
 % the start of a lab, set in a box that is not printed, to know its height
 \newsavebox\chbtrial
-\newenvironment{chbmeasure}{\par\setbox\chbtrial\vbox\bgroup\begin{tcolorbox}[blankest,left=9pt,right=9pt]%
+\newenvironment{chbmeasure}{\par\edef\chb@notes{\the\c@footnote}\setbox\chbtrial\vbox\bgroup\begin{tcolorbox}[blankest,left=9pt,right=9pt]%
   \setlength{\parindent}{0pt}\setlength{\parskip}{4pt plus 1pt}}%
-  {\end{tcolorbox}\egroup\dimen@\dimexpr\ht\chbtrial+\dp\chbtrial+4\baselineskip\relax
+  {\end{tcolorbox}\egroup\global\c@footnote\chb@notes\relax\dimen@\dimexpr\ht\chbtrial+\dp\chbtrial+4\baselineskip\relax
    \chbneed{\dimen@}}
 % longtable starts a table with a break that is allowed, and does not count the space before the table. The head alone
 % then fits at the foot of a page and prints again on the next one.
 \patchcmd\LT@start{\dimen@\pagetotal}{\dimen@\pagetotal\advance\dimen@\LTpre\advance\dimen@\baselineskip}{}%
   {\PackageWarning{chemistry3}{the start of longtable has another form}}
+% longtable takes the whole height of the page as its room, also under figures at the top of the page, and the text after
+% the table then runs over the foot. The room stays as it is, and a new page of the table starts
+% with the figures that wait.
+\patchcmd\LT@start{\global\@colroom\@colht}{}{}{\PackageWarning{chemistry3}{the start of longtable has another form}}
+\newcommand\chb@LTroom{\@startcolumn\ifvoid\LT@foot\else\global\advance\@colroom-\ht\LT@foot\fi}
+\@for\chb@tmp:=1,2\do{%
+  \patchcmd\LT@output{\@outputpage\global\vsize}{\@outputpage\chb@LTroom\global\vsize}{}%
+    {\PackageWarning{chemistry3}{the pages of longtable have another form}}}
 
 % names that KaTeX knows and LaTeX lacks
 \providecommand{\llbracket}{\lBrack}

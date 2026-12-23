@@ -961,6 +961,18 @@ def test_the_entries_that_a_volume_uses(tmp_path):
     assert quantities.appendix([], book.s, lambda ch: ch.title, None) == ""
 
 
+def test_an_upright_letter_of_a_reaction_is_no_quantity(tmp_path):
+    """D in a A + b B = c C + d D is a substance and not the bond energy; the slanted D of the next text is."""
+    entry = "- {symbol: D, name: bond energy, dim: M L^2 T^-2 N^-1, unit: J/mol, home: Y1}\n"
+    reaction = "The rate of $a\\mathrm{A} + b\\mathrm{B} \\to d\\mathrm{D}$ falls.\n"
+    energy = "\nThe bond energy is $D = 2$ in this unit.\n"
+    for n, (body, want) in enumerate([(reaction, []), (reaction + energy, ["D"])]):
+        root = make(str(tmp_path / str(n)), {"quantities.yaml": APPENDIX_QUANTITIES + entry, SETS: page(body)})
+        book = Book(root)
+        got = quantities.used(book, book.volume("Y1"), quantities.load(root))
+        assert [e.symbol for _, es in got for e in es if e.symbol == "D"] == want
+
+
 def test_a_quantities_block_in_the_back_matter(tmp_path):
     back = "---\ntitle: Quantities\n---\n\nThe quantities of the volume.\n\n::: quantities\n:::\n"
     root = make(str(tmp_path), {"quantities.yaml": APPENDIX_QUANTITIES, SETS: page("A speed $v$ and $x$."),

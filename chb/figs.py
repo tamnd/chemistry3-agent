@@ -648,8 +648,10 @@ def _compile_doc(code: str, items: list[tuple[str, str]], outdir: str) -> list[s
                 return [items[0][0]]
             half = len(items) // 2     # find the bad figures by halves
             return _compile_doc(code, items[:half], outdir) + _compile_doc(code, items[half:], outdir)
-        with open(os.path.join(tmp, "f.log"), encoding="utf-8", errors="replace") as f:
-            _empty_boxes(f.read(), [name for name, _ in items])
+        log = os.path.join(tmp, "f.log")
+        if os.path.exists(log):
+            with open(log, encoding="utf-8", errors="replace") as f:
+                _empty_boxes(f.read(), [name for name, _ in items])
         tools.run(["pdfseparate", "f.pdf", "p-%d.pdf"], TIKZ, cwd=tmp, check=True)
         for i, (name, _) in enumerate(items, 1):
             shutil.move(os.path.join(tmp, f"p-{i}.pdf"), os.path.join(outdir, f"{name}.pdf"))

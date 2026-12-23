@@ -74,6 +74,11 @@ def rows(n: int) -> str:
 
 
 @pandoc
+def test_a_reference_in_a_cell_does_not_break():
+    out = latex.pandoc_latex("| A | B |\n| --- | --- |\n| see [Section 8.1](#x) | [the last section](#y) |\n")
+    assert "Section~8.1" in out and "the last section" in out
+
+
 def test_a_short_table_has_no_page_break_and_a_long_one_keeps_two_rows():
     short = latex.pandoc_latex(rows(12))
     assert short.count(r"\\*") == 11 and r"\chbneedlines{" in short
@@ -93,12 +98,13 @@ def test_the_room_is_asked_for_before_the_heading_and_the_line_over_a_table():
 # ------------------------------------------------------------------ boxes
 @pandoc
 def test_two_items_of_a_check_stay_together_at_each_end():
-    items = "".join(f"{i}. Item {i}.\n" for i in range(1, 7))
+    """The lines of a short item stay together. Only a long one in the middle, as item 3, may break."""
+    items = "".join(f"{i}. Item {i}.{' Many more words.' * 30 * (i == 3)}\n" for i in range(1, 7))
     out = latex.pandoc_latex(f'::: {{.check .box title="Check" latex-env="chbcheck"}}\n{items}:::\n')
     marks = re.findall(r"\\chbline(?:skeep|sfree)|\\chbitem(?:keep|free)|Item \d", out)
     kept, free = r"\chblineskeep", r"\chblinesfree"
     assert marks == [kept, "Item 1", r"\chbitemkeep", kept, "Item 2", r"\chbitemfree", free, "Item 3",
-                     free, "Item 4", kept, "Item 5", r"\chbitemkeep", kept, "Item 6"]
+                     kept, "Item 4", kept, "Item 5", r"\chbitemkeep", kept, "Item 6"]
 
 
 @pandoc
@@ -122,7 +128,7 @@ def pages(tmp_path, body: str) -> list[str]:
                        text=True)
     assert r.returncode == 0, r.stderr[-2000:]
     log = (tmp_path / "t.log").read_text(encoding="utf-8", errors="replace")
-    assert "Overfull \\vbox" not in log and "has another form" not in log
+    assert "Overfull \\vbox" not in log and "another form" not in log
     return subprocess.run(["pdftotext", "-layout", "t.pdf", "-"], cwd=tmp_path, capture_output=True,
                           text=True).stdout.split("\f")
 
@@ -150,6 +156,16 @@ def test_a_listing_does_not_run_over_the_foot_under_figures_that_waited(tmp_path
     book = pages(tmp_path, "Top.\\par\\vspace*{480pt}\n" + "".join(map(figure, (1, 2, 3))) + "After.\n\n"
                  + latex.pandoc_latex(code) + "\nLast.\n")
     assert on(book, "Caption1.") == on(book, "Caption3.") < on(book, "line0 ") == on(book, "line24 ")
+
+
+@tex
+@pytest.mark.parametrize("n", [5, 60])
+def test_a_table_under_a_figure_that_waited_keeps_the_foot_free(tmp_path, n):
+    """longtable took the whole page as its room, and the text after the table ran over the foot."""
+    book = pages(tmp_path, "Top.\\par\\vspace*{480pt}\n" + "".join(map(figure, (1, 2, 3))) + "After.\n\n"
+                 + latex.pandoc_latex(rows(n)) + "\n" + "Many more words. " * 900)
+    assert on(book, "Caption1.") == on(book, "Caption3.") == 1 and on(book, "r0 ") == (n == 5)
+    assert [on(book, f"r{i} ") for i in range(n)] == sorted(on(book, f"r{i} ") for i in range(n))
 
 
 @tex

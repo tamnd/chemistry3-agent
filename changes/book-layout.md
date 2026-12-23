@@ -8,3 +8,5 @@
 - Added: A build of a PDF fails when a font has no sign for a letter of the text, and names the letter, the font and the page. A drawn figure prints a warning.
 - Fixed: Vietnamese figures print `$285{,}720$` as 285 720 with a narrow space, because the comma is the decimal sign there.
 - Fixed: The sentence of a moving figure prints `<sub>`, `<sup>`, `<i>`, `<em>`, `<b>` and `<var>` as marks and not as text, and `chb site figures` finds a mark that shows as text.
+- Fixed: In the appendix of the quantities the column of the dimension is wide enough, and an upright letter of a reaction, as the substance D, is no longer listed as a quantity.
+- Fixed: A reference such as "Section 8.1" does not break in a cell of a table.

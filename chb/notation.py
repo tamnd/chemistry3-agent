@@ -628,7 +628,7 @@ def appendix(rows: list[Row], shared: list[Row] | None, inline, link, s) -> str:
         name = GROUPS[g]
         out.append(f"## {s('notation.' + name)} {{#notation-{name} .unnumbered}}\n")
         lines = [f"| {s('notation.symbol')} | {s('notation.meaning')} | {s('notation.chapter')} |",
-                 "| :--- | :-------------- | :--- |"]
+                 "| :--- | :--- | :--- |"]
         for r, base in items:
             where = r.chapter if base else f"[{r.chapter}](#{link(r)})"
             lines.append(f"| {_cell(inline(r.cell))} | {_cell(inline(r.meaning))} | {where} |")

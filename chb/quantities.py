@@ -558,6 +558,15 @@ class _Uses(Scope):
         return es
 
 
+_UPRIGHT = re.compile(r"\\(?:mathrm|text|ce|pu)\s*\{[^{}]*\}|\\[A-Za-z]+")
+
+
+def _substance(e: Entry, tex: str) -> bool:
+    """Whether the capital letter of `e` stands in the formula only upright, as the name of a substance: in
+    a\\mathrm{A} + b\\mathrm{B} -> d\\mathrm{D} the D is not the bond energy D."""
+    return re.fullmatch(r"[A-Z]", e.symbol) is not None and e.symbol not in _UPRIGHT.sub(" ", tex)
+
+
 def used(book, v: Volume, qs: Quantities) -> list[tuple[object, list[Entry]]]:
     """The chapters of `v` with the entries of quantities.yaml that each one brings in."""
     vols = closure(book.volumes, v.code)
@@ -572,9 +581,10 @@ def used(book, v: Volume, qs: Quantities) -> list[tuple[object, list[Entry]]]:
         texs = dict.fromkeys(fm.tex.strip() for f in ch.files + ([ch.solutions] if ch.solutions else [])
                              for fm in formulas(f.body, f.line0))
         for tex in texs:
-            scope.faults = []
-            dims.read(expand(f"$${tex}$$")[2:-2], scope)
-        got += scope.picked
+            scope.faults, scope.picked = [], []
+            full = expand(f"$${tex}$$")[2:-2]
+            dims.read(full, scope)
+            got += [e for e in scope.picked if not _substance(e, full)]
         new = {}
         for e in got:
             if (e.key, e.home) not in seen:
@@ -649,7 +659,7 @@ def appendix(groups: list[tuple[object, list[Entry]]], s, title, table: dict[str
     for ch, es in groups:
         out.append(f"### {s('quantities.chapter', num=ch.num, title=title(ch))} {{.unnumbered}}\n")
         rows = [f"| {s('quantities.symbol')} | {s('quantities.name')} | {s('quantities.unit')} | "
-                f"{s('quantities.dimension')} |", "| :--- | :------------ | :--- | :--- |"]
+                f"{s('quantities.dimension')} |", "| :--- | :--- | :--- | :--- |"]
         for e in es:
             rows.append(f"| ${e.symbol}$ | {name_in(e.name, table)} | ${unit_tex(e.unit)}$ | ${dim_tex(e.dim)}$ |")
         out.append("\n".join(rows) + "\n")
