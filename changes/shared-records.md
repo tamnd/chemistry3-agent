@@ -1,1 +1,2 @@
 - Fixed: `chb check --volume X` finds a wrong record of `refs/` and `substances/` too. Before, only the check of the whole book did.
+- Added: `chb check --merged BASE`, a fast check before a merge. It finds what a branch and BASE break together, as two equal labels.
