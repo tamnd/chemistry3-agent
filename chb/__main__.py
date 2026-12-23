@@ -404,6 +404,21 @@ def book_jobs() -> int:
     return int(os.environ.get("CHB_JOBS") or 0) or max(1, (os.cpu_count() or 1) - 2)
 
 
+def empty_boxes(info: dict, version: str) -> None:
+    """A letter that its font does not have is a fault of the build (latex.missing_letters). The books of the newest
+    text (--version draft-...) only have a warning: one empty box does not hold back the other volumes."""
+    from . import latex
+    if not (lost := info.get("missing_letters")):
+        return
+    text = latex.missing_text(lost)
+    if version.startswith("draft"):
+        for line in text.splitlines():
+            print(f"::warning::{line}" if os.environ.get("GITHUB_ACTIONS") else f"warning: {line}", file=sys.stderr)
+        return
+    info["ok"] = False
+    info["error"] = "\n".join(x for x in (info.get("error"), text) if x)
+
+
 def cmd_draft(args) -> int:
     """chb build --draft: a quick PDF of each volume, for a look while writing, and with --chapter N the PDF of
     chapter N of one volume alone. A draft has the preamble and the LaTeX of the book, but no cover, title page,
@@ -450,6 +465,7 @@ def cmd_draft(args) -> int:
                 md = next(p for p in latex.cut_parts(md) if head.match(p))
             info, _ = latex.prepare(book, v, md, d, version, date, log=log, draft=True)
             info.update(latex.compile_pdf(book, v, d, seed=bookstore.seed_dir(d), record=False))
+            empty_boxes(info, version="")
             if os.path.exists(os.path.join(d, "main.pdf")):
                 shutil.copyfile(os.path.join(d, "main.pdf"), os.path.join(out, name + ".pdf"))
                 info["pdf"] = os.path.join(out, name + ".pdf")
@@ -569,10 +585,11 @@ def cmd_build(args) -> int:
                 with ThreadPoolExecutor(len(steps) or 1) as both:
                     for result in list(both.map(lambda step: step(), steps)):
                         info.update(result)
+                empty_boxes(info, version)
                 deliver(info, d, name)
                 ok = info.get("ok") is not False and info.get("epub_ok") is not False \
                     and all(os.path.exists(os.path.join(d, f"main.{e}")) for e in exts)
-                if okey and ok:
+                if okey and ok and not info.get("missing_letters"):
                     try:
                         bookstore.put(okey, [os.path.join(d, f"main.{e}") for e in exts])
                         bookstore.link(ikey, okey)

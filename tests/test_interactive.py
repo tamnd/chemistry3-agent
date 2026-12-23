@@ -96,9 +96,18 @@ def test_the_models_pass_their_checks():
     assert interactive.check_models(figs) == []
 
 
-def test_the_sentences_of_the_shipped_figures_have_no_markup():
-    figs, _ = interactive.registry(ROOT)        # figures.js writes a sentence as plain text
-    assert not [name for name, f in figs.items() if "<" in json.dumps(f.say)]
+@needs_node
+def test_a_sentence_has_marks_and_no_other_html():
+    """capacity-curve and four more of the handbook had "p<var>K</var><sub>a</sub>" as text on the page."""
+    script = """
+const rt = require(process.argv[1]);
+process.stdout.write(JSON.stringify([rt.rich("p<var>K</var><sub>a</sub> < 5 & more"),
+  rt.rich('<img src=x onerror="f()"><b onclick="f()">a</b>')]));
+"""
+    r = subprocess.run([NODE, "-e", script, os.path.join(interactive.shipped(), "figures.js")],
+                       capture_output=True, text=True, check=True)
+    assert json.loads(r.stdout) == ["p<var>K</var><sub>a</sub> &lt; 5 &amp; more",
+                                    '&lt;img src=x onerror="f()"&gt;&lt;b onclick="f()"&gt;a</b>']
 
 
 @needs_node

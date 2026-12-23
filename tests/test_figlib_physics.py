@@ -318,3 +318,19 @@ def test_decimal_comma_in_labels_only():
     assert r"at (0.5,0) {$0{,}5$}" in out
     assert r"{\small 9,81 m/s, $g = 9{,}81\,\mathrm{m/s^2}$, step 3}" in out
     assert "vi" in i18n.DECIMAL_COMMA
+
+
+@pytest.mark.parametrize("english, vietnamese", [
+    (r"$285{,}720$", r"$285\,720$"), ("285,720 J", r"285\,720 J"), (r"$1{,}234{,}567.5$", r"$1\,234\,567{,}5$"),
+    ("1,300", "1300"), ("(1,200)", "(1,200)"), ("1,2,3", "1,2,3"), (r"$(3{,}5)$", r"$(3{,}5)$"),
+    ("0.250", "0,250"), ("14,400.5 and 2.5", r"14\,400,5 and 2,5")])
+def test_the_large_numbers_of_the_labels(english, vietnamese):
+    """285{,}720 stayed as it was, and 285,720 is a decimal number for a reader of Vietnamese."""
+    assert i18n.decimal_comma(rf"\node at (1,250) {{\small {english}}};") == \
+        rf"\node at (1,250) {{\small {vietnamese}}};"
+
+
+def test_a_number_of_a_translator_keeps_its_comma():
+    t = r"\node at (0,0) {$3{,}500$ kg}; \node at (0,1) {$3{,}500$ g};"
+    assert i18n.decimal_comma(t, frozenset({"$3{,}500$ kg"})) == \
+        r"\node at (0,0) {$3{,}500$ kg}; \node at (0,1) {$3500$ g};"

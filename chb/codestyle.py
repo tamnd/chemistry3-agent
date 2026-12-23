@@ -62,7 +62,7 @@ TOKENS = {
     "Error": ("er", "ink", True, False),
 }
 
-LINES_KEPT = 16     # a listing of at most this many lines is not broken across pages in the PDF
+LINES_KEPT = 25     # a listing of at most this many lines is not broken across pages in the PDF
 
 
 def latex() -> str:

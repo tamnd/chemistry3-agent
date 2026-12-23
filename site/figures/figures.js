@@ -37,6 +37,12 @@
     });
   }
 
+  // A sentence as HTML: the marks <i>, <em>, <b>, <var>, <sub> and <sup> are marks, and all else is text.
+  function rich(text) {
+    return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/&lt;(\/?(?:i|em|b|var|sub|sup))&gt;/g, "<$1>");
+  }
+
   // The picture that the figure draws in: a new SVG in place of the still picture.
   function stage(fig, name, spec) {
     var still = fig.querySelector("svg.fig-img, svg.fig-svg, img[data-fig]");
@@ -117,7 +123,7 @@
       });
       if (say) {
         var text = m.say ? say.getAttribute("data-say-" + m.say) : null;
-        say.textContent = text ? fill(text, m, v, digits, comma) : "";
+        say.innerHTML = text ? rich(fill(text, m, v, digits, comma)) : "";
       }
       var said = readout ? readout.textContent.replace(/\s+/g, " ").trim() : "";
       inputs.forEach(function (input) { input.setAttribute("aria-valuetext", said || input.value); });
@@ -221,7 +227,7 @@
 
   root.chbFigure = chbFigure;
   if (typeof module === "object" && module.exports) {
-    module.exports = { figures: figures, num: num, f2: f2, fill: fill };
+    module.exports = { figures: figures, num: num, f2: f2, fill: fill, rich: rich };
     return;
   }
   root.chbSimReady = function (code) {

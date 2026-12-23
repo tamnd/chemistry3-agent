@@ -640,17 +640,34 @@ def _compile_doc(code: str, items: list[tuple[str, str]], outdir: str) -> list[s
     with tempfile.TemporaryDirectory() as tmp:
         open(os.path.join(tmp, "f.tex"), "w").write(document(code, [t for _, t in items]))
         with _slot():
-            r = tools.run(["tectonic", "-X", "compile", "f.tex"], TIKZ, cwd=tmp, capture_output=True, text=True)
+            r = tools.run(["tectonic", "-X", "compile", "--keep-logs", "f.tex"], TIKZ, cwd=tmp, capture_output=True,
+                          text=True)
         if r.returncode:
             if len(items) == 1:
                 print(f"figure {items[0][0]} failed:\n{(r.stdout + r.stderr)[-3000:]}", file=sys.stderr)
                 return [items[0][0]]
             half = len(items) // 2     # find the bad figures by halves
             return _compile_doc(code, items[:half], outdir) + _compile_doc(code, items[half:], outdir)
+        log = os.path.join(tmp, "f.log")
+        if os.path.exists(log):
+            with open(log, encoding="utf-8", errors="replace") as f:
+                _empty_boxes(f.read(), [name for name, _ in items])
         tools.run(["pdfseparate", "f.pdf", "p-%d.pdf"], TIKZ, cwd=tmp, check=True)
         for i, (name, _) in enumerate(items, 1):
             shutil.move(os.path.join(tmp, f"p-{i}.pdf"), os.path.join(outdir, f"{name}.pdf"))
     return []
+
+
+def _empty_boxes(log: str, names: list[str]):
+    """Say which letters of the pictures `names`, one on each page of the document, no font has: the reader sees an
+    empty box. A page of the log starts after the number of the page before it."""
+    from .latex import missing_letters
+    for x in missing_letters(log):
+        page = int(x["after_page"] or 0)
+        name = names[page] if page < len(names) else names[-1]
+        print(("::warning::" if os.environ.get("GITHUB_ACTIONS") else "") + f"figure {name}: the font {x['font']} has "
+              f"no {x['letter']}" + (f" ({x['code']})" if x["code"] else "") + ", so the picture has an empty box",
+              file=sys.stderr)
 
 
 def compile_tikz(code: str, items: list[tuple[str, str]], outdir: str, jobs: int = 0) -> list[str]:
@@ -1182,7 +1199,7 @@ def _produce(p: Program, loaded: dict, base: str, alts: dict[str, str], words: d
         if capture:
             found.extend(x for x in i18n.labels(t, words) if x not in found)
         t = i18n.translate(t, words) if words else t
-        return i18n.decimal_comma(t) if comma else t
+        return i18n.decimal_comma(t, frozenset(map(i18n.norm, words.values()))) if comma else t
 
     def labels():
         return i18n.matplotlib_labels(words, found) if capture else contextlib.nullcontext()
@@ -1383,8 +1400,11 @@ def picture_langs(root: str) -> list[str]:
 
 
 def lang_stamp(p: Program, side: str) -> str:
-    """What a translated picture is from: what the English one is from, and its sidecar."""
-    return hashlib.sha256((stamp(p) + "\0").encode() + open(side, "rb").read()).hexdigest()
+    """What a translated picture is from: what the English one is from, its sidecar, and the rules that change its
+    labels (figlib/i18n.py, also for a program that does not use the kit)."""
+    from .figlib import i18n
+    rules = hashlib.sha256(open(i18n.__file__, "rb").read()).hexdigest()
+    return hashlib.sha256((stamp(p) + "\0" + rules + "\0").encode() + open(side, "rb").read()).hexdigest()
 
 
 def run_lang(root: str, lang: str, code: str = "all", only: str = "", jobs: int = 0,

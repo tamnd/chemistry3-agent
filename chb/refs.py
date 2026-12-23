@@ -16,11 +16,14 @@
     doi: ""
     url: ""
     isbn: ""
-    note: ""              # one line on what the reader gets from the work
+    note: ""              # one sentence on what the reader gets from the work, printed in each chapter that cites it
+    uses:                 # what one chapter takes from the work, printed in that chapter alone
+      P1/08: The covalent radii and the electron affinities.
 
 These fields are allowed and not printed: series (the series of a book), address (of the publisher), version and
 commit (of software), accessed (the date a web page was read) and open (the work is free to read). `chb check` warns
-on any other field (R006).
+on any other field (R006), on a chapter of uses in another form than P1/08, and on a note that speaks of one chapter
+("For P1, Chapter 8, ..."), because a note is printed in every chapter that cites the work.
 
 Pandoc prints two hyphens as an en dash and three as an em dash, and the site has no dash: `chb check` gives a fault
 for them in a field that is printed (R006). A report number as ECN-W--12-040 has one hyphen there. In a doi and a url
@@ -80,11 +83,13 @@ def _last(name: str) -> str:
 
 FIELDS = frozenset(("key", "type", "authors", "last_names", "title", "edition", "publisher", "school", "year",
                     "venue", "journal", "booktitle", "volume", "number", "pages", "doi", "url", "isbn", "note",
-                    "series", "address", "version", "commit", "accessed", "open"))
+                    "uses", "series", "address", "version", "commit", "accessed", "open"))
 
 
 PRINTED = ("authors", "last_names", "title", "edition", "publisher", "school", "year", "venue", "journal", "booktitle",
-           "volume", "number", "pages", "note")
+           "volume", "number", "pages", "note", "uses")
+_USE = re.compile(r"[A-Z]\d{0,2}/\d\d")                     # the key of uses: a volume and a chapter, P1/08
+_ONE_CHAPTER = re.compile(r"\b(?:[Ff]or|[Ii]n) [A-Z]\d{1,2}, Chapters? \d+")
 _DASH = re.compile("-{2,}|[\u2013\u2014]")
 
 
@@ -126,8 +131,14 @@ class Ref:
         y = self.get("year")
         return f"{who} {y}".strip()
 
-    def cite(self, s=None) -> str:
-        """The entry in a list of references, in Markdown, in the words of the strings `s` (English when None)."""
+    def use(self, chapter: str) -> str:
+        """What the chapter "P1/08" takes from the work: its line of `uses`, or nothing."""
+        uses = self.data.get("uses")
+        return str(uses.get(chapter) or "").strip() if isinstance(uses, dict) else ""
+
+    def cite(self, s=None, chapter: str = "") -> str:
+        """The entry in a list of references, in Markdown, in the words of the strings `s` (English when None), with
+        the note of the work and what the chapter "P1/08" takes from it."""
         w = _strings(s)
         d = self.get
         a = self.authors
@@ -162,8 +173,9 @@ class Ref:
             parts.append(f"[doi:{shown}](https://doi.org/{d('doi')}).")
         elif d("url"):
             parts.append(f"<{d('url')}>.")
-        if d("note"):
-            parts.append(d("note") if d("note").endswith(".") else d("note") + ".")
+        for text in (d("note"), self.use(chapter)):
+            if text:
+                parts.append(text if text.endswith(".") else text + ".")
         return " ".join(p for p in parts if p)
 
 
@@ -204,6 +216,21 @@ class Refs:
             if str(k) not in FIELDS:
                 line = next((n for n, ln in enumerate(lines, 1) if ln.startswith(f"{k}:")), 1)
                 out.append((line, f"{r.key}: the field {k} is not in the schema of refs/, so chb does not print it"))
+        uses = r.data.get("uses")
+        top = next((n for n, ln in enumerate(lines, 1) if ln.startswith("uses:")), 1)
+        if uses is not None and not isinstance(uses, dict):
+            out.append((top, f"{r.key}: uses is not a map from a chapter to a sentence, as P1/08: The radii."))
+        for k, v in uses.items() if isinstance(uses, dict) else ():
+            line = next((n for n, ln in enumerate(lines, 1) if ln.strip().startswith(f"{k}:")), top)
+            if not _USE.fullmatch(str(k)):
+                out.append((line, f"{r.key}: {k} in uses is not a volume and a chapter with two digits, as P1/08"))
+            elif not isinstance(v, str) or not v.strip():
+                out.append((line, f"{r.key}: uses has no sentence for {k}"))
+        m = _ONE_CHAPTER.search(r.get("note"))
+        if m:
+            line = next((n for n, ln in enumerate(lines, 1) if ln.startswith("note:")), 1)
+            out.append((line, f"{r.key}: the note says {m.group(0)!r}, and each chapter that cites the work prints the "
+                              "note; put this part under uses, as P1/08: The radii."))
         return out
 
     def dashes(self, r: Ref) -> list[tuple[int, str]]:
@@ -212,6 +239,8 @@ class Refs:
         out = []
         for k in PRINTED:
             v = r.data.get(k)
+            if isinstance(v, dict):
+                v = list(v.values())
             text = "\n".join(map(str, v)) if isinstance(v, list) else str(v or "")
             m = _DASH.search(text)
             if not m:

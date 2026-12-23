@@ -213,12 +213,30 @@ DECIMAL_COMMA = frozenset({"vi"})
 DECIMAL = re.compile(r"(?<!BY \d)(?<!SA \d)(?<!CC0 \d)(?<=\d)\.(?=\d)")      # not in the name CC BY 4.0
 
 
-def decimal_comma(tikz: str) -> str:
+# a large number of English, 285{,}720 in math and 285,720 in text; not a pair of numbers, (1,200)
+GROUPED_MATH = re.compile(r"(?<![\d.,}])[1-9]\d{0,2}(?:\{,\}\d{3})+(?!\d|\{,\}\d)")
+GROUPED_TEXT = re.compile(r"(?<![\d.,(\[])[1-9]\d{0,2}(?:,\d{3})+(?!\d|,\d)")
+
+
+def _groups(m: re.Match) -> str:
+    """The digits of a large number with narrow spaces, 285\\,720; a number of four digits has no mark."""
+    digits = re.sub(r"\D", "", m.group(0))
+    return digits if len(digits) == 4 else f"{int(digits):,}".replace(",", r"\,")
+
+
+def decimal_comma(tikz: str, done: frozenset[str] = frozenset()) -> str:
     """The TikZ picture with a decimal comma in each number of each label: 0.5 becomes 0{,}5 in math (the braces
-    keep TeX from adding a space after the comma) and 0,5 in text. Only the texts of the nodes change, not the
-    coordinates."""
+    keep TeX from adding a space after the comma) and 0,5 in text. A large number gets a narrow space in place of its
+    comma, 285\\,720 for 285{,}720, since the comma is the decimal mark now; the labels of `done` come from a
+    translator, and a comma of theirs is a decimal comma. Only the texts of the nodes change, not the coordinates."""
     for a, b in reversed(bodies(tikz)):
         body = tikz[a:b]
+        if norm(parts(body)[1]) not in done:
+            spans, last = [], 0
+            for m in MATH.finditer(body):
+                spans += [GROUPED_TEXT.sub(_groups, body[last:m.start()]), GROUPED_MATH.sub(_groups, m.group(0))]
+                last = m.end()
+            body = "".join(spans) + GROUPED_TEXT.sub(_groups, body[last:])
         out, last = [], 0
         for m in MATH.finditer(body):
             out.append(DECIMAL.sub(",", body[last:m.start()]))

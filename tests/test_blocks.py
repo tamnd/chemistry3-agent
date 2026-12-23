@@ -354,6 +354,7 @@ def test_the_latex_of_the_blocks(handbook):
                  "--date", "2026-12-14"]) == 0
     with open(os.path.join(root, "build", "Y1", "body.tex"), encoding="utf-8") as f:
         body = f.read()
+    body = re.sub(r"(?s)\\begin\{chbmeasure\}.*?\\end\{chbmeasure\}", "", body)  # a lab is measured first
     for env in ("chblaw", "chblab", "chbsafety", "chbsim", "chbmisconception"):
         begins = [m.start() for m in re.finditer(r"\\begin\{" + env + r"\}", body)]
         ends = [m.start() for m in re.finditer(r"\\end\{" + env + r"\}", body)]
