@@ -335,27 +335,6 @@
 \chbnewbox{chbsubstance}{chbgold!45}{chbgold!4!white}{chbgold!85!black}
 \chbnewbox{chbmisconception}{chbwarn!45}{chbwarn!5!white}{chbwarn!85!black}
 \chbnewbox{chbstate}{chbslate!40}{chbslate!4!white}{chbslate!90!black}
-% A tcolorbox inside another one is always in one piece. A safety box higher than the page then ran over the foot of the
-% page, and its last lines were lost. So the box is measured first. One that is too high stands between two red lines
-% and not in a frame, and the lab around it can break between its lines.
-\let\chbsafetywhole\chbsafety
-\let\endchbsafetywhole\endchbsafety
-\newif\ifchbsafetyopen      % true: also a box outside a lab is in one piece (chemistry3-child.sty)
-\newcommand\chbsafetyrule{\noindent{\color{chbred!60}\rule{\linewidth}{1pt}}\par}
-\RenewDocumentEnvironment{chbsafety}{m +b}{\par
-  \ifinner\chbsafetyopentrue\fi
-  \ifchbsafetyopen
-    \edef\chb@notes{\the\c@footnote}%
-    \setbox\chbtrial\vbox{\begin{chbsafetywhole}{#1}#2\end{chbsafetywhole}}%
-    \global\c@footnote\chb@notes\relax
-    \ifdim\dimexpr\ht\chbtrial+\dp\chbtrial\relax<\dimexpr\textheight-5\baselineskip\relax\chbsafetyopenfalse\fi
-  \fi
-  \ifchbsafetyopen
-    \addvspace{12pt plus 2pt}\setlength{\parindent}{0pt}\setlength{\parskip}{4pt plus 1pt}%
-    \chbsafetyrule\nobreak
-    {\sffamily\bfseries\scriptsize\addfontfeatures{LetterSpace=6}\leavevmode\color{chbred!85!black}\MakeUppercase{#1}\par}\nobreak
-    #2\par\nobreak\chbsafetyrule\addvspace{10pt plus 2pt}%
-  \else\begin{chbsafetywhole}{#1}#2\end{chbsafetywhole}\fi}{\aftergroup\chbnoindentnext}
 % the line under the title of a box: the kind and the kit of a lab, the program of a simulation, the data of a
 % substance. The page does not end after it: \color stands in the paragraph, because between two paragraphs it lets the
 % page end there.

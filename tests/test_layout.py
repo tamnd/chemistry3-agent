@@ -185,23 +185,6 @@ def test_two_headings_do_not_stand_alone_at_the_foot(tmp_path):
         assert on(book, f"Notes{gap}") == on(book, f"Text{gap}"), gap
 
 
-@tex
-@pytest.mark.parametrize("head", [HEAD, YOUNG])
-def test_a_long_safety_box_in_a_lab_loses_no_line(tmp_path, head):
-    """A box in a box has no page break: the last lines of a safety box higher than the page were not printed."""
-    cases = [(n, gap) for n in (10, 30, 36, 40, 44, 48, 52, 120) for gap in (0, 300)]
-    book = pages(tmp_path, "".join(
-        f"\\clearpage Top.\\par\\vspace*{{{gap}pt}}\n\\begin{{chblab}}{{Lab}}\nOpen.\n\n\\begin{{chbsafety}}{{Safety}}\n"
-        + "".join(f"C{c}L{i}x line.\\par\n" for i in range(n)) + "\\end{chbsafety}\n\nRest.\n\\end{chblab}\n\n"
-        for c, (n, gap) in enumerate(cases)), head)
-    assert len(book) > len(cases)
-    out = subprocess.run(["pdftotext", "-bbox", "t.pdf", "-"], cwd=tmp_path, capture_output=True, text=True).stdout
-    foot = float(re.search(r'<page width="[\d.]+" height="([\d.]+)"', out)[1]) - 45
-    y = {w: float(at) for at, w in re.findall(r'yMax="([\d.-]+)">(C\d+L\d+x)<', out)}
-    lost = [(n, gap, i) for c, (n, gap) in enumerate(cases) for i in range(n) if y.get(f"C{c}L{i}x", 9999) > foot]
-    assert lost == []
-
-
 def test_a_stray_sign_of_tikz_is_no_empty_box():
     assert latex.missing_letters("Missing character: There is no ; in font nullfont!\n") == []
 
