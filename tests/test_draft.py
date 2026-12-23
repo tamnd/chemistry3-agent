@@ -82,3 +82,46 @@ def test_the_main_file_of_a_draft_has_the_preamble_and_no_front_matter(handbook)
         assert cmd in full and cmd not in draft
     assert draft.split(r"\begin{document}")[0] == full.split(r"\begin{document}")[0]
     assert r"\input{body.tex}" in draft
+
+
+LOG = r"""[1
+] [2] [17] Overfull \hbox [3.5pt]
+Missing character: There is no 𝛩 (U+1D6E9) in font [LibertinusSans-Regular.otf]
+/OT:script=latn;language=dflt;!
+[18]
+Missing character: There is no 𝛩 (U+1D6E9) in font [LibertinusSans-Regular.otf]
+/OT:script=latn;language=dflt;!
+Missing character: There is no ⏛ in font cmr10!
+"""
+
+
+def test_the_letters_that_a_font_does_not_have():
+    """The dimension of temperature was an empty box in five places of six volumes, and only main.log said so."""
+    rows = latex.missing_letters(LOG)
+    assert [(r["letter"], r["code"], r["font"], r["count"], r["after_page"]) for r in rows] == [
+        ("𝛩", "U+1D6E9", "[LibertinusSans-Regular.otf]/OT", 2, "17"), ("⏛", "", "cmr10", 1, "18")]
+    assert "2 times, the first after page 17" in latex.missing_text(rows)
+    assert latex.missing_letters("[1] [2]\n") == []
+
+
+def test_the_dimension_of_temperature_is_a_letter_of_the_font():
+    from chb import dims, quantities
+    tex = quantities.dim_tex(dims.parse_dim("L^2 Theta^-1"))
+    assert latex.brace_scripts(tex) == r"\mathsf{L}^{2}\,\mathsf{Θ}^{-1}"
+    assert latex.brace_scripts(r"\mathsf{\Theta x}\Theta") == r"\mathsf{\Theta x}\Theta"
+
+
+def test_an_empty_box_is_a_fault_of_a_draft_and_a_release(handbook, drafts, monkeypatch, capsys):
+    def compile_pdf(book, v, outdir, seed="", record=True):
+        open(os.path.join(outdir, "main.pdf"), "w").write("pdf")
+        return {"ok": True, "missing_letters": latex.missing_letters(LOG)}
+
+    monkeypatch.setattr(latex, "compile_pdf", compile_pdf)
+    root = handbook()
+    run = ["build", "--root", root, "--volume", "Y1", "--formats", "pdf", "--out", os.path.join(root, "out")]
+    assert main([*run, "--draft"]) == 1
+    assert "has no ⏛" in capsys.readouterr().err
+    assert main([*run, "--version", "0.1.0"]) == 1
+    assert main([*run, "--version", "draft-2026-12-23"]) == 0
+    assert "warning: the font cmr10 has no ⏛" in capsys.readouterr().err
+    assert main([*run, "--version", "0.1.0"]) == 1          # the draft is not in the store

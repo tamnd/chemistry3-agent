@@ -58,6 +58,7 @@ AS = "chb-lang"             # ?chb-lang=vi asks the server for a page in another
 KINDS = ("start", "console", "number", "label", "empty", "still", "button", "control")
 HAS_FIGURE = re.compile(r"<figure\b[^>]*\sdata-figure=", re.I)
 BROWSERS = ("chrome", "chromium", "firefox", "webkit")
+SHOT = 420                  # the width of a picture on the sheet, in pixels
 
 # What the browser does in the page. Each function takes the place of the figure among the moving figures of the page.
 PROBE = r"""() => {
@@ -69,6 +70,7 @@ PROBE = r"""() => {
     return (a >>> 0) + "." + (b >>> 0) + "." + s.length;
   };
   const BAD = /(?<![\w-])(NaN|-?Infinity|undefined)(?![\w-])|\[object /;
+  const MARK = /<\/?(?:i|em|b|var|sub|sup|span|tspan|br)\b[^<>]*>/;     // a mark that the reader sees as text
   const seen = (el, top) => {
     for (let e = el; e && e !== top; e = e.parentElement) {
       const s = getComputedStyle(e);
@@ -124,7 +126,8 @@ PROBE = r"""() => {
       out.say = Array.from(f.querySelectorAll(".ro-say")).map((e) => e.textContent).join(" ");
       const cells = Array.from(f.querySelectorAll(".readout .ro-eq, .readout .ro-say"));
       (cells.length ? cells : Array.from(f.querySelectorAll(".readout"))).forEach((e) => {
-        const hole = BAD.exec(e.textContent) || /\{[A-Za-z_]\w*\}/.exec(e.textContent);
+        const hole = BAD.exec(e.textContent) || /\{[A-Za-z_]\w*\}/.exec(e.textContent)
+          || MARK.exec(e.textContent);
         if (hole) out.words.push("the readout has " + hole[0].trim() + ": " + short(e.textContent));
       });
       if (!svg) { out.empty = !f.querySelector("canvas"); return out; }
@@ -140,7 +143,7 @@ PROBE = r"""() => {
       svg.querySelectorAll("text").forEach((t) => {
         const text = t.textContent;
         if (!text.trim() || !seen(t, svg)) return;
-        if (BAD.test(text)) out.words.push("a label says: " + short(text));
+        if (BAD.test(text) || MARK.test(text)) out.words.push("a label says: " + short(text));
         const r = t.getBoundingClientRect(), em = parseFloat(getComputedStyle(t).fontSize) || 10;
         const side = Math.max(box.left - r.left, r.right - box.right) / unit;
         const up = (box.top - r.top) / unit - em / 4, down = (r.bottom - box.bottom) / unit - em / 4;
@@ -278,6 +281,7 @@ class Visit:
     def __init__(self, page, base: str, path: str, lang: str, res: Result, sheet: bool = False):
         self.page, self.base, self.path, self.res = page, base, path, res
         self.sheet = sheet
+        self.cdp = None
         self.asked = lang                       # "" for the page as it is, else the language to draw it in
         self.name, self.lang, self.at, self.where = "", lang or ("vi" if path.startswith("/vi/") else "en"), "", path
         page.on("console", self.console)
@@ -315,8 +319,15 @@ class Visit:
         if not self.sheet:
             return
         try:
-            data = await self.page.locator("figure[data-figure]").nth(n).screenshot(type="jpeg", quality=55,
-                                                                                    timeout=5000)
+            box = await self.page.evaluate("""(n) => {
+              const f = document.querySelectorAll("figure[data-figure]")[n], r = f.getBoundingClientRect();
+              return {x: r.left + scrollX, y: r.top + scrollY, width: r.width, height: r.height};
+            }""", n)
+            self.cdp = self.cdp or await self.page.context.new_cdp_session(self.page)
+            shot = await asyncio.wait_for(self.cdp.send("Page.captureScreenshot", {
+                "format": "jpeg", "quality": 55, "captureBeyondViewport": True,
+                "clip": {**box, "scale": min(1.0, SHOT / box["width"])}}), 5)
+            data = base64.b64decode(shot["data"])
         except Exception as e:                          # the sheet has a gap, and the check goes on
             print(f"chb: no picture of {self.name} ({what}): {str(e).splitlines()[0]}", file=sys.stderr)
             return

@@ -285,6 +285,9 @@ def brace_scripts(tex: str) -> str:
     # unicode-math sets \mathrm in the text font, which has no math Greek: `\mathrm{k\Omega}` (a unit) loses its Ω.
     # The Greek letter goes outside, upright from the math font (\symup; \mathup is the text font too).
     tex = _MATHRM_GREEK.sub(lambda m: (r"\mathrm{" + m[1] + "}" if m[1] else "") + r"\symup{" + "\\" + m[2] + "}", tex)
+    # \mathsf is the sans serif text font, and \Theta is the italic letter U+1D6E9 of mathematics, which that font
+    # does not have: the dimension of temperature was an empty box. The letter itself is in the font.
+    tex = _MATHSF_GREEK.sub(lambda m: r"\mathsf{" + _CAPITALS[m[1]] + "}", tex)
     # unicode-math's \not looks for a negated character; ↝ has none and XeTeX dies ("bad native font flag"),
     # and before a group, as in the negated "|~" \not\mathrel{|\!\sim}, it gives "Missing { inserted"
     tex = re.sub(r"\\not\s*\\mathrel\{([^{}]*)\}", lambda m: r"\centernot{\mathrel{" + m[1] + "}}", tex)
@@ -294,6 +297,9 @@ def brace_scripts(tex: str) -> str:
 
 _GREEK = ("alpha beta gamma delta epsilon varepsilon zeta eta theta vartheta iota kappa lambda mu nu xi pi rho sigma "
           "tau upsilon phi varphi chi psi omega Gamma Delta Theta Lambda Xi Pi Sigma Upsilon Phi Psi Omega").split()
+_CAPITALS = {"Gamma": "Γ", "Delta": "Δ", "Theta": "Θ", "Lambda": "Λ", "Xi": "Ξ", "Pi": "Π", "Sigma": "Σ",
+             "Upsilon": "Υ", "Phi": "Φ", "Psi": "Ψ", "Omega": "Ω"}
+_MATHSF_GREEK = re.compile(r"\\mathsf\{\s*\\(" + "|".join(_CAPITALS) + r")\s*\}")
 _MATHRM_GREEK = re.compile(r"\\mathrm\{([^{}\\]*)\\(" + "|".join(_GREEK) + r")\s*\}")
 
 
@@ -397,6 +403,37 @@ def run_tex(outdir: str, max_passes: int = 5, seed: str = ""):
     return r, passes, toc
 
 
+_LOST = re.compile(r"Missing character: There is no (.+?) (?:\((U\+[0-9A-Fa-f]+)\) )?in font (.+?)!")
+_SHIPPED = re.compile(r"(?<![\w\]\\])\[(\d+)(?=[\]\s{<])")
+
+
+def missing_letters(log: str) -> list[dict]:
+    """The letters that the reader of the PDF sees as an empty box, from the text of main.log: for each letter and
+    font, the count of the lines of XeTeX and the number of the last page that was ready at the first one, so the
+    letter is on the next page or soon after. XeTeX breaks a line of its log after 79 characters."""
+    out: dict[tuple[str, str], dict] = {}
+    page, last = "", 0
+    for m in re.finditer("Missing character: ", log):
+        found = _LOST.match(log[m.start():m.start() + 600].replace("\n", ""))
+        if not found or found[3] == "nullfont":     # TikZ sets a stray sign of a path in no font, and prints nothing
+            continue
+        for p in _SHIPPED.finditer(log, last, m.start()):
+            page = p[1]
+        last = m.start()
+        letter, code, font = found[1], found[2] or "", found[3].split(":")[0]
+        row = out.setdefault((letter, font), {"letter": letter, "code": code, "font": font, "count": 0,
+                                              "after_page": page})
+        row["count"] += 1
+    return list(out.values())
+
+
+def missing_text(letters: list[dict]) -> str:
+    """The rows of missing_letters() as lines for the report of a build."""
+    return "\n".join(f"the font {x['font']} has no {x['letter']}" + (f" ({x['code']})" if x["code"] else "")
+                     + f", so the PDF has an empty box: {x['count']} times"
+                     + (f", the first after page {x['after_page']}" if x["after_page"] else "") for x in letters)
+
+
 def cover(book: Book, vol: Volume, outdir: str, version: str) -> bytes:
     """Draw cover.png into outdir, and give back the bytes of the same cover with @VERSION@ in place of the version,
     for the key of the book (bookstore.output_key): the edition is the only text of the cover that a release
@@ -465,6 +502,11 @@ def compile_pdf(book: Book, vol: Volume, outdir: str, seed: str = "", record: bo
     info["ok"] = r.returncode == 0
     if r.returncode:
         info["error"] = (r.stdout + r.stderr)[-6000:]
+    logp = os.path.join(outdir, "main.log")
+    if os.path.exists(logp):
+        with open(logp, encoding="utf-8", errors="replace") as f:
+            if lost := missing_letters(f.read()):
+                info["missing_letters"] = lost
     pdfp = os.path.join(outdir, "main.pdf")
     if os.path.exists(pdfp):
         info["pdf"] = pdfp

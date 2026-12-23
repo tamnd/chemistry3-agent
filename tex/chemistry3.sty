@@ -100,6 +100,53 @@
 % a page left blank before a chapter has no running head or folio
 \renewcommand\cleardoublepage{\clearpage\if@twoside\ifodd\c@page\else\hbox{}\thispagestyle{empty}\newpage\fi\fi}
 
+% The space over a display after a short line: with the 0pt of the class the display touches the line.
+\newcommand\chbshortskip{\abovedisplayshortskip 5pt plus 2pt minus 1pt\relax}
+\appto\normalsize{\chbshortskip}
+\appto\small{\chbshortskip}
+\normalsize
+
+% ------------------------------------------------------------------ what stays on one page (filters/chb.lua)
+% \chbneed{length}: the page ends here when a block of this height, which has no page break in it, does not fit. The new
+% page can start with figures that waited (\chbfig) and have no room for the block under them: then the block goes to
+% the page after it, because TeX would print it over the foot of the page.
+% (\needspace is not used: it puts its whole space as stretch before the break, and TeX then likes that break on a page
+% with room for the block; in a box and after a heading nothing is done)
+\newcount\chbtries
+\newcommand\chbneed[1]{\par\ifinner\else\if@nobreak\else\begingroup\dimen@\dimexpr#1\relax
+  \ifdim\dimen@<0.9\textheight
+    \penalty-100\relax \chbtries\z@
+    \loop
+      \ifdim\pagegoal=\maxdimen\dimen@ii\@colroom\else\dimen@ii\dimexpr\pagegoal-\pagetotal\relax\fi
+      \ifdim\dimen@>\dimen@ii\else\chbtries9\relax\fi
+    \ifnum\chbtries<4
+      \ifdim\pagegoal=\maxdimen\hbox{}\fi\vfil\break
+      \advance\chbtries\@ne
+    \repeat
+  \fi\endgroup\fi\fi}
+% \chbneedlines{n}: the same for n lines, as before a heading with some lines after it
+\newcommand\chbneedlines[1]{\chbneed{#1\baselineskip}}
+% after a paragraph that is only a head ("Solution to Problem 3.4"): the list after it starts on the same page
+\newcommand\chbheadkeep{\par\nobreak\@afterheading}
+% in an item of a list: no page break, or a normal one, before the items that follow
+\newcommand\chbitemkeep{\@itempenalty\@M}
+\newcommand\chbitemfree{\@itempenalty-\@lowpenalty}
+% the same for the lines of an item
+\newcommand\chblineskeep{\interlinepenalty\@M}
+\newcommand\chblinesfree{\interlinepenalty\z@}
+% a list at the end of a block keeps the line of links after it ("Answer, p. 81")
+\newcommand\chbkeepend{\@endparpenalty\@M}
+% the start of a lab, set in a box that is not printed, to know its height
+\newsavebox\chbtrial
+\newenvironment{chbmeasure}{\par\setbox\chbtrial\vbox\bgroup\begin{tcolorbox}[blankest,left=9pt,right=9pt]%
+  \setlength{\parindent}{0pt}\setlength{\parskip}{4pt plus 1pt}}%
+  {\end{tcolorbox}\egroup\dimen@\dimexpr\ht\chbtrial+\dp\chbtrial+4\baselineskip\relax
+   \chbneed{\dimen@}}
+% longtable starts a table with a break that is allowed, and does not count the space before the table. The head alone
+% then fits at the foot of a page and prints again on the next one.
+\patchcmd\LT@start{\dimen@\pagetotal}{\dimen@\pagetotal\advance\dimen@\LTpre\advance\dimen@\baselineskip}{}%
+  {\PackageWarning{chemistry3}{the start of longtable has another form}}
+
 % names that KaTeX knows and LaTeX lacks
 \providecommand{\llbracket}{\lBrack}
 \providecommand{\rrbracket}{\rBrack}
@@ -170,7 +217,7 @@
 
 % \chbsection{number}{title}{label}: a numbered section of a chapter (3.4 Zorn's lemma), in the contents
 \newcommand\chbsection[3]{%
-  \par\addvspace{18pt plus 4pt}\needspace{8\baselineskip}%
+  \chbfigbarrier\addvspace{18pt plus 4pt}\chbneedlines{9}%
   \phantomsection\label{#3}%
   \ifblank{#1}{\addcontentsline{toc}{section}{#2}}{\addcontentsline{toc}{section}{#1\enspace #2}}%
   \markright{\ifblank{#1}{}{#1\quad}#2}%
@@ -180,13 +227,13 @@
   \vspace{6pt}\@afterheading}
 % \chbsubsection{title}{label}
 \newcommand\chbsubsection[2]{%
-  \par\addvspace{12pt plus 3pt}\needspace{5\baselineskip}%
+  \par\addvspace{12pt plus 3pt}\chbneedlines{5}%
   \phantomsection\label{#2}%
   {\noindent\raggedright\sffamily\bfseries\normalsize\color{chbaccentdark}#1\par}%
   \nobreak\vspace{3pt}\@afterheading}
 % \chbparagraph{title}{label}: a heading inside a section, run into the first line of the text
 \newcommand\chbparagraph[2]{%
-  \par\addvspace{8pt plus 2pt}\needspace{3\baselineskip}%
+  \par\addvspace{8pt plus 2pt}\chbneedlines{3}%
   \phantomsection\label{#2}%
   {\noindent\sffamily\bfseries\small\color{chbink}#1}\enspace\ignorespaces}
 
@@ -203,7 +250,7 @@
 \newcommand\chbprooftitle[1]{\noindent{\sffamily\bfseries\small\color{chbaccentdark}#1}\par\nobreak\vspace{1pt}\@afterheading}
 
 % an exercise: its head (number, stars, marks), its text, and the links to its hint and solution
-\newenvironment{chbexercise}{\par\addvspace{5pt plus 1pt}\setlength{\parindent}{0pt}\setlength{\parskip}{3pt}}{\par\aftergroup\chbnoindentnext}
+\newenvironment{chbexercise}{\par\addvspace{5pt plus 1pt}\chbkeepend\setlength{\parindent}{0pt}\setlength{\parskip}{3pt}}{\par\aftergroup\chbnoindentnext}
 % the list of works cited: a gap between entries, and a hanging indent for the lines after the first
 \newenvironment{chbrefs}{\par\small\raggedright\setlength{\parindent}{0pt}\setlength{\parskip}{5pt plus 1pt}\everypar{\hangindent=1.5em\hangafter=1}}{\par}
 
@@ -256,8 +303,9 @@
     title={\MakeUppercase{##1}},fonttitle=\sffamily\bfseries\scriptsize\addfontfeatures{LetterSpace=6},
     coltitle=#4,attach boxed title to top left={xshift=8pt,yshift=-\tcboxedtitleheight/2},
     boxed title style={colback=#3,colframe=#2,boxrule=0.5pt,arc=2pt,left=4pt,right=4pt,top=1.5pt,bottom=1pt}}
-  \newenvironment{#1}[1]{\begin{#1box}{##1}\setlength{\parindent}{0pt}\setlength{\parskip}{4pt plus 1pt}}%
+  \newenvironment{#1}[1]{\begin{#1box}{##1}\csname chb@start@#1\endcsname\setlength{\parindent}{0pt}\setlength{\parskip}{4pt plus 1pt}}%
     {\end{#1box}\aftergroup\chbnoindentnext}}
+\newcommand\chb@start@chbcheck{\chbkeepend}
 \definecolor{chbgreen}{HTML}{15803D}
 \definecolor{chbblue}{HTML}{1D4ED8}
 \chbnewbox{chbpitfall}{chbwarn!45}{chbwarn!5!white}{chbwarn!85!black}
@@ -285,8 +333,8 @@
 \newcommand\chbboxmeta[1]{\par{\sffamily\footnotesize\leavevmode\color{chbmuted}#1\par}\nobreak}
 
 % ------------------------------------------------------------------ figures
-% \chbfig[width]{file}{number}{caption}{label}: a figure in the flow of the text (not a float), with its number set by
-% the builder, so that the PDF and the EPUB agree. The width is a fraction of the line. A missing file prints a grey
+% \chbfig[width]{file}{number}{caption}{label}: a figure, with its number set by the
+% builder, so that the PDF and the EPUB agree. The width is a fraction of the line. A missing file prints a grey
 % box with the name of the file.
 % The caption starts with \leavevmode: with \color between the two paragraphs the page could end after the picture.
 \newsavebox\chbfigbox
@@ -299,7 +347,25 @@
 \providecommand\chbtextpage[2]{}
 \newcommand\chbtextend[1]{\par\skip@\lastskip\protected@write\@auxout{}{\string\chbtextpage{#1}{\thepage}}%
   \ifdim\skip@=\z@\else\nobreak\vskip-\skip@\vskip\skip@\fi}
-\newcommand\chbfig[5][0.8]{\par\needspace{6\baselineskip}\addvspace{8pt plus 2pt}%
+% A figure in the text of a section that does not fit on the page goes to the top of the next one, and the text after it
+% fills the page. It stays behind the figures before it and in its section (\chbfigbarrier). In a box or a list it
+% stays in its place.
+\setlength\intextsep{9pt plus 2pt minus 1pt}
+\setlength\textfloatsep{14pt plus 2pt minus 2pt}
+\setlength\floatsep{10pt plus 2pt minus 2pt}
+\@fptop\z@
+\newcommand\chbfig[5][0.8]{\par\def\chb@tmp{document}%
+  \ifx\@currenvir\chb@tmp\begin{figure}[!ht]\chbfigset{#1}{#2}{#3}{#4}{#5}\end{figure}%
+  \else\needspace{6\baselineskip}\addvspace{8pt plus 2pt}\chbfigset{#1}{#2}{#3}{#4}{#5}%
+    \addvspace{10pt plus 2pt}\aftergroup\chbnoindentnext\fi}
+% The figures that wait are set here, each time at the top of a new page.
+\newcommand\chbfigbarrier{\par\begingroup\chbtries\z@
+  \loop\ifx\@deferlist\@empty\chbtries99\relax\fi
+  \ifnum\chbtries<20
+    \ifdim\pagegoal=\maxdimen\hbox{}\fi\vfil\break
+    \advance\chbtries\@ne
+  \repeat\endgroup}
+\newcommand\chbfigset[5]{%
   \phantomsection\label{#5}%
   {\centering\leavevmode\chbfigmark{#5}%
    \IfFileExists{#2}{\sbox\chbfigbox{\includegraphics{#2}}%
@@ -308,8 +374,7 @@
        \color{chbmuted}\chbfigmissing: \detokenize{#2}}}}\par}
   \nopagebreak\vspace{5pt}%
   {\small\sffamily\setlength{\parindent}{0pt}\raggedright
-   {\bfseries\leavevmode\color{chbaccentdark}\chbfigurename~#3.}\enspace #4\par}
-  \addvspace{10pt plus 2pt}\aftergroup\chbnoindentnext}
+   {\bfseries\leavevmode\color{chbaccentdark}\chbfigurename~#3.}\enspace #4\par}}
 
 % ------------------------------------------------------------------ algorithms
 % \begin{chbalgo} ... \chbpli{number}{depth}{text} ... \end{chbalgo}

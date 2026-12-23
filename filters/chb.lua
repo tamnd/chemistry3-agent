@@ -13,7 +13,7 @@
 -- In EPUB a heading with a number gets the number in front of its text.
 
 local is_latex = FORMAT:match("latex") ~= nil
-local LINES_KEPT = 16   -- a listing of at most this many lines stays on one page; tests check it equals chb/codestyle.py
+local LINES_KEPT = 25   -- a listing of at most this many lines stays on one page; tests check it equals chb/codestyle.py
 
 -- the shared helpers of filters/blocks.lua, from the folder of this filter
 package.path = ((PANDOC_SCRIPT_FILE or ""):match("^(.*[/\\])") or "./") .. "?.lua;" .. package.path
@@ -152,6 +152,297 @@ local function boxed_table(tab)
     body .. "\\bottomrule\n\\end{tabular}\n\\end{center}")
 end
 
+-- ------------------------------------------------------------------ the widths of the columns of a table
+-- pandoc gives the columns of a table with a long line the widths of the dashes in the source, and `| --- | --- |` says
+-- nothing: each column gets the same width. Then chb takes the widths from the text of the cells. A row of dashes of
+-- different lengths is a choice of the writer and stays.
+local LINE = 38.5       -- the width of a table in em of its type (\small sans on a line of 5.35 in)
+local GAP = 1.2         -- two \tabcolsep, in em
+local NARROW, WIDE = "[%.,;:'!|ijlftrI%(%)%[%] ]", "[mwMW%%@]"
+
+local function word_width(w)
+  local n = utf8.len(w) or #w
+  local _, thin = w:gsub(NARROW, "")
+  local _, wide = w:gsub(WIDE, "")
+  local _, caps = w:gsub("[A-LN-VX-Z]", "")
+  return 0.52 * n - 0.22 * thin + 0.3 * wide + 0.08 * caps
+end
+
+-- the printed length of mathematics: a command is one sign, and braces and scripts take less
+local function math_text(t)
+  t = t:gsub("\\math%a+", ""):gsub("\\text%a*", ""):gsub("\\operatorname%*?", ""):gsub("\\ce", ""):gsub("\\pu", "")
+  t = t:gsub("\\[,;:! ]", ""):gsub("\\frac", ""):gsub("\\%a+", "x"):gsub("[{}$^_&\\]", "")
+  return (t:gsub("%s+", ""))
+end
+
+-- the words of a cell, each with its width, and the width of the cell on one line
+local function measure(cell)
+  local words, line = {}, 0
+  local glued = pandoc.List()
+  pandoc.Div(cell.contents):walk({
+    traverse = "topdown",
+    Str = function(x) glued:insert(x.text) end,
+    Code = function(x) glued:insert(x.text) end,
+    Math = function(x) glued:insert(math_text(x.text)) end,
+    RawInline = function(x) glued:insert(x.text:match("^\\%a+{?$") and "" or math_text(x.text)) end,
+    Space = function() glued:insert("\0") end,
+    SoftBreak = function() glued:insert("\0") end,
+    LineBreak = function() glued:insert("\0") end,
+  })
+  for w in table.concat(glued):gmatch("%Z+") do
+    local x = word_width(w)
+    table.insert(words, x)
+    line = line + x + 0.25
+  end
+  return words, math.max(line - 0.25, 0)
+end
+
+local function table_rows(tab)
+  local rows = {}
+  for _, r in ipairs(tab.head.rows) do table.insert(rows, r) end
+  for _, b in ipairs(tab.bodies) do
+    for _, r in ipairs(b.head) do table.insert(rows, r) end
+    for _, r in ipairs(b.body) do table.insert(rows, r) end
+  end
+  for _, r in ipairs(tab.foot.rows) do table.insert(rows, r) end
+  return rows
+end
+
+-- true when the widths are those of a row of dashes with the same length in each column; pandoc counts the colons
+local function same_dashes(tab)
+  local colons, sum = {}, 0
+  for i, c in ipairs(tab.colspecs) do
+    if type(c[2]) ~= "number" then return false end
+    colons[i] = (c[1] == "AlignCenter" and 2) or (c[1] == "AlignDefault" and 0) or 1
+    sum = sum + colons[i]
+  end
+  local n = #tab.colspecs
+  for dashes = 1, 30 do
+    local all, same = n * dashes + sum, true
+    for i, c in ipairs(tab.colspecs) do
+      if math.abs(c[2] - (dashes + colons[i]) / all) > 1e-6 then same = false end
+    end
+    if same then return true end
+  end
+  return false
+end
+
+-- The widths that make the table short: the columns start at the width of their longest word, share the rest in
+-- proportion to their longest cell, and then give each other half an em at a time while the table gets shorter.
+local function fit_widths(tab)
+  local n, rows = #tab.colspecs, table_rows(tab)
+  if n < 2 or not same_dashes(tab) then return nil end
+  local least, most, cells = {}, {}, {}
+  for i = 1, n do least[i], most[i] = 1.5, 1.5 end
+  for _, r in ipairs(rows) do
+    if #r.cells ~= n then return nil end                  -- a cell over two columns
+    local line = {}
+    for i, c in ipairs(r.cells) do
+      local words, long = measure(c)
+      for _, w in ipairs(words) do least[i] = math.max(least[i], w + 0.4) end
+      most[i] = math.max(most[i], long + 0.4)
+      line[i] = long
+    end
+    table.insert(cells, line)
+  end
+  local room, low, high = LINE - GAP * (n - 1), 0, 0
+  for i = 1, n do
+    least[i] = math.min(least[i], room / 2)
+    low, high = low + least[i], high + most[i]
+  end
+  if low >= room then return nil end
+  local w = {}
+  for i = 1, n do
+    if high <= room then w[i] = most[i] * room / high
+    else w[i] = least[i] + (most[i] - least[i]) * (room - low) / (high - low) end
+  end
+  if high > room then
+    local function height()
+      local h = 0
+      for _, line in ipairs(cells) do
+        local tall = 1
+        for i = 1, n do tall = math.max(tall, line[i] * 1.08 / w[i]) end
+        h = h + tall
+      end
+      return h
+    end
+    local best = height()
+    for _ = 1, 200 do
+      local from, to
+      for i = 1, n do
+        for j = 1, n do
+          if i ~= j and w[i] - 0.5 >= least[i] then
+            w[i], w[j] = w[i] - 0.5, w[j] + 0.5
+            local h = height()
+            if h < best - 1e-9 then best, from, to = h, i, j end
+            w[i], w[j] = w[i] + 0.5, w[j] - 0.5
+          end
+        end
+      end
+      if not from then break end
+      w[from], w[to] = w[from] - 0.5, w[to] + 0.5
+    end
+  end
+  for i = 1, n do w[i] = w[i] / room end
+  return w
+end
+
+function Table(tab)
+  local w = fit_widths(tab)
+  if not w then return nil end
+  tab.colspecs = tab.colspecs:map(function(c, i) return { c[1], w[i] } end)
+  return tab
+end
+
+-- ------------------------------------------------------------------ what stays on one page
+local ROWS_TOGETHER = 12    -- a table of at most this many rows, and of LINES_TOGETHER lines, stays on one page
+local LINES_TOGETHER = 30
+local MATH = pandoc.List({ "DisplayMath" })
+
+-- the lines that the head and the first `count` rows of a table take
+local function table_lines(tab, count)
+  local lines = 0
+  for k, r in ipairs(table_rows(tab)) do
+    if k > #tab.head.rows + count then break end
+    local tall = 1
+    for i, c in ipairs(r.cells) do
+      local width = tab.colspecs[i] and tab.colspecs[i][2]
+      local _, long = measure(c)
+      if type(width) == "number" then tall = math.max(tall, math.ceil(long * 1.08 / (width * LINE))) end
+    end
+    lines = lines + tall
+  end
+  return lines
+end
+
+-- A table outside a box: a short one stays on one page, and a longer one keeps two rows at each side of the break.
+-- Gives the LaTeX and the lines that must follow a heading in front of the table.
+local function kept_table(tab)
+  local n = 0
+  for _, b in ipairs(tab.bodies) do n = n + #b.head + #b.body end
+  local all = table_lines(tab, n)
+  local whole = n <= ROWS_TOGETHER and all <= LINES_TOGETHER
+  local tex = pandoc.write(pandoc.Pandoc({ tab }), "latex")
+  local head, body, tail = tex:match("^(.*\\endlastfoot\n)(.*)(\\end{longtable}.*)$")
+  if not head then return nil, 5 end
+  local _, ends = body:gsub(" \\\\\n", "")
+  if ends ~= n then return nil, 5 end                     -- a cell with a break of its own
+  local k = 0
+  body = body:gsub(" \\\\\n", function()
+    k = k + 1
+    if k < n and (whole or k == 1 or k == n - 1) then return " \\\\*\n" end
+    return nil
+  end)
+  return pandoc.RawBlock("latex", head .. body .. tail), whole and all or table_lines(tab, 2)
+end
+
+local function starts_with(b, tex)
+  if b.t ~= "Para" and b.t ~= "Plain" then return false end
+  for _, x in ipairs(b.content) do
+    if x.t == "RawInline" and x.text == tex then return true end
+    if not (x.t == "RawInline" and x.text:match("^\\phantomsection")) then return false end
+  end
+  return false
+end
+
+-- a paragraph that is only the head of a statement: "Solution to Problem 3.4, p. 81." in front of a list
+local function only_head(b)
+  if not starts_with(b, "\\chbsthead{") then return false end
+  local depth = 0
+  for k, x in ipairs(b.content) do
+    if x.t == "RawInline" then
+      local _, open = x.text:gsub("{", "")
+      local _, close = x.text:gsub("}", "")
+      depth = depth + open - close
+      if depth == 0 and x.text:match("}$") and not x.text:match("^\\phantomsection") then return k == #b.content end
+    end
+  end
+  return false
+end
+
+local function only_display(b)
+  return b.t == "Para" and #b.content == 1 and b.content[1].t == "Math" and MATH:includes(b.content[1].mathtype)
+end
+
+local WRAP = 76             -- a line of code of more signs breaks
+
+-- the lines that a listing takes in the PDF
+local function code_lines(text)
+  local n = 0
+  for line in (text .. "\n"):gmatch("(.-)\n") do n = n + math.max(1, math.ceil((utf8.len(line) or #line) / WRAP)) end
+  return n
+end
+
+local function is_raw(b, pattern)
+  return b ~= nil and b.t == "RawBlock" and b.text:match(pattern) ~= nil
+end
+
+local SHORT = 270           -- a paragraph of at most this many signs, about three lines, goes with the block after it
+
+function Blocks(blocks)
+  if not is_latex then return nil end
+  local out, starts = pandoc.List(), {}
+  local nobreak = pandoc.RawBlock("latex", "\\nopagebreak")
+  -- Room for a block of this many lines that begins at `k`, with the short paragraph and the headings in front of it.
+  local function need(k, lines)
+    local before = blocks[k - 1]
+    if before and before.t == "Para" and #pandoc.utils.stringify(before) <= SHORT and not only_display(before) then
+      k, lines = k - 1, lines + math.ceil(#pandoc.utils.stringify(before) / 90)
+      starts.keep = k
+    end
+    while is_raw(blocks[k - 1], "^\\chbs%a*ection{") do k, lines = k - 1, lines + 3 end
+    table.insert(out, starts[k] or #out + 1, pandoc.RawBlock("latex", "\\chbneedlines{" .. lines + 1 .. "}"))
+    if starts.keep then out:insert(nobreak) end
+    starts.keep = nil
+  end
+  for k, b in ipairs(blocks) do
+    local before = blocks[k - 1]
+    local kept
+    if b.t == "Table" then
+      local lines
+      kept, lines = kept_table(b)
+      need(k, lines)
+    elseif is_raw(b, "^\\chbcodekeep$") and blocks[k + 1] then
+      local source = before and before.t == "Div" and has(before, "codesrc")
+      if not source then need(k, code_lines(blocks[k + 1].text)) end
+    elseif b.t == "Div" and has(b, "codesrc") and is_raw(blocks[k + 1], "^\\chbcodekeep$") then
+      need(k, code_lines(blocks[k + 2].text) + 1)
+    elseif before and (before.t == "Para" or before.t == "Plain") and (only_display(b) or starts_with(b, "\\chbsolrefs{")) then
+      out:insert(nobreak)
+    end
+    starts[k] = #out + 1
+    out:insert(kept or b)
+    if only_head(b) and blocks[k + 1] then out:insert(pandoc.RawBlock("latex", "\\chbheadkeep")) end
+  end
+  return out
+end
+
+-- the list of a box "Check yourself": two items at least at each side of a page break
+local function keep_items(list)
+  local n = #list.content
+  if n < 2 then return nil end
+  for k, item in ipairs(list.content) do
+    item:insert(1, pandoc.RawBlock("latex", (k <= 2 or k >= n - 1) and "\\chblineskeep" or "\\chblinesfree"))
+    if k == 1 or k == n - 1 then item:insert(pandoc.RawBlock("latex", "\\chbitemkeep"))
+    elseif k == 2 then item:insert(pandoc.RawBlock("latex", "\\chbitemfree")) end
+  end
+  return list
+end
+
+-- The start of a lab, up to the end of its safety box, which has no page break in it: the page ends before the lab when
+-- this start does not fit. The blocks are set twice, the first time only to measure them.
+local function lab_start(content)
+  for k, b in ipairs(content) do
+    if b.t == "RawBlock" and b.text == "\\end{chbsafety}" then
+      local out = { pandoc.RawBlock("latex", "\\begin{chbmeasure}") }
+      for i = 1, k do table.insert(out, content[i]) end
+      table.insert(out, pandoc.RawBlock("latex", "\\end{chbmeasure}"))
+      return out
+    end
+  end
+  return {}
+end
+
 function Div(el)
   if is_latex and has(el, "html-only") then return {} end
   if has(el, "chbfig") then return figure(el) end
@@ -161,7 +452,10 @@ function Div(el)
   if has(el, "box") then
     local title = md_inlines(el.attributes["title"])
     if is_latex then
-      local out = { label(el), pandoc.RawBlock("latex", "\\begin{" .. env .. "}{" .. latex_inlines(title) .. "}") }
+      local out = env == "chblab" and lab_start(el.content) or {}
+      if env == "chbcheck" then el = el:walk({ OrderedList = keep_items, BulletList = keep_items }) end
+      table.insert(out, label(el))
+      table.insert(out, pandoc.RawBlock("latex", "\\begin{" .. env .. "}{" .. latex_inlines(title) .. "}"))
       for _, b in ipairs(el.content) do table.insert(out, b) end
       table.insert(out, pandoc.RawBlock("latex", "\\end{" .. env .. "}"))
       return out

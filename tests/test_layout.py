@@ -1,0 +1,166 @@
+"""What stays on one page of the PDF, the widths of the columns, the figures that wait for the next page, and the entry
+of a work with the sentence of one chapter (`uses`)."""
+from __future__ import annotations
+
+import re
+import shutil
+import subprocess
+
+import pytest
+
+from chb import codestyle, latex
+from chb.paths import asset
+from chb.refs import Refs
+
+pandoc = pytest.mark.skipif(not shutil.which("pandoc"), reason="needs pandoc")
+tex = pytest.mark.skipif(not all(shutil.which(t) for t in ("tectonic", "pdftotext")),
+                         reason="needs tectonic and poppler")
+
+
+# ------------------------------------------------------------------ works cited
+RECORD = """key: pub2026
+type: misc
+authors: [PubChem]
+title: PubChem
+year: 2026
+url: https://example.org
+note: %s
+"""
+
+
+def record(tmp_path, note="The names and the numbers of the substances", more=""):
+    (tmp_path / "pub2026.yaml").write_text(RECORD % note + more, encoding="utf-8")
+    refs = Refs(str(tmp_path))
+    return refs, refs.get("pub2026")
+
+
+def test_an_entry_prints_the_sentence_of_its_own_chapter(tmp_path):
+    refs, r = record(tmp_path, more="uses:\n  P1/08: The covalent radii\n  P2/03: The density of ethanol.\n")
+    assert refs.check(r) == []
+    assert r.cite(None, "P1/08").endswith("of the substances. The covalent radii.")
+    assert r.cite(None, "P2/03").endswith("of the substances. The density of ethanol.")
+    assert r.cite(None, "P1/09").endswith("of the substances.") and r.cite() == r.cite(None, "P1/09")
+
+
+@pytest.mark.parametrize("note, more, line, words", [
+    ("For P1, Chapter 8, the radii", "", 7, "'For P1, Chapter 8'"),
+    ("The radii", "uses:\n  P1/8: The radii\n", 9, "P1/8 in uses is not a volume and a chapter"),
+    ("The radii", "uses:\n  P1/08:\n", 9, "no sentence for P1/08"),
+    ("The radii", "uses: P1/08\n", 8, "uses is not a map")])
+def test_a_note_of_one_chapter_and_a_wrong_use_are_warnings(tmp_path, note, more, line, words):
+    refs, r = record(tmp_path, note, more)
+    rows = refs.check(r)
+    assert len(rows) == 1 and rows[0][0] == line and words in rows[0][1]
+
+
+# ------------------------------------------------------------------ tables
+LONG = "a cell with so many words that they take more than one line in a table of the book"
+
+
+def widths(out: str) -> list[float]:
+    return [float(x) for x in re.findall(r"\\real\{([\d.]+)\}", out)]
+
+
+@pandoc
+def test_the_columns_follow_the_text_when_the_dashes_are_equal():
+    a, b = widths(latex.pandoc_latex(f"| n | words |\n|---|---|\n| 1 | {LONG} |\n| 2 | {LONG} |\n"))[:2]
+    assert a < 0.2 and b > 0.8 and a + b == pytest.approx(1, abs=0.01)
+    chosen = widths(latex.pandoc_latex(f"| n | words |\n|---|------|\n| 1 | {LONG} |\n"))[:2]
+    assert chosen == pytest.approx([1 / 3, 2 / 3], abs=0.01)
+
+
+def rows(n: int) -> str:
+    return "| a | b |\n|---|---|\n" + "".join(f"| r{i} | x |\n" for i in range(n))
+
+
+@pandoc
+def test_a_short_table_has_no_page_break_and_a_long_one_keeps_two_rows():
+    short = latex.pandoc_latex(rows(12))
+    assert short.count(r"\\*") == 11 and r"\chbneedlines{" in short
+    long = latex.pandoc_latex(rows(30))
+    assert long.count(r"\\*") == 2 and r"r0 & x \\*" in long and r"r28 & x \\*" in long
+
+
+@pandoc
+def test_the_room_is_asked_for_before_the_heading_and_the_line_over_a_table():
+    out = latex.pandoc_latex("## Radii\n\n### Two groups\n\nThe radii in pm:\n\n" + rows(3))
+    assert out.index(r"\chbneedlines") < out.index(r"\chbsection") < out.index(r"\chbsubsection")
+    assert out.count(r"\chbneedlines") == 1
+    out = latex.pandoc_latex("## Radii\n\n" + "Many words. " * 40 + "\n\n" + rows(3))
+    assert out.index(r"\chbsection") < out.index("Many words") < out.index(r"\chbneedlines")
+
+
+# ------------------------------------------------------------------ boxes
+@pandoc
+def test_two_items_of_a_check_stay_together_at_each_end():
+    items = "".join(f"{i}. Item {i}.\n" for i in range(1, 7))
+    out = latex.pandoc_latex(f'::: {{.check .box title="Check" latex-env="chbcheck"}}\n{items}:::\n')
+    marks = re.findall(r"\\chbline(?:skeep|sfree)|\\chbitem(?:keep|free)|Item \d", out)
+    kept, free = r"\chblineskeep", r"\chblinesfree"
+    assert marks == [kept, "Item 1", r"\chbitemkeep", kept, "Item 2", r"\chbitemfree", free, "Item 3",
+                     free, "Item 4", kept, "Item 5", r"\chbitemkeep", kept, "Item 6"]
+
+
+@pandoc
+def test_the_start_of_a_lab_is_measured_up_to_its_safety_box():
+    lab = ('::: {.lab .box title="Lab" latex-env="chblab"}\nOpen.\n\n%s\n\nRest.\n:::\n')
+    safety = '::: {.safety latex-env="chbsafety"}\nGlasses.\n:::'
+    out = latex.pandoc_latex(lab % safety)
+    trial = out[out.index(r"\begin{chbmeasure}"):out.index(r"\end{chbmeasure}")]
+    assert "Open." in trial and "Glasses." in trial and "Rest." not in trial
+    assert out.count("Glasses.") == 2 and "chbmeasure" not in latex.pandoc_latex(lab % "No danger.")
+
+
+# ------------------------------------------------------------------ pages
+def pages(tmp_path, body: str) -> list[str]:
+    shutil.copy(asset("tex", "chemistry3.sty"), tmp_path)
+    (tmp_path / "chbcode.tex").write_text(codestyle.latex(), encoding="utf-8")
+    (tmp_path / "t.tex").write_text("\\documentclass[10pt,twoside,openany]{book}\n\\RequirePackage{xcolor}\n"
+                                    "\\definecolor{chbaccent}{HTML}{0F766E}\n\\usepackage{chemistry3}\n"
+                                    "\\begin{document}\n" + body + "\n\\end{document}\n", encoding="utf-8")
+    r = subprocess.run(["tectonic", "-X", "compile", "--keep-logs", "t.tex"], cwd=tmp_path, capture_output=True,
+                       text=True)
+    assert r.returncode == 0, r.stderr[-2000:]
+    log = (tmp_path / "t.log").read_text(encoding="utf-8", errors="replace")
+    assert "Overfull \\vbox" not in log and "has another form" not in log
+    return subprocess.run(["pdftotext", "-layout", "t.pdf", "-"], cwd=tmp_path, capture_output=True,
+                          text=True).stdout.split("\f")
+
+
+def on(book: list[str], words: str) -> int:
+    return next(i for i, p in enumerate(book) if words in p)
+
+
+def figure(n: int) -> str:                      # a missing file prints a box of 1.2 in with its name
+    return f"\\chbfig{{none{n}.pdf}}{{{n}}}{{Caption{n}.}}{{fig:x{n}}}\n\n"
+
+
+@tex
+def test_the_text_goes_on_under_a_figure_that_does_not_fit(tmp_path):
+    book = pages(tmp_path, "Top.\\par\\vspace*{480pt}\n" + figure(1) + "After the first.\n\n" + figure(2)
+                 + "After the second.\n\n\\chbsection{1}{Next section}{s}\nIts text.\n")
+    assert on(book, "After the first") == on(book, "After the second") == on(book, "Top.") == 0
+    assert on(book, "Caption1.") == on(book, "Caption2.") == 1
+    assert book[1].index("Caption1.") < book[1].index("Caption2.") < book[1].index("Next section")
+
+
+@tex
+def test_a_listing_does_not_run_over_the_foot_under_figures_that_waited(tmp_path):
+    code = "```go\n" + "\n".join(f"line{i} := {i}" for i in range(25)) + "\n```\n"
+    book = pages(tmp_path, "Top.\\par\\vspace*{480pt}\n" + "".join(map(figure, (1, 2, 3))) + "After.\n\n"
+                 + latex.pandoc_latex(code) + "\nLast.\n")
+    assert on(book, "Caption1.") == on(book, "Caption3.") < on(book, "line0 ") == on(book, "line24 ")
+
+
+@tex
+def test_two_headings_do_not_stand_alone_at_the_foot(tmp_path):
+    body = "".join(f"\\clearpage Top.\\par\\vspace*{{{gap}pt}}\n\\chbsection{{}}{{Notes{gap}}}{{a{gap}}}\n"
+                   f"\\chbsubsection{{History{gap}}}{{b{gap}}}\n" + f"Text{gap} of it. " + "More words. " * 60 + "\n\n"
+                   for gap in range(340, 500, 10))
+    book = pages(tmp_path, body)
+    for gap in range(340, 500, 10):
+        assert on(book, f"Notes{gap}") == on(book, f"Text{gap}"), gap
+
+
+def test_a_stray_sign_of_tikz_is_no_empty_box():
+    assert latex.missing_letters("Missing character: There is no ; in font nullfont!\n") == []

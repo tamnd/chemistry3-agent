@@ -187,7 +187,7 @@ class Book:
             if got:
                 out.append(solutions.answers(got, n, self.s))
             keys = list(conv.cited) + [k for k in ch.sources if k not in conv.cited]
-            out.append(self._works_list(self._works(keys, conv, ch.yaml_rel), f"works-{n}"))
+            out.append(self._works_list(self._works(keys, conv, ch.yaml_rel, f"{v.code}/{n.zfill(2)}"), f"works-{n}"))
         return "\n\n".join(x for x in out if x.strip())
 
     def _untranslated(self, f: File) -> str:
@@ -199,16 +199,17 @@ class Book:
                 f"[{self.s('i18n.untranslated_mark')}]{{.untranslatedmark latex-cmd=\"chbuntranslatedmark\"}} "
                 f"{self.s('i18n.untranslated')}\n:::\n\n")
 
-    def _works(self, keys: list[str], conv: Converter, rel: str) -> list[str]:
+    def _works(self, keys: list[str], conv: Converter, rel: str, chapter: str = "") -> list[str]:
         """The entries of the works with these keys (for a chapter: those it cites, in the order of the text, then
-        the other sources of chapter.yaml), each with the anchor its citations point at."""
+        the other sources of chapter.yaml), each with the anchor its citations point at. `chapter` is the "P1/08" of
+        the line of `uses` that the entry prints."""
         out = []
         for k in keys:
             r = self.refs.get(k)
             if r is None:
                 conv.diags.fault(rel, 1, 1, "R005", f"the source {k} is not in refs/")
                 continue
-            out.append(f"[]{{#{conv.cite_anchor(k)}}}{r.cite(self.s)}")
+            out.append(f"[]{{#{conv.cite_anchor(k)}}}{r.cite(self.s, chapter)}")
         return out
 
     def _works_list(self, works: list[str], ident: str) -> str:

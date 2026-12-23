@@ -45,6 +45,8 @@ CASES = {
              "draw: function (v) { return v.a > 5 ? '<g></g><circle cx=\"900\" cy=\"' + v.a + '\" r=\"5\"/>' : "
              "'<circle cx=\"' + v.a + '\" cy=\"50\" r=\"5\"/>'; }});",
     "answer": bad("(20 + v.a)", "20").replace("return {y", "return {say: v.a > 5 ? 'big' : 'small', y"),
+    "marks": bad("return {y", "return {say: 'marks', y"),
+    "tags": bad('"height")', '"p<sub>K</sub>".replace(/</g, "&lt;"))'),
     "hole": bad("return {y", "return {say: 'hole', y"),
     "throws": bad("return {y", "if (v.a === 10) throw new Error('no such place'); return {y"),
     "silent": bad("chbFigure(", "void ("),
@@ -64,7 +66,8 @@ def page(name: str, script: str = "", lang: str = "en", extra: str = "") -> str:
                                                 "start": 2}],
                              readout=[{"key": "y", "label": {"en": "y"}, "unit": {"en": ""}, "digits": 1}],
                              say={"small": {"en": "It is {a}."}, "big": {"en": "It is large."},
-                                  "hole": {"en": "It is {z} high."}})
+                                  "hole": {"en": "It is {z} high."},
+                                  "marks": {"en": "At p<var>K</var><sub>a</sub> 1 < 2."}})
     body = f'<figure id="fig-{name}" data-figure="{name}"><img class="fig-img" alt="a dot"></figure>{extra}'
     body, used = interactive.apply(body, {name: fig}, lang, "Move it.", "Reset")
     return (f'<!doctype html><html lang="{lang}"><head><meta charset="utf-8"><title>{name}</title>'
@@ -114,6 +117,7 @@ def test_a_good_figure_has_no_fault_and_runs_in_both_languages(results):
     ("words", "number", "a label says: height undefined", ["en"]),
     ("readout", "number", "the readout has NaN: y = NaN", ["en", "vi"]),
     ("hole", "number", "the readout has {z}: It is {z} high.", ["en", "vi"]),
+    ("tags", "number", "a label says: p<sub>K</sub>", ["en"]),
     ("wide", "label", 'the label "height" is', ["en"]),
     ("high", "label", 'the label "độ cao" is', ["vi"]),
     ("wide-vi", "label", "at the side", ["vi"]),
@@ -138,6 +142,10 @@ def test_a_planted_fault_gives_no_other_kind(results, name, kinds):
 def test_a_slider_that_changes_the_sentence_only_is_no_fault(results):
     """The answer to a question comes in words: `small` also has {a}, which the runtime takes from the inputs."""
     assert faults(results, "answer") == []
+
+
+def test_the_marks_of_a_sentence_are_no_text(results):
+    assert faults(results, "marks") == []
 
 
 def test_the_exit_code_and_the_summary(results):
