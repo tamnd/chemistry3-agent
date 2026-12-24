@@ -428,6 +428,9 @@ def pandoc(md: str) -> str:
     r = subprocess.run(cmd, input=md, capture_output=True, text=True)
     if r.returncode != 0:
         raise Fault(f"pandoc failed: {r.stderr.strip()[:2000]}")
+    from .latex import BROKEN, broken_words
+    if BROKEN in r.stdout and BROKEN not in md:
+        raise Fault("a letter is broken in the web page: " + "; ".join(broken_words(r.stdout)[:5]))
     with _RUNS_LOCK:
         PANDOC_RUNS["run"] += 1
     try:

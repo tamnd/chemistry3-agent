@@ -7,6 +7,7 @@ store of the parts runs pandoc only for a part that changed.
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import subprocess
 
@@ -191,3 +192,33 @@ def test_the_runs_at_once_follow_chb_pandoc_jobs(monkeypatch):
     assert latex.pandoc_jobs() == 3
     monkeypatch.setenv("CHB_PANDOC_JOBS", "2")
     assert latex.pandoc_jobs() == 2
+
+
+VI = ["Hydrogen dời nhà", "Trà", "à", "Nước và", "chỗ ở", "số lẻ", "Đã xảy ra"]
+
+
+@pytest.mark.skipif(not shutil.which("pandoc"), reason="needs pandoc")
+@pytest.mark.parametrize("locale", ["en_US.UTF-8", "C.UTF-8", "C"])
+def test_a_heading_keeps_the_last_byte_of_its_last_letter(locale, monkeypatch):
+    """On macOS with a UTF-8 locale %s of Lua takes the byte A0 for a space, and "nhà" lost half of its last letter."""
+    monkeypatch.setenv("LC_ALL", locale)
+    md = "".join(f"## {t} {{#sec:h{i}}}\n\nText.\n\n::: {{.lab .box title=\"{t}\" latex-env=\"chblab\"}}\nx\n:::\n\n"
+                 for i, t in enumerate(VI))
+    out = whole(md)
+    assert latex.broken_words(out) == [] and all(out.count(t) >= 2 for t in VI)
+    page = RUN(["pandoc", "-f", "markdown-auto_identifiers-raw_tex", "-t", "html5", "--lua-filter",
+                asset("filters", "site.lua")], input=md, capture_output=True, text=True, check=True).stdout
+    assert latex.broken_words(page) == [] and all(page.count(t) >= 1 for t in VI)
+
+
+def test_a_filter_has_no_class_of_letters_or_spaces():
+    """%s, %a, %w and their like depend on the locale; a pattern on text names its signs. %d is the same everywhere."""
+    for name in ("chb.lua", "site.lua", "blocks.lua"):
+        for n, line in enumerate(open(asset("filters", name), encoding="utf-8"), 1):
+            code = line.split("--")[0].replace("tostring(given):gsub(\"%s\"", "").replace("chbs%a*ection", "")
+            assert not re.search(r"%[acglpsuwxACGLPSUWX]", code), f"{name}:{n}: {line}"
+
+
+def test_a_broken_letter_is_found():
+    assert latex.broken_words("Hydrogen dời nh\ufffd\n") == ["Hydrogen dời nh\ufffd"]
+    assert latex.broken_words("Hydrogen dời nhà") == []
