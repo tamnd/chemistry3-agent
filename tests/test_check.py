@@ -622,3 +622,15 @@ def test_the_style_of_a_file_that_did_not_change_comes_from_the_store(handbook, 
     read.clear()
     full = chk.check(Book(root))
     assert len(read) > 1 and sorted(map(str, full)) == sorted(map(str, changed))
+
+
+def test_a_reference_of_a_kind_that_chb_does_not_have_is_a_fault(handbook):
+    """R007: chb has no label for a table, so @tbl:x would stand in the book. Code, comments and addresses stay."""
+    from chb import md
+    root = handbook()
+    with open(os.path.join(root, SETS), "a", encoding="utf-8") as f:
+        f.write("\nSee @tbl:masses and the table {#tbl:masses}. `@tbl:code` <!-- @tbl:note --> me@home:x\n")
+    got = [d for d in check(Book(root)) if d.code == "R007"]
+    assert [(d.path, d.level, d.col) for d in got] == [(SETS, "fault", 5), (SETS, "fault", 31)]
+    assert '"tbl:" of this reference' in got[0].msg
+    assert not list(md.unknown_kinds("@fig:a @chk:b @ex:c {#sec:d .x}\n```\n@tbl:x\n```\n"))
