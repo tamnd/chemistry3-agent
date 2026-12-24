@@ -312,6 +312,16 @@ def test_a_citation_needs_its_work(handbook):
     assert ("R005", PAIRS, 5) in codes(root)
 
 
+@pytest.mark.parametrize("text, fault", [
+    ("The table of @euclid300 has it.", True), ("The table of @euclid300.", True), ("See @euclid300: a table.", True),
+    ("The table [@euclid300] has it.", False), ("The table [@euclid300, p. 5] has it.", False),
+    ("Write `@euclid300` for it.", False), ("Write to me@euclid300.org.", False), ("The sign @nobody2020.", False),
+])
+def test_a_citation_without_brackets_prints_its_key(handbook, text, fault):
+    """Issue 2131 of the handbook: "the table of @pitzer1984" went into a page of P3."""
+    assert (("R005", PAIRS, 5) in codes(handbook({PAIRS: page("Pairs", text)}))) == fault
+
+
 @pytest.mark.parametrize("body,word", [
     ("::: exercise exr:x {level=4 kind=data}\nA.\n:::", "level from 1 to 3"),
     ("::: exercise exr:x {kind=data}\nA.\n:::", "level from 1 to 3"),
