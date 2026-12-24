@@ -1,2 +1,0 @@
-- Fixed: A Vietnamese heading that ends in "à" keeps its last letter in the PDF and on the website. Before, a build on macOS cut the letter in two. The books of the releases are built on Linux and did not have the fault.
-- Added: `chb build` stops when a letter of the text is broken on its way into the book, and it names the pages of a finished PDF where `pdftotext` finds the sign U+FFFD.
