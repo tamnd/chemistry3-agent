@@ -462,8 +462,11 @@ def missing_letters(log: str) -> list[dict]:
 BROKEN = "\N{REPLACEMENT CHARACTER}"       # what a reader sees in place of a letter that lost a byte
 
 
-def broken_words(text: str) -> list[str]:
-    """The places of a text where a letter is broken, each with a few signs around it."""
+def broken_words(text: str, source: str = "") -> list[str]:
+    """The places of a text where a letter is broken, each with a few signs around it. None when the Markdown that the
+    text is from has the sign itself, as a page on the codes of letters can."""
+    if BROKEN in source:
+        return []
     return [" ".join(text[max(0, m.start() - 30):m.end() + 10].split()) for m in re.finditer(BROKEN, text)]
 
 
@@ -511,7 +514,7 @@ def prepare(book: Book, vol: Volume, md: str, outdir: str, version: str, date: s
     # a long Lean term in a code block: let fvextra break it at any character
     body = body.replace("\\begin{verbatim}", "\\begin{Verbatim}[breaklines=true,breakanywhere=true,fontsize=\\small]")
     body = body.replace("\\end{verbatim}", "\\end{Verbatim}")
-    broken = broken_words(body)
+    broken = broken_words(body, md)
     t1 = time.time()
     fb = Fallback(keep=LANG_LETTERS.get(vol.lang, ""))
     body = fb.apply(body)

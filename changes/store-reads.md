@@ -1,2 +1,2 @@
-- Fixed: A figure whose program reads the pages of `content/`, `elements.yaml`, `thermo/` or `substances/` is drawn again when one of these files changes. Before, the store of drawings gave the old picture.
+- Fixed: A figure whose program reads the pages of `content/`, `elements.yaml`, `thermo/`, `substances/`, `constants/`, `examples/` or the `figure.js` of a moving figure is drawn again when one of these files changes. Before, the store of drawings gave the old picture.
 - Changed: `chb check` finds a wrong kind of label (R007) also when it has a digit or a hyphen, and right after a colon or a full stop. Code that goes over two lines gives no fault.

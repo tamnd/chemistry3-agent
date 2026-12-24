@@ -343,8 +343,9 @@ def dollars(ln: str) -> int | None:
 
 _KIND_WORD = re.compile(r"(?<![\w@\\/`])@([A-Za-z][A-Za-z0-9-]*):[A-Za-z0-9]"
                         r"|\{[^{}\n]*#([A-Za-z][A-Za-z0-9-]*):[A-Za-z0-9]")
-# `code`, also over the end of a line, but not over an empty line
-_CODE_LINES = re.compile(r"(?<![`\\])(`+)(?!`)(?:(?!\n[ \t]*\n).)*?(?<!`)\1(?!`)", re.S)
+# `code`, also over the end of a line, but not over an empty line or into the next item, heading or row of a table
+_CODE_LINES = re.compile(r"(?<![`\\])(`+)(?!`)(?:(?!\n[ \t]*(?:\n|(?:[-*+]|\d+[.)]|#+)[ \t]|\|)).)*?(?<!`)\1(?!`)",
+                         re.S)
 
 
 def unknown_kinds(text: str):

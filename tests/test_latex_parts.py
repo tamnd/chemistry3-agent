@@ -222,3 +222,4 @@ def test_a_filter_has_no_class_of_letters_or_spaces():
 def test_a_broken_letter_is_found():
     assert latex.broken_words("Hydrogen dời nh\ufffd\n") == ["Hydrogen dời nh\ufffd"]
     assert latex.broken_words("Hydrogen dời nhà") == []
+    assert latex.broken_words("the sign \ufffd", source="the sign `\ufffd`") == []         # the page shows it

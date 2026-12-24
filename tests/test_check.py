@@ -639,3 +639,5 @@ def test_a_reference_of_a_kind_that_chb_does_not_have_is_a_fault(handbook):
         (1, 1, "tab2"), (1, 13, "my-tab"), (2, 5, "tbl"), (2, 12, "tbl")]
     assert not list(md.unknown_kinds("a `code that\ngoes on @tbl:x` here, and https://x.org/@me:y"))
     assert [x[0] for x in md.unknown_kinds("one ` alone\n\n@tbl:x and ` again")] == [3]
+    for start in ("- ", "* ", "2. ", "## ", "| "):              # the next item, heading or row ends a lone sign
+        assert [x[0] for x in md.unknown_kinds(f"- one ` alone\n{start}@tbl:x and ` again")] == [2], start

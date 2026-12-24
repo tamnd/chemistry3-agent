@@ -495,9 +495,8 @@ def data_files(p: Program, every: bool = False) -> list[str]:
 
 
 def read_files(root: str, code: str) -> dict[str, bytes]:
-    """The files outside figs/ that the programs of a volume read, with their sha256: data_files(), and the tables of
-    the elements, of thermo/ and of substances/ that a program names. The checks that keep a result of the programs
-    of a volume have them in the key."""
+    """The files outside figs/ that the programs of a volume read, with their sha256: data_files() and
+    table_files(). The checks that keep a result of the programs of a volume have them in the key."""
     return read_files_of(root, programs(root, code))
 
 
@@ -510,12 +509,16 @@ def read_files_of(root: str, progs: list[Program]) -> dict[str, bytes]:
 
 
 def table_files(root: str, p: Program) -> list[str]:
-    """The tables of the elements, of thermo/ and of substances/ that the program or its helpers name."""
+    """The tables of the elements, of thermo/, substances/ and constants/, the files of examples/ and the figure.js of
+    interactive/ that the program or its helpers name."""
     words = frozenset().union(*(_strings(f) for f in [p.path, *helpers(p)]))
     out = [os.path.join(root, "elements.yaml")] if "elements.yaml" in words else []
-    for top in ("thermo", "substances"):
+    for top in ("thermo", "substances", "constants", "examples"):
         if top in words:
             out += _named(os.path.join(root, top), words)
+    if {"interactive", "figure.js"} <= words:
+        moving = _named(os.path.join(root, "interactive"), words)
+        out += [f for f in moving if os.path.basename(f) == "figure.js"]
     return sorted({os.path.relpath(f, root).replace(os.sep, "/") for f in out if os.path.isfile(f)})
 
 
