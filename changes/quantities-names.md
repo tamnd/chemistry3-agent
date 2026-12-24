@@ -1,0 +1,1 @@
+- Fixed: The table of quantities of a volume leaves out a quantity of another volume when the chapter has its letter but never says its name. In A1 the number of repeats r stood there as the distance from the nucleus.
