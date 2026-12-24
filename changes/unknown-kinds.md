@@ -1,1 +1,0 @@
-- Added: `chb check` gives the fault R007 for a reference or a label whose first word is no kind of label, as `@tbl:masses`. Until now the reader saw it as it stands.
