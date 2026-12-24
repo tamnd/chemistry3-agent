@@ -1029,6 +1029,9 @@ class Converter:
         if "**" not in ln and "idx" not in ln:
             return ln
         found = index.hits(ln, self.text_lang)
+        if self.text_lang != "en" and self.concepts is not None and \
+                any(o.kind in ("safety", "lab") for o in self._stack):
+            found = [h for h in found if h.kind != "term" or self._homed(h.text)]   # "- **The bag** is of paper"
         names = []
         for h in found:
             if h.kind == "term" and self.concepts is not None:
@@ -1038,6 +1041,11 @@ class Converter:
         for h, a in reversed(list(zip(found, names, strict=True))):
             ln = ln[:h.pos] + f"[]{{#{a}}}" + ln[h.pos:]
         return ln
+
+    def _homed(self, text: str) -> bool:
+        """The bold text is the term, in the language of the text, of a concept whose home is this section."""
+        from .concepts import norm
+        return any(norm(text) in {norm(x) for x in c.names(self.text_lang)} for c in self.concepts.homed_in(self.here))
 
     def _bold(self, text: str, i: int, col: int):
         """C001: a bold term is the term of a concept whose home is this section. In another language the term is the
