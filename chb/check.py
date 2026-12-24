@@ -69,6 +69,7 @@ from __future__ import annotations
 import contextlib
 import dataclasses
 import functools
+import glob
 import json
 import math
 import os
@@ -85,6 +86,7 @@ from . import (
     kept,
     languages,
     lean,
+    md,
     notation,
     procs,
     prose,
@@ -259,6 +261,19 @@ def summary_items(text: str) -> int:
         if line.strip() and not SUMMARY_SKIP.match(line):
             n += 1
     return n
+
+
+def _kinds(book: Book, code: str, diags: Diags, folder: str = ""):
+    """R007: the word before the colon of a reference or a label is a kind of label. Else chb prints "@tbl:x" to the
+    reader as it stands. With `folder`, the files of that language."""
+    base = os.path.join(book.root, *(("i18n", folder) if folder else ("content",)))
+    for path in sorted(glob.glob(os.path.join(base, f"{code}-*", "**", "*.md"), recursive=True)):
+        with open(path, encoding="utf-8") as f:
+            found = list(md.unknown_kinds(f.read()))
+        for line, col, word, what in found:
+            diags.fault(os.path.relpath(path, book.root).replace(os.sep, "/"), line, col, "R007",
+                        f'"{word}:" of this {what} is no kind of label, so the reader sees the {what} as it stands',
+                        "write a kind that chb has, as fig, eq, sec or ex; a table has no label: name it in words")
 
 
 def _summary_length(v, diags: Diags):
@@ -783,6 +798,7 @@ def run_checks(book: Book, codes: list[str] | None = None, web_pages: bool = Tru
         _anatomy(v, out)
         _summary_length(v, out)
         _views(v, conv, out)
+        _kinds(book, v.code, out)
         if pictures:
             budget.check(book.root, v, all_codes, out)
             figbar.check(book.root, v, all_codes, out)
@@ -1094,6 +1110,7 @@ def check_lang(book: Book, codes: list[str] | None = None, web_pages: bool = Tru
     def volume(v, out: Diags) -> None:
         _, _, conv = book.markdown(v)
         translation.terms(book, v, conv, out)
+        _kinds(book, v.code, out, lang.folder)
         chem.check_volume(book, v, out)             # Q001 to Q004 on the translated files
         blocks.check_volume(book, v, conv, out)     # K001 to K014 on the translated files
         safety.check_volume(book, v, conv, out)     # H001 to H008, with the words of the language

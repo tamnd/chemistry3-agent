@@ -341,6 +341,24 @@ def dollars(ln: str) -> int | None:
     return None
 
 
+_KIND_WORD = re.compile(r"(?<![\w@\\/`:.])@([A-Za-z]+):[A-Za-z0-9]|\{[^{}\n]*#([A-Za-z]+):[A-Za-z0-9]")
+
+
+def unknown_kinds(text: str):
+    """(line, column, word, "reference" or "label") of each @word:name and {#word:name} whose word is no kind of label
+    (PREFIXES). The converter prints such a reference as it stands, and cannot give the number of such a label."""
+    known = {*PREFIXES, "chk", "pit"}
+    blank = re.sub(r"<!--.*?-->", lambda m: re.sub(r"[^\n]", " ", m[0]), text, flags=re.S)
+    fence = None
+    for n, ln in enumerate(blank.split("\n"), 1):
+        was, fence = fence, _flip(fence, ln)
+        if was or fence:
+            continue
+        for m in _KIND_WORD.finditer(_CODE.sub(lambda c: " " * len(c[0]), ln)):
+            if (word := m[1] or m[2]) not in known:
+                yield n, m.start() + 1, word, "reference" if m[1] else "label"
+
+
 def _flip(fence: str | None, ln: str) -> str | None:
     f = _FENCE.match(ln)
     if not f:

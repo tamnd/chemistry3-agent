@@ -85,6 +85,7 @@ RULES = (
     Rule("R006", "fault, warning", "Each record of `refs/` parses, has the name of its file and has no `--` and no "
          "dash in a field that is printed (fault), and has a title, a year, the authors, a way to find the work and "
          "only the fields of the schema, a `note` for every chapter and a chapter in each key of `uses` (warning)"),
+    Rule("R007", FAULT, "The word before the colon of an `@label` and of a `{#label}` is a kind of label"),
     Rule("R010", WARNING, "In a draft volume, an `@label` that names no label yet: an open reference"),
     Rule("R011", WARNING, "No kind word right before a reference that prints it again, as \"Theorem @thm:x\""),
 
