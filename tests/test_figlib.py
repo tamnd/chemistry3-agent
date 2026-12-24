@@ -817,6 +817,36 @@ def test_a_new_clone_takes_the_figures_from_the_store(tmp_path):
     assert figs.prune_store(days=0) >= 2 and figs.run(a, "T3") == (0, [])    # the cache of the clone stays
 
 
+def test_the_store_does_not_give_the_drawing_of_an_old_page(tmp_path):
+    """A program can read the pages of the volume (the table of the kit) and the tables of the elements, of thermo/ and
+    of substances/. The record of its picture has only data/ and sims/. So the stamp has them, and a change draws the
+    figure again: the store gave the old table of the kit to a clone with the new pages."""
+    prog = """
+        from pathlib import Path
+        ROOT = Path(__file__).resolve().parents[2]
+        KIT = (ROOT / "content" / "T3-test" / "kit.md").read_text().strip()
+
+        def tikz():
+            return rf"\\node {{{KIT}}};"
+        """
+    files = {"figs/T3/t3-kit.py": prog, "content/T3-test/kit.md": "one die\n", "content/T4-other/a.md": "A\n",
+             "figs/T3/t3-mass.py": 'TABLE = "elements.yaml"\n\n\ndef tikz():\n    return r"\\node {F2};"\n',
+             "elements.yaml": "H: 1.008\n"}
+    a, b = str(tmp_path / "a"), str(tmp_path / "b")
+    write(a, files)
+    write(b, files | {"content/T4-other/a.md": "Another page\n"})
+    assert figs.run(a, "T3") == (2, [])
+    kit, mass = figs.programs(a, "T3")
+    assert figs.page_files(a, kit) == ["content/T3-test/kit.md"] and figs.table_files(a, mass) == ["elements.yaml"]
+    assert figs.page_files(a, mass) == [] == figs.table_files(a, kit)
+    assert figs.run(b, "T3") == (0, [])                         # a page that no program reads changes nothing
+    write(b, {"content/T3-test/kit.md": "two dice\n"})
+    assert figs.run(b, "T3") == (1, [])
+    write(b, {"elements.yaml": "H: 1.0080\n"})
+    assert figs.run(b, "T3") == (1, [])
+    assert figs.source_hash(kit) == figs.source_hash(figs.programs(b, "T3")[0])      # the record does not change
+
+
 def test_a_figure_from_the_store_takes_its_alt_text_from_the_store_and_runs_no_program(tmp_path, monkeypatch):
     """An entry of the store keeps the alt text of its program (alt.txt), so a new clone takes a figure from the
     store with no run of the program. On 2026-12-19 a prebuild in a new clone of the handbook spent 315 s of 418 s of
