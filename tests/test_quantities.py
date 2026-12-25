@@ -276,6 +276,7 @@ def test_a_mark_is_part_of_the_key():
     "\\omega = 3\\,\\unit{1/s}",
     "F = 2\\,\\unit{N}/(\\unit{m/s})\\, v",
     "\\omega = \\sqrt{2}\\,\\unit{rad/s}",
+    "x < v^\\infty",
 ])
 def test_good_formulas(tex):
     assert faults(tex) == []
@@ -959,6 +960,24 @@ def test_the_entries_that_a_volume_uses(tmp_path):
     assert md.startswith("### Chapter 1: Small numbers {.unnumbered}\n\n| Symbol | Name | SI unit | Dimension |\n")
     assert "| $v$ | speed | $" + dims.parse_unit("m/s").tex + r"$ | $\mathsf{L}\,\mathsf{T}^{-1}$ |" in md
     assert quantities.appendix([], book.s, lambda ch: ch.title, None) == ""
+
+
+def test_the_name_of_a_quantity_stands_in_the_text():
+    text = "a number of molecules hold two nuclei, and the temperature of the gas rises"
+    assert quantities._said("thermodynamic temperature", text)
+    assert quantities._said("mass; number of molecules", text)
+    assert not quantities._said("distance from the nucleus", text) and not quantities._said("molar entropy", text)
+
+
+def test_an_entry_of_another_volume_needs_its_name(tmp_path):
+    """The m of Y1 is a mass. An m of Y2 that is no mass gets no row, and in Y1 the entry holds."""
+    sums = "content/Y2-adding/01-sums/01-two-sets.md"
+    for n, (body, want) in enumerate([("The number of tries is $m = 3$.\n", []), ("The mass is $m = 3$.\n", ["m"])]):
+        files = {"quantities.yaml": APPENDIX_QUANTITIES, sums: page(body), SETS: page(body)}
+        root = make(str(tmp_path / str(n)), files)
+        book, qs = Book(root), quantities.load(root)
+        assert [e.symbol for _, es in quantities.used(book, book.volume("Y2"), qs) for e in es] == want
+        assert "m" in [e.symbol for _, es in quantities.used(book, book.volume("Y1"), qs) for e in es]
 
 
 def test_an_upright_letter_of_a_reaction_is_no_quantity(tmp_path):

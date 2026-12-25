@@ -943,8 +943,8 @@ class _Reader:
             return Q(None, val)
         if q.dims == frozenset((ONE,)):
             return Q(q.dims, val)
-        if eq.val is None:
-            return Q(None, val)               # x^n: no dimension to compare
+        if eq.val is None or not math.isfinite(eq.val):
+            return Q(None, val)               # x^n and c^\infty: no dimension to compare
         k = Fraction(eq.val).limit_denominator(12)
         return Q(frozenset(d ** k for d in q.dims), val)
 

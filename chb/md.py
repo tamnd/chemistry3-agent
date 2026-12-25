@@ -115,6 +115,7 @@ _ATTR = re.compile(r'([a-z_]+)=(?:"([^"]*)"|([^\s"]+))')
 _HEAD = re.compile(r"^(#{1,6})\s+(.*?)\s*(?:\{([^{}]*)\})?\s*$")
 _EQ = re.compile(r"^(.*?)\$\$\s*\{#(" + LABEL + r")\}\s*$")
 _XREF = re.compile(r"(?<![\w@\\/`])@(" + LABEL + r")(\[[^\]\n]*\])?")
+_BARE_KEY = re.compile(r"(?<![\w@\\/`.])@([A-Za-z][A-Za-z0-9_+-]*)(?![A-Za-z0-9_+-]*:[A-Za-z0-9])")   # not @eq:name
 _MATH = re.compile(r"\$\$.*?\$\$|(?<![\\$])\$[^$\n]+\$", re.S)
 _CODE = re.compile(r"`[^`\n]*`")
 _ALG_LINE = re.compile(r"^\s*(\d+)\.\s+((?:\|\s*)*)(.*?)\s*$")
@@ -788,6 +789,10 @@ class Converter:
                            "write [[id]], [[id|text]], [[id>]] or [[id>|text]], with the id as in concepts/ and no "
                            "space round it")
         s = CITE.sub(lambda m: self._cite(m, i), s)
+        for m in _BARE_KEY.finditer(s) if "@" in s else ():
+            if self.refs.get(m[1]) is not None:
+                self.fault(i, "R005", f"the citation @{m[1]} has no brackets, so the key prints as it stands",
+                           f"write the name of the author or a plain word, and then [@{m[1]}]")
         s = _XREF.sub(lambda m: self._xref(m, i), s)
         if "3:" in s:
             s = self._sisters(s)
@@ -1024,6 +1029,9 @@ class Converter:
         if "**" not in ln and "idx" not in ln:
             return ln
         found = index.hits(ln, self.text_lang)
+        if self.text_lang != "en" and self.concepts is not None and \
+                any(o.kind in ("safety", "lab") for o in self._stack):
+            found = [h for h in found if h.kind != "term" or self._homed(h.text)]   # "- **The bag** is of paper"
         names = []
         for h in found:
             if h.kind == "term" and self.concepts is not None:
@@ -1033,6 +1041,11 @@ class Converter:
         for h, a in reversed(list(zip(found, names, strict=True))):
             ln = ln[:h.pos] + f"[]{{#{a}}}" + ln[h.pos:]
         return ln
+
+    def _homed(self, text: str) -> bool:
+        """The bold text is the term, in the language of the text, of a concept whose home is this section."""
+        from .concepts import norm
+        return any(norm(text) in {norm(x) for x in c.names(self.text_lang)} for c in self.concepts.homed_in(self.here))
 
     def _bold(self, text: str, i: int, col: int):
         """C001: a bold term is the term of a concept whose home is this section. In another language the term is the

@@ -177,6 +177,7 @@ SVG = ('<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1
     ('"c1"', '"c9"'), ("url(#c1)", "url( '#c1' )"),
     ('x="3" y="4"', 'y="4" x="3"'),                                      # another order of the attributes
     ("3.25", "3.27"), ("5 7)", "5.03 7)"), ("0.6", "0.601"),             # other last decimals
+    ("#1f3a5f", "#1f3a60"),                                              # a half that rounds the other way
     ("M 1 2 L", "M1,2 L"),
 ])
 def test_the_same_drawing_from_another_computer(old, new):
@@ -187,12 +188,20 @@ def test_the_same_drawing_from_another_computer(old, new):
 @pytest.mark.parametrize("old, new", [
     ("L 1 1", "L 1 2"),                                                  # another outline of a letter
     ('xlink:href="#glyph-0-1" x="3"', 'xlink:href="#glyph-0-2" x="3"'),  # another letter
-    ("3.25", "3.4"), ("#1f3a5f", "#1f3a60"), ("matrix(1 ", "matrix(1.01 "), ("5 7)", "5.2 7)"), ('"0.6"', '"0.7"'),
+    ("3.25", "3.4"), ("#1f3a5f", "#1f3a61"), ("#1f3a5f", "#1f3b6f"),
+    ("matrix(1 ", "matrix(1.01 "), ("5 7)", "5.2 7)"), ('"0.6"', '"0.7"'),
     ('width="9"', 'width="8"'),                                          # another clip
     ('<use xlink:href="#glyph-0-1" x="3" y="4"/>', ""),
 ])
 def test_another_drawing(old, new):
     assert SVG.replace(old, new) != SVG and redraw.difference(SVG, SVG.replace(old, new))
+
+
+def test_the_words_name_the_first_difference():
+    assert redraw.difference(SVG, SVG.replace("3.25", "3.4")) == \
+        "1 of its 12 parts is different; the first: " \
+        "path d=M~~L~~ fill=none stroke=#~ stroke-width=~ transform=m: 3.25 became 3.4"
+    assert " became " in redraw.difference(SVG, SVG.replace(' fill="none"', ""))
 
 
 def boxed(d: str) -> str:
