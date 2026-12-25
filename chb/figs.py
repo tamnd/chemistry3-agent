@@ -495,9 +495,8 @@ def data_files(p: Program, every: bool = False) -> list[str]:
 
 
 def read_files(root: str, code: str) -> dict[str, bytes]:
-    """The files outside figs/ that the programs of a volume read, with their sha256: data_files(), and the tables of
-    the elements, of thermo/ and of substances/ that a program names. The checks that keep a result of the programs
-    of a volume have them in the key."""
+    """The files outside figs/ that the programs of a volume read, with their sha256: data_files() and
+    table_files(). The checks that keep a result of the programs of a volume have them in the key."""
     return read_files_of(root, programs(root, code))
 
 
@@ -505,14 +504,36 @@ def read_files_of(root: str, progs: list[Program]) -> dict[str, bytes]:
     """read_files() for some programs."""
     out: set[str] = set()
     for p in progs:
-        out.update(data_files(p), data_files(p, every=True))
-        words = frozenset().union(*(_strings(f) for f in [p.path, *helpers(p)]))
-        if "elements.yaml" in words and os.path.isfile(os.path.join(root, "elements.yaml")):
-            out.add("elements.yaml")
-        for top in ("thermo", "substances"):
-            if top in words:
-                out.update(os.path.relpath(f, root) for f in _named(os.path.join(root, top), words))
-    return {f.replace(os.sep, "/"): _file_hash(os.path.join(root, f)) for f in sorted(out)}
+        out.update(data_files(p), data_files(p, every=True), table_files(root, p))
+    return {f: _file_hash(os.path.join(root, f)) for f in sorted(out)}
+
+
+def table_files(root: str, p: Program) -> list[str]:
+    """The tables of the elements, of thermo/, substances/ and constants/, the files of examples/ and the figure.js of
+    interactive/ that the program or its helpers name."""
+    words = frozenset().union(*(_strings(f) for f in [p.path, *helpers(p)]))
+    out = [os.path.join(root, "elements.yaml")] if "elements.yaml" in words else []
+    for top in ("thermo", "substances", "constants", "examples"):
+        if top in words:
+            out += _named(os.path.join(root, top), words)
+    if {"interactive", "figure.js"} <= words:
+        moving = _named(os.path.join(root, "interactive"), words)
+        out += [f for f in moving if os.path.basename(f) == "figure.js"]
+    return sorted({os.path.relpath(f, root).replace(os.sep, "/") for f in out if os.path.isfile(f)})
+
+
+def page_files(root: str, p: Program) -> list[str]:
+    """The pages that the program or its helpers read, as the table of the kit and the map of the chapters do: a
+    program with the word "content" takes each file of its own volume and of the volumes whose folder it names in full,
+    or of all volumes when it names no folder. A code alone names nothing: "F2" is fluorine too."""
+    words = frozenset().union(*(_strings(f) for f in [p.path, *helpers(p)]))
+    top = os.path.join(root, "content")
+    if "content" not in words or not os.path.isdir(top):
+        return []
+    volumes = sorted(n for n in os.listdir(top) if os.path.isdir(os.path.join(top, n)) and not n.startswith("."))
+    if any(n in words for n in volumes):
+        volumes = [n for n in volumes if n in words or n.split("-")[0] == p.code]
+    return [os.path.relpath(f, root).replace(os.sep, "/") for n in volumes for f in _all_files(os.path.join(top, n))]
 
 
 def _file_hash(path: str) -> bytes:
@@ -592,12 +613,17 @@ def stamp(p: Program) -> str:
     """What the cached drawing is from: the program and its helpers, its name, the preamble of the volume, the source
     of chb.figlib when the program uses it, and the versions of tectonic and matplotlib. A change of any of them
     draws the figure again. The files of data/ and sims/ that the program reads are in the source hash, and the
-    files of figs/<code>/data/ are in the stamp."""
+    files of figs/<code>/data/ are in the stamp. So are the tables and the pages that it reads (table_files(),
+    page_files()): the record of the picture does not have them, but the store must not give the drawing of an old
+    page."""
     h = hashlib.sha256(source_hash(p).encode())
     h.update(renderer().encode())
     for f in sorted(glob.glob(os.path.join(p.folder, "data", "**", "*"), recursive=True)):
         if os.path.isfile(f):
             h.update(os.path.relpath(f, p.folder).encode() + b"\0" + open(f, "rb").read())
+    root = os.path.dirname(os.path.dirname(os.path.abspath(p.folder)))
+    for rel in table_files(root, p) + page_files(root, p):
+        h.update(b"\0read\0" + rel.encode() + b"\0" + _file_hash(os.path.join(root, rel)))
     h.update(p.name.encode())
     h.update(preamble(p.code).encode())
     if uses_figlib(p):

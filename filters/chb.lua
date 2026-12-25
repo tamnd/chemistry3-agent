@@ -24,17 +24,18 @@ local function has(el, c)
   return false
 end
 
+-- No %s, %a or %w on text: Lua reads bytes, and on macOS with a UTF-8 locale it takes A0 for a space, the last byte of "à".
 local function latex_inlines(inl)
   local doc = pandoc.Pandoc({ pandoc.Plain(inl) })
   local s = pandoc.write(doc, "latex")
-  return (s:gsub("%s+$", ""))
+  return (s:gsub("[ \t\r\n]+$", ""))
 end
 
 local function pdf_text(inl)
   local sym = { ell = "ℓ", infty = "∞", mathbb = "", mathrm = "", alpha = "α", beta = "β", gamma = "γ",
                 lambda = "λ", mu = "μ", pi = "π", sigma = "σ", chi = "χ", zeta = "ζ", Gamma = "Γ" }
   local t = pandoc.utils.stringify(inl)
-  t = t:gsub("\\(%a+)", function(w) return sym[w] or w end):gsub("[{}_^\\]", "")
+  t = t:gsub("\\([A-Za-z]+)", function(w) return sym[w] or w end):gsub("[{}_^\\]", "")
   return t
 end
 
@@ -172,9 +173,9 @@ end
 
 -- the printed length of mathematics: a command is one sign, and braces and scripts take less
 local function math_text(t)
-  t = t:gsub("\\math%a+", ""):gsub("\\text%a*", ""):gsub("\\operatorname%*?", ""):gsub("\\ce", ""):gsub("\\pu", "")
-  t = t:gsub("\\[,;:! ]", ""):gsub("\\frac", ""):gsub("\\%a+", "x"):gsub("[{}$^_&\\]", "")
-  return (t:gsub("%s+", ""))
+  t = t:gsub("\\math[A-Za-z]+", ""):gsub("\\text[A-Za-z]*", ""):gsub("\\operatorname%*?", ""):gsub("\\ce", ""):gsub("\\pu", "")
+  t = t:gsub("\\[,;:! ]", ""):gsub("\\frac", ""):gsub("\\[A-Za-z]+", "x"):gsub("[{}$^_&\\]", "")
+  return (t:gsub("[ \t\r\n]+", ""))
 end
 
 -- the words of a cell, each with its width, and the width of the cell on one line
@@ -186,7 +187,7 @@ local function measure(cell)
     Str = function(x) glued:insert(x.text) end,
     Code = function(x) glued:insert(x.text) end,
     Math = function(x) glued:insert(math_text(x.text)) end,
-    RawInline = function(x) glued:insert(x.text:match("^\\%a+{?$") and "" or math_text(x.text)) end,
+    RawInline = function(x) glued:insert(x.text:match("^\\[A-Za-z]+{?$") and "" or math_text(x.text)) end,
     Space = function() glued:insert("\0") end,
     SoftBreak = function() glued:insert("\0") end,
     LineBreak = function() glued:insert("\0") end,
@@ -293,7 +294,7 @@ function Table(tab)
   -- a reference such as "Section 8.1" does not break in a cell
   tab = tab:walk({ Link = function(a)
     local c = a.content
-    if #c == 3 and c[2].t == "Space" and c[3].t == "Str" and c[3].text:match("^%w*%.?%d") then
+    if #c == 3 and c[2].t == "Space" and c[3].t == "Str" and c[3].text:match("^[%dA-Za-z]*%.?%d") then
       a.content = { c[1], pandoc.Str("\u{a0}"), c[3] }
       return a
     end
@@ -531,7 +532,7 @@ end
 
 function Math(el)
   if is_latex or el.mathtype ~= "DisplayMath" then return nil end
-  local body, tag = el.text:match("^(.-)\\tag{([^{}]*)}%s*$")
+  local body, tag = el.text:match("^(.-)\\tag{([^{}]*)}[ \t\r\n]*$")
   if not tag then return nil end
   return { pandoc.Math("DisplayMath", body), pandoc.Span({ pandoc.Str("(" .. tag .. ")") }, { class = "eqno" }) }
 end

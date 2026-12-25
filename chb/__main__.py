@@ -415,12 +415,18 @@ def book_jobs() -> int:
 
 
 def empty_boxes(info: dict, version: str) -> None:
-    """A letter that its font does not have is a fault of the build (latex.missing_letters). The books of the newest
-    text (--version draft-...) only have a warning: one empty box does not hold back the other volumes."""
+    """A letter that its font does not have is a fault of the build (latex.missing_letters), and so is a letter that
+    lost a byte on its way into the LaTeX (latex.broken_words). The books of the newest text (--version draft-...)
+    only have a warning: one empty box does not hold back the other volumes."""
     from . import latex
-    if not (lost := info.get("missing_letters")):
+    if pages := info.get("broken_pages"):
+        print(f"warning: pdftotext finds a broken letter (U+FFFD) on page {', '.join(map(str, pages[:20]))}",
+              file=sys.stderr)
+    lost, broken = info.get("missing_letters"), info.get("broken_letters")
+    if not lost and not broken:
         return
-    text = latex.missing_text(lost)
+    text = "\n".join([*([latex.missing_text(lost)] if lost else []),
+                      *(f"a letter is broken in the text: {x}" for x in broken or [])])
     if version.startswith("draft"):
         for line in text.splitlines():
             print(f"::warning::{line}" if os.environ.get("GITHUB_ACTIONS") else f"warning: {line}", file=sys.stderr)
@@ -599,7 +605,7 @@ def cmd_build(args) -> int:
                 deliver(info, d, name)
                 ok = info.get("ok") is not False and info.get("epub_ok") is not False \
                     and all(os.path.exists(os.path.join(d, f"main.{e}")) for e in exts)
-                if okey and ok and not info.get("missing_letters"):
+                if okey and ok and not info.get("missing_letters") and not info.get("broken_letters"):
                     try:
                         bookstore.put(okey, [os.path.join(d, f"main.{e}") for e in exts])
                         bookstore.link(ikey, okey)

@@ -111,6 +111,17 @@ def test_the_dimension_of_temperature_is_a_letter_of_the_font():
     assert latex.brace_scripts(r"\mathsf{\Theta x}\Theta") == r"\mathsf{\Theta x}\Theta"
 
 
+def test_a_broken_letter_stops_a_release_and_a_page_of_the_pdf_only_warns(capsys):
+    from chb.__main__ import empty_boxes
+    info = {"ok": True, "broken_letters": ["dời nh\ufffd"], "broken_pages": [6]}
+    empty_boxes(info, "0.1.0")
+    assert info["ok"] is False and "a letter is broken in the text: dời nh" in info["error"]
+    assert "on page 6" in capsys.readouterr().err
+    info = {"ok": True, "broken_pages": [6]}
+    empty_boxes(info, "0.1.0")
+    assert info["ok"] is True
+
+
 def test_an_empty_box_is_a_fault_of_a_draft_and_a_release(handbook, drafts, monkeypatch, capsys):
     def compile_pdf(book, v, outdir, seed="", record=True):
         open(os.path.join(outdir, "main.pdf"), "w").write("pdf")
