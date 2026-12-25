@@ -12,6 +12,7 @@ The notes of the next release are small files in [changes/](changes/README.md). 
 
 ### Changed
 
+- The notes of a release have a short list of changes when the whole list is long: each change of safety, the first ones of every other kind, and a link to `CHANGELOG.md`. GitHub refused the release v0.1.14 of the handbook, whose notes had 212,000 characters; it takes 125,000.
 - `chb check` finds a wrong kind of label (R007) also when it has a digit or a hyphen, and right after a colon or a full stop. Code that goes over two lines gives no fault.
 
 ### Fixed
