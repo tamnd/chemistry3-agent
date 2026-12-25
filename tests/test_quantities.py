@@ -276,6 +276,7 @@ def test_a_mark_is_part_of_the_key():
     "\\omega = 3\\,\\unit{1/s}",
     "F = 2\\,\\unit{N}/(\\unit{m/s})\\, v",
     "\\omega = \\sqrt{2}\\,\\unit{rad/s}",
+    "x < v^\\infty",
 ])
 def test_good_formulas(tex):
     assert faults(tex) == []

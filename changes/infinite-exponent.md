@@ -1,0 +1,1 @@
+- Fixed: A formula of a `quantities` block with an infinite exponent, as `c^\infty`, no longer stops `chb check` with an OverflowError.
