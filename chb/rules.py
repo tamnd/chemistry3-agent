@@ -81,7 +81,8 @@ RULES = (
     Rule("R003", FAULT, "A released label is not removed (the list of released labels is in "
          "`.chb/labels-released.txt`)"),
     Rule("R004", WARNING, "Each figure is referenced in the text before it appears"),
-    Rule("R005", "fault, warning", "Each citation key exists in `refs/` (fault); each record is cited (warning)"),
+    Rule("R005", "fault, warning", "Each citation key exists in `refs/` and stands in brackets (fault); each "
+         "record is cited (warning)"),
     Rule("R006", "fault, warning", "Each record of `refs/` parses, has the name of its file and has no `--` and no "
          "dash in a field that is printed (fault), and has a title, a year, the authors, a way to find the work and "
          "only the fields of the schema, a `note` for every chapter and a chapter in each key of `uses` (warning)"),

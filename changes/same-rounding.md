@@ -1,0 +1,2 @@
+- Fixed: The check F003 takes a drawing as the same when a colour differs by one step of 255 in red, green or blue. A half rounds up on Linux and down on a Mac, and such a picture was a fault on GitHub only.
+- Changed: The fault F003 for a picture with another drawing gives the first difference, with the old and the new value.

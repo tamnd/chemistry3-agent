@@ -1,0 +1,1 @@
+- Added: The check R005 finds a citation key without brackets, as in "the table of @pitzer1984". Before, the key itself went into the book.

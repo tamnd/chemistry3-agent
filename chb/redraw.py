@@ -15,7 +15,8 @@ does not end keeps its fault.
 same() does not compare bytes. pdftocairo and matplotlib give other names of glyphs and clips, another order of
 attributes and other last decimals on another computer. It compares the parts of the drawing in their order (the
 lines, the outlines of the letters, the clips, the colours), each `use` and `url(#...)` with what it names in its
-place, and the numbers up to POINT (in points) or RATIO (for the numbers that have no unit, as a scale or an opacity).
+place, the colours up to COLOUR, and the numbers up to POINT (in points) or RATIO (for the numbers that have no unit, as
+a scale or an opacity).
 pdftocairo also puts a box round a part of a picture, with its edges on whole points and not always on the same one,
 or leaves the box out where it cuts nothing (_box): such a box counts up to BOX, and only when both drawings have it.
 All 2889 pictures of the handbook, drawn on Linux (pdftocairo 24.02) and compared with those of a Mac (26.10): see
@@ -43,6 +44,7 @@ from . import figs, kept
 SECONDS = 300      # the time for all the drawings of one check
 POINT = 0.05       # two lengths are the same up to this, in points: a fiftieth of a millimetre
 RATIO = 0.0021     # two scales, turns or opacities are the same up to this (small_svg writes three decimals)
+COLOUR = 1         # two colours are the same up to this in each of red, green and blue (of 255): a half that rounds
 BOX = 1.01         # the edges of a box of pdftocairo are the same up to this, in points
 _USED = 0.0        # the seconds that this process used for drawings
 
@@ -77,7 +79,10 @@ def _numbers(name: str, value: str) -> tuple[str, list[tuple[float, float]]]:
     def one(m: re.Match) -> str:
         t = m.group(0)
         if t[0] == "#":
-            return t
+            if len(t) != 7:
+                return t
+            out.extend((float(int(t[i:i + 2], 16)), COLOUR) for i in (1, 3, 5))
+            return "#~"
         eps = POINT if name in LENGTHS else RATIO
         if name == "transform":     # the shift of a matrix and of a translation is a length, the rest is not
             before = value[:m.start()]
@@ -155,9 +160,17 @@ def difference(a: str, b: str) -> str:
         x, y = ([p for p in z if p[0] != CLIP] for z in (x, y))
     if len(x) != len(y):
         return f"it has {len(y)} parts, and the committed picture has {len(x)}"
-    n = sum(1 for (s, p), (t, q) in zip(x, y, strict=True) if s != t or len(p) != len(q)
-            or any(abs(u - v) > max(eps, eps_) for (u, eps), (v, eps_) in zip(p, q, strict=True)))
-    return f"{n} of its {len(x)} parts {'is' if n == 1 else 'are'} different" if n else ""
+    far = [d for (s, p), (t, q) in zip(x, y, strict=True) if (d := _far(s, p, t, q))]
+    return f"{len(far)} of its {len(x)} parts {'is' if len(far) == 1 else 'are'} different; the first: {far[0]}" \
+        if far else ""
+
+
+def _far(s: str, p: list[tuple[float, float]], t: str, q: list[tuple[float, float]]) -> str:
+    """How two parts differ, or "": the words show the writer whether it is a rounding or another picture."""
+    if s != t or len(p) != len(q):
+        return f"{s[:60]} became {t[:60]}" if s[:60] != t[:60] else f"{s[:60]} with other attributes"
+    most = max(((abs(u - v) / max(e, e_), u, v) for (u, e), (v, e_) in zip(p, q, strict=True)), default=(0, 0, 0))
+    return f"{s[:60]}: {most[1]:g} became {most[2]:g}" if most[0] > 1 else ""
 
 
 def _same_png(a: str, b: str) -> str:

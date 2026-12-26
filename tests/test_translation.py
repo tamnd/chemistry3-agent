@@ -223,6 +223,20 @@ def test_s007_curly_quotes_in_the_attributes_of_a_translation(copy):
     assert [(x.code, x.path, x.line) for x in check(Book(copy, "vi")) if x.code == "S007"] == [("S007", HOME, 9)]
 
 
+def test_the_bold_words_of_a_safety_box_are_no_terms(copy):
+    """The lead words of its lines ("- **Cái túi** làm bằng giấy") give no I002 and no entry of the index; the term of
+    the section stays an entry when it stands there."""
+    box = "::: safety\n\n- **Cái túi** làm bằng giấy, và **số lẻ** ở đây.\n\n:::"
+    edit(copy, HOME, "**số lẻ**", f"**số lẻ**\n\n{box}\n\nVà")
+    assert ("I002", HOME) not in warnings(copy)
+    book = Book(copy, "vi")
+    _, _, c = book.markdown(book.volume("Z0"))
+    texts = [p.text for p in c.index if p.path == HOME]
+    assert "Cái túi" not in texts and texts.count("số lẻ") == 2
+    edit(copy, HOME, "- **Cái túi**", "\n:::\n\n**Cái túi**")
+    assert ("I002", HOME) in warnings(copy)
+
+
 def test_i002_the_term_no_of_the_registry(copy):
     """The Vietnamese "no" (saturated) is a term, and not the English word of stress."""
     edit(copy, "concepts/Z.yaml", "vi: số lẻ}", "vi: no}")

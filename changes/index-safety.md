@@ -1,0 +1,1 @@
+- Fixed: The index leaves out the bold words of safety boxes and lab lists, unless such a word is the term of a concept of the section.

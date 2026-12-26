@@ -566,8 +566,35 @@ def _substance(e: Entry, tex: str) -> bool:
     return re.fullmatch(r"[A-Z]", e.symbol) is not None and e.symbol not in _UPRIGHT.sub(" ", tex)
 
 
+# The words of a name that a text leaves out: it says "the temperature" for the thermodynamic temperature.
+_PLAIN_WORDS = {"thermodynamic", "amount", "electric", "of", "in", "a", "an", "the", "for", "from", "between", "two",
+                "one", "per", "on", "by", "at", "as", "to", "and", "or", "with", "its", "any", "some", "start"}
+
+
+def _english(f) -> str:
+    """The English text of a file of a volume, also of a translated one."""
+    if not f.source:
+        return f.body
+    root = f.path[:len(f.path) - len(f.rel)] if f.path.replace(os.sep, "/").endswith(f.rel) else ""
+    try:
+        with open(os.path.join(root, f.source), encoding="utf-8") as g:
+            return g.read()
+    except OSError:
+        return f.body
+
+
+def _said(name: str, text: str) -> bool:
+    """Whether an English text in lower case has the words of the name of a quantity, or of a part of it between
+    semicolons, by the first letters of each word: `nucle` for nucleus and nuclei."""
+    return any(all(re.search(r"\b" + re.escape(w[:max(4, len(w) - 2)]), text)
+                   for w in re.findall(r"[a-z][a-z-]+", part) if w not in _PLAIN_WORDS)
+               for part in name.lower().split(";"))
+
+
 def used(book, v: Volume, qs: Quantities) -> list[tuple[object, list[Entry]]]:
-    """The chapters of `v` with the entries of quantities.yaml that each one brings in."""
+    """The chapters of `v` with the entries of quantities.yaml that each one brings in. An entry of another volume comes
+    in at the first chapter that has its symbol and says its name in words: the r of A1 is a number of repeats, and not
+    the distance from the nucleus of P1."""
     vols = closure(book.volumes, v.code)
     expand = book.notation.expand
     order = {(e.key, e.home): k for k, e in enumerate(qs.entries)}
@@ -584,9 +611,10 @@ def used(book, v: Volume, qs: Quantities) -> list[tuple[object, list[Entry]]]:
             full = expand(f"$${tex}$$")[2:-2]
             dims.read(full, scope)
             got += [e for e in scope.picked if not _substance(e, full)]
+        text = "\n".join(_english(f) for f in ch.files + ([ch.solutions] if ch.solutions else [])).lower()
         new = {}
         for e in got:
-            if (e.key, e.home) not in seen:
+            if (e.key, e.home) not in seen and (e.home.split("/")[0] == v.code or _said(e.name, text)):
                 new[e.key, e.home] = e
         seen |= set(new)
         if new:
