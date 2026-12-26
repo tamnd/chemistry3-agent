@@ -31,9 +31,10 @@ local function esc(s)
   return s
 end
 
+-- No %s, %a or %w on text: Lua reads bytes, and on macOS with a UTF-8 locale it takes A0 for a space, the last byte of "à".
 local function html(inl)
   local s = pandoc.write(pandoc.Pandoc({ pandoc.Plain(inl) }), "html", { wrap_text = "none" })
-  return (s:gsub("%s+$", ""))
+  return (s:gsub("[ \t\r\n]+$", ""))
 end
 
 local function strip_latex(el)

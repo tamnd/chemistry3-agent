@@ -16,7 +16,8 @@ The steps:
    so. Those files are <code>-<slug>-<lang>.pdf and .epub, and the notes give the state of each language.
 6. The notes also give the section of CHANGELOG.md for the version (`## [0.1.2] - 2026-12-18`, or `## v0.1.2`),
    the written chapters of each volume, and the open issues with the label `doubt`. A release with no section for
-   its version in CHANGELOG.md stops; a dry run only warns.
+   its version in CHANGELOG.md stops; a dry run only warns. A long section is shortened (short_changes()), because
+   GitHub takes at most 125,000 characters.
 7. `gh release create` makes the tag on the commit of HEAD and uploads the files. When the release exists already on
    the same commit, `gh release upload --clobber` replaces the files and `gh release edit` replaces the notes. A tag
    on another commit stops the release.
@@ -168,13 +169,51 @@ def doubt_notes(doubts: list[dict] | None, repo: str) -> list[str]:
     return lines + [f"- [#{d['number']}](https://github.com/{repo}/issues/{d['number']}) {d['title']}" for d in doubts]
 
 
+CHANGES = 12_000    # the characters of the change list in the notes: a longer list is shortened, with a link
+NOTES = 120_000     # the characters of all the notes: GitHub refuses a release with more than 125,000
+
+
+def short_changes(changes: str, version: str, repo: str) -> str:
+    """The change list of a release for its notes. A list up to CHANGES stays as it is. Of a longer one the notes give
+    each change of Safety and the first changes of every other kind, the breaking ones before the rest, with the number
+    of those that they leave out and a link to CHANGELOG.md at the tag. v0.1.14 had 1,000 changes, 193,000 characters,
+    and GitHub refused the release."""
+    if len(changes) <= CHANGES:
+        return changes
+    kinds: list[tuple[str, list[str]]] = [("", [])]
+    for line in changes.splitlines():
+        if re.fullmatch(r"\*\*[^*]+\*\*", line):
+            kinds.append((line, []))
+        elif line.startswith("- ") or not kinds[-1][1]:
+            kinds[-1][1].append(line)
+        else:
+            kinds[-1][1][-1] += "\n" + line     # a change over several lines
+    kinds = [(k, [x.rstrip() for x in rows if x.strip()]) for k, rows in kinds]
+    kinds = [(k, rows) for k, rows in kinds if rows]
+    others = sum(1 for k, _ in kinds if k != "**Safety**")
+    out = [f"This release has {sum(len(rows) for _, rows in kinds)} changes. The whole list is in "
+           f"[CHANGELOG.md](https://github.com/{repo}/blob/{version}/CHANGELOG.md)."]
+    for kind, rows in kinds:
+        some = rows
+        if kind != "**Safety**":
+            some, room = [], CHANGES // others
+            for x in sorted(rows, key=lambda x: not x.startswith("- Breaking:")):
+                if len(x) + 1 > room:
+                    break
+                some.append(x)
+                room -= len(x) + 1
+        left = len(rows) - len(some)
+        out += ["", *([kind, ""] if kind else []), *some, *([f"- and {left} more"] if left else [])]
+    return "\n".join(out)
+
+
 def notes(version: str, commit: str, agent: str, rows: list[dict], repo: str, langs: list[dict] | None = None,
           soft: list | None = None, changes: str = "", doubts: list[dict] | None | bool = False) -> str:
     """The text of the release. `doubts` False leaves out the section of the doubts (a dry run that does not ask
     GitHub); None says that gh could not read them."""
     lines = [f"Chemistry 3.0, {version}. The PDF and the EPUB of each volume that has written chapters.", ""]
     if changes:
-        lines += ["## Changes", "", changes, "", "## Volumes", ""]
+        lines += ["## Changes", "", short_changes(changes, version, repo), "", "## Volumes", ""]
     lines += ["| Volume | State | Pages | Figures | Exercises | Files |", "| --- | --- | --- | --- | --- | --- |"]
     for r in rows:
         files = " ".join(f"[{ext.upper()}](https://github.com/{repo}/releases/download/{version}/{r['name']}.{ext})"
@@ -190,8 +229,12 @@ def notes(version: str, commit: str, agent: str, rows: list[dict], repo: str, la
     lines += soft_notes(soft or [])
     if doubts is not False:
         lines += doubt_notes(doubts, repo)
-    lines += ["", f"Built from {commit[:12]} with chb {agent}."]
-    return "\n".join(lines) + "\n"
+    end = f"\nBuilt from {commit[:12]} with chb {agent}.\n"
+    text = "\n".join(lines) + "\n"
+    if len(text) + len(end) > NOTES:
+        text = text[:text.rindex("\n", 0, NOTES - 200) + 1] + "\nThe rest of these notes is left out, because GitHub " \
+            "does not take a longer text.\n"
+    return text + end
 
 
 def gh(*args: str, check: bool = True) -> subprocess.CompletedProcess:

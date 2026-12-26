@@ -8,7 +8,7 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 from chb.__main__ import main
-from chb.release import notes, stable_name, status
+from chb.release import NOTES, notes, short_changes, stable_name, status
 
 
 def vol(written: int, planned: int):
@@ -34,6 +34,30 @@ def test_notes_link_each_file():
     assert "| S11 Expressions and Equations | complete | 236 | 158 | 233 |" in text
     assert "Built from 2abe01c6a2ca with chb 0.1.3." in text
     assert "—" not in text and "–" not in text
+
+
+def test_a_long_list_of_changes_is_short_in_the_notes():
+    repo = "tamnd/chemistry3-handbook"
+    assert short_changes("**Added**\n\n- One chapter.", "v0.1.2", repo) == "**Added**\n\n- One chapter."
+    safety = [f"- Safety rule {k}." for k in range(3)]
+    added = [f"- Chapter {k} of a volume, with its figures, its problems and its labs." for k in range(3000)]
+    fixed = ["- A sign.", "- Breaking: a label has another name,\n  and this line belongs to it."]
+    changes = "\n".join(["**Safety**", "", *safety, "", "**Added**", "", *added, "", "**Fixed**", "", *fixed])
+    text = notes("v0.1.2", "2abe01c6a2ca0000", "0.1.18", [], repo, changes=changes)
+    assert "This release has 3005 changes." in text
+    assert "https://github.com/tamnd/chemistry3-handbook/blob/v0.1.2/CHANGELOG.md" in text
+    assert all(x in text for x in safety)
+    shown = text.count("- Chapter ")
+    assert 50 < shown < 200 and f"- and {3000 - shown} more" in text
+    assert text.index("- Breaking: a label has another name,\n  and this line belongs to it.") < text.index("- A sign.")
+    assert len(text) < 14_000
+
+
+def test_notes_are_never_longer_than_github_takes():
+    rows = [{"code": "P1", "title": "T" * 500, "name": "P1-x", "state": "complete", "pdf": "a.pdf"}] * 300
+    text = notes("v0.1.2", "2abe01c6a2ca0000", "0.1.18", rows, "tamnd/chemistry3-handbook")
+    assert len(text) <= NOTES
+    assert text.endswith("Built from 2abe01c6a2ca with chb 0.1.18.\n") and "is left out" in text
 
 
 def test_release_needs_a_tag():

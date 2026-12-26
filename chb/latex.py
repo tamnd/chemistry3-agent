@@ -459,6 +459,27 @@ def missing_letters(log: str) -> list[dict]:
     return list(out.values())
 
 
+BROKEN = "\N{REPLACEMENT CHARACTER}"       # what a reader sees in place of a letter that lost a byte
+
+
+def broken_words(text: str, source: str = "") -> list[str]:
+    """The places of a text where a letter is broken, each with a few signs around it. None when the Markdown that the
+    text is from has the sign itself, as a page on the codes of letters can."""
+    if BROKEN in source:
+        return []
+    return [" ".join(text[max(0, m.start() - 30):m.end() + 10].split()) for m in re.finditer(BROKEN, text)]
+
+
+def broken_pages(pdf: str) -> list[int]:
+    """The pages of a finished PDF whose text has a broken letter, from pdftotext. A figure can give one too, when its
+    font does not say which letter a sign is, so the build only warns."""
+    try:
+        out = subprocess.run(["pdftotext", "-enc", "UTF-8", pdf, "-"], capture_output=True, timeout=300).stdout
+    except (OSError, subprocess.SubprocessError):
+        return []
+    return [n for n, page in enumerate(out.decode("utf-8", "replace").split("\f"), 1) if BROKEN in page]
+
+
 def missing_text(letters: list[dict]) -> str:
     """The rows of missing_letters() as lines for the report of a build."""
     return "\n".join(f"the font {x['font']} has no {x['letter']}" + (f" ({x['code']})" if x["code"] else "")
@@ -493,6 +514,7 @@ def prepare(book: Book, vol: Volume, md: str, outdir: str, version: str, date: s
     # a long Lean term in a code block: let fvextra break it at any character
     body = body.replace("\\begin{verbatim}", "\\begin{Verbatim}[breaklines=true,breakanywhere=true,fontsize=\\small]")
     body = body.replace("\\end{verbatim}", "\\end{Verbatim}")
+    broken = broken_words(body, md)
     t1 = time.time()
     fb = Fallback(keep=LANG_LETTERS.get(vol.lang, ""))
     body = fb.apply(body)
@@ -521,6 +543,8 @@ def prepare(book: Book, vol: Volume, md: str, outdir: str, version: str, date: s
              "tex/chbcode.tex": code, "tex/files": ",".join(LANG_FILES.get(vol.lang, [])),
              "cover": b"" if draft else cover(book, vol, outdir, version)}
     info = {"pandoc_s": round(t1 - t0, 1), "missing_glyphs": dict(sorted(fb.missing.items(), key=lambda x: -x[1]))}
+    if broken:
+        info["broken_letters"] = broken
     return info, parts
 
 
@@ -549,6 +573,8 @@ def compile_pdf(book: Book, vol: Volume, outdir: str, seed: str = "", record: bo
         info["pdf"] = pdfp
         if n := pdf_pages(pdfp):
             info["pages"] = n
+        if found := broken_pages(pdfp):
+            info["broken_pages"] = found
         if record and r.returncode == 0 and info.get("pages") and vol.lang == "en":
             budget.record(book.root, vol, toc, info["pages"])   # for the budget check (B001, B002)
     return info
