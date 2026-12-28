@@ -48,7 +48,7 @@ from dataclasses import dataclass, field
 from . import constants, dims, notation, registry, thermo
 from . import yamls as yaml
 from .concepts import closure
-from .content import Volume
+from .content import Volume, front
 from .diag import Diags
 
 FIELDS = ("symbol", "name", "dim", "unit", "home")
@@ -267,7 +267,8 @@ class Scope(dims.Ctx):
     quantities.yaml with that meaning give its dimension (all the entries when none has it). Of these, the entries of
     the shelf and of the prerequisite volumes come first (the others only when there are none), and an entry of
     another chapter does not hold here (unless it is global): it counts only when no other of them holds and the
-    symbol is not a constant. Then the entry of the chapter comes first, then of the volume, then of a prerequisite
+    symbol is not a constant. An entry of another shelf also does not win over a constant, unless the notation of the
+    shelf names its meaning. Then the entry of the chapter comes first, then of the volume, then of a prerequisite
     volume, then of the shelf, then of any volume. When the entries of the first of these that has one differ in
     dimension, a symbol has all their dimensions."""
 
@@ -320,12 +321,13 @@ class Scope(dims.Ctx):
         chapter = [e for e in es if any("/" in s and self._in(s) for s in (e.home, *e.chapters))]
         if meanings and chapter and not self._local(key, bold):
             meanings = None
-        if meanings:
-            es = [e for e in es if any(notation.same_meaning(m, e.name) for m in meanings)] or es
-        own = [e for e in es if e.home.split("/")[0] in self.volumes or shelf_of(e.home) == self.shelf] or es
+        named = [e for e in es if any(notation.same_meaning(m, e.name) for m in meanings or ())]
+        es = named or es
+        near = [e for e in es if e.home.split("/")[0] in self.volumes or shelf_of(e.home) == self.shelf]
+        own = near or es
         held = [e for e in own if self._holds(e)]
-        if not held and key in self.qs.const_by_symbol:
-            return []       # c of another chapter does not hide the constant c here
+        if key in self.qs.const_by_symbol and not (held and (near or named)):
+            return []       # c of another chapter, or g of another shelf, does not hide the constant here
         es = held or own    # m of E1/08 is not the mass m of E1/02; with no other entry it is the last resort
         here = [e for e in es if self._depth(e)]
         if here:
@@ -369,13 +371,15 @@ class Scope(dims.Ctx):
         return None if q is None else dims.Q(q.dims, q.val if self.values else None)
 
     def standard(self, key: str, base: str, text: str) -> dims.Q | None:
-        """The standard value of a symbol, as E^\\circ or p^\\circ: its own entry when it has one, else the
+        """The standard value of a symbol, as E^\\circ or p^\\circ: its own entry when it has one that holds here, else
+        the constant with that symbol (for p_1^\\circ that of p^\\circ, when p_1 has no entry of its own), else the
         dimension of the symbol with no circle, and never the value of that symbol."""
         for k in dict.fromkeys((key, base)):
-            if f"{k}°" in self.qs.by_key:
-                q = self._entries(f"{k}°", self.meanings(f"{k}°"))
-                if q is None:       # an entry of another volume, as p° of T4 in P3: here it is the constant
-                    q = self.qs.const_by_symbol[f"{k}°"].q
+            q = self._entries(f"{k}°", self.meanings(f"{k}°"))
+            c = self.qs.const_by_symbol.get(f"{k}°")
+            if q is None and c is not None and (k == key or key not in self.qs.by_key):
+                q = c.q
+            if q is not None:
                 return dims.Q(q.dims, None)
         q = Scope.symbol(self, key, base, text)
         return None if q is None else dims.Q(q.dims, None)
@@ -535,9 +539,10 @@ def check_volume(book, v: Volume, diags: Diags, qs: Quantities | None = None) ->
 #     :::
 #
 # The build fills it with the entries of quantities.yaml that the volume uses, grouped by chapter. An entry whose home
-# is a chapter of the volume is in that chapter. An entry whose home is a volume is in the chapter whose formulas use
-# it first, where the symbol has that one entry (a symbol with more than one entry at the place picks none), when
-# the home is the volume or one of its prerequisites. In a
+# is a chapter of the volume is in that chapter. An entry whose home is a volume is in the first chapter whose formulas
+# use it, where the symbol has that one entry (a symbol with more than one entry at the place picks none), when
+# the home is the volume or one of its prerequisites. An entry of a prerequisite needs a sign that the letter has its
+# meaning there (`_means`); an entry with no such chapter gets no row, and the check says so (U009). In a
 # chapter the entries keep the order of quantities.yaml. The columns are the symbol, the name, the SI unit
 # and the dimension. In a translated book the name comes from i18n/<folder>/quantities.yaml, a map from the English
 # name to the name in the language; else from the glossary of the language (i18n/<folder>/glossary.yaml), for the
@@ -562,9 +567,17 @@ class _Uses(Scope):
 _UPRIGHT = re.compile(r"\\(?:mathrm|text|ce|pu)\s*\{[^{}]*\}|\\[A-Za-z]+")
 
 
+def _plain(tex: str) -> str:
+    """One spelling of the upright letters: E_{\\text{a}} is E_\\mathrm{a}."""
+    return re.sub(r"_\{(\\mathrm\{[^{}]*\})\}", r"_\1", re.sub(r"\s+", "", tex).replace("\\text{", "\\mathrm{"))
+
+
 def _substance(e: Entry, tex: str) -> bool:
     """Whether the capital letter of `e` stands in the formula only upright, as the name of a substance: in
-    a\\mathrm{A} + b\\mathrm{B} -> d\\mathrm{D} the D is not the bond energy D."""
+    a\\mathrm{A} + b\\mathrm{B} -> d\\mathrm{D} the D is not the bond energy D. The other way round, the i of a state is
+    not the imaginary unit \\mathrm{i}."""
+    if re.fullmatch(r"\\mathrm\{[^{}]*\}", e.symbol):
+        return _plain(e.symbol) not in _plain(tex)
     return re.fullmatch(r"[A-Z]", e.symbol) is not None and e.symbol not in _UPRIGHT.sub(" ", tex)
 
 
@@ -573,55 +586,116 @@ _PLAIN_WORDS = {"thermodynamic", "amount", "electric", "of", "in", "a", "an", "t
                 "one", "per", "on", "by", "at", "as", "to", "and", "or", "with", "its", "any", "some", "start"}
 
 
-def _english(f) -> str:
-    """The English text of a file of a volume, also of a translated one."""
+def _english(f) -> tuple[str, int]:
+    """The English body of a file of a volume and its first line, also for a translated file: so the table has the same
+    rows in each language."""
     if not f.source:
-        return f.body
+        return f.body, f.line0
     root = f.path[:len(f.path) - len(f.rel)] if f.path.replace(os.sep, "/").endswith(f.rel) else ""
     try:
         with open(os.path.join(root, f.source), encoding="utf-8") as g:
-            return g.read()
+            return front(g.read())[1:]
     except OSError:
-        return f.body
+        return f.body, f.line0
 
 
 def _said(name: str, text: str) -> bool:
     """Whether an English text in lower case has the words of the name of a quantity, or of a part of it between
-    semicolons, by the first letters of each word: `nucle` for nucleus and nuclei."""
-    return any(all(re.search(r"\b" + re.escape(w[:max(4, len(w) - 2)]), text)
-                   for w in re.findall(r"[a-z][a-z-]+", part) if w not in _PLAIN_WORDS)
+    semicolons, by the first letters of each word: `nucle` for nucleus and nuclei. The words of a name with a hyphen
+    stand side by side in the text, with a hyphen or a space: half-life and half life."""
+    def there(w: str) -> bool:
+        *first, last = w.split("-")
+        return re.search(r"\b" + "".join(re.escape(x) + r"[\s-]+" for x in first)
+                         + re.escape(last[:max(4, len(last) - 2)]), text) is not None
+    return any(all(there(w) for w in re.findall(r"[^\W\d_]{2,}(?:-[^\W\d_]+)*", part) if w not in _PLAIN_WORDS)
                for part in name.lower().split(";"))
 
 
-def used(book, v: Volume, qs: Quantities) -> list[tuple[object, list[Entry]]]:
+def _indexed(e: Entry, tex: str) -> bool:
+    """Whether `e` has a mark that no other quantity has by chance: a circle, as H^\\circ, or an upright index that the
+    formula writes too, as S_\\mathrm{m}. The E_i of a state is not the E_\\mathrm{i} of an ionization."""
+    return "°" in e.key or "_\\mathrm{" in _plain(e.symbol) and _plain(e.symbol) in _plain(tex)
+
+
+def _means(e: Entry, scope: Scope, tex: str, text: str) -> bool:
+    """Whether the letter of `e`, an entry of another volume, has the meaning of `e` in a chapter. A local meaning in
+    the notation of the shelf decides. With none, the symbol has a mark (`_indexed`), or the text of the chapter says
+    the name of the entry: the r of A1 is a number of repeats, and not the distance from the nucleus of P1."""
+    local = scope._local(e.key)
+    if local:
+        return any(notation.same_meaning(m, e.name) for m in local)
+    return _indexed(e, tex) or _said(e.name, text)
+
+
+@dataclass
+class LeftOut:
+    """An entry whose symbol stands in a volume and that the table of the volume leaves out, at its first formula."""
+    entry: Entry
+    place: str          # the chapter, as P5/01-light
+    rel: str
+    line: int
+
+
+def used(book, v: Volume, qs: Quantities, left: list[LeftOut] | None = None) -> list[tuple[object, list[Entry]]]:
     """The chapters of `v` with the entries of quantities.yaml that each one brings in. An entry of another volume comes
-    in at the first chapter that has its symbol and says its name in words: the r of A1 is a number of repeats, and not
-    the distance from the nucleus of P1."""
+    in at the first chapter where its letter has its meaning (`_means`). An entry with no such chapter goes to `left`,
+    except where a local meaning of the notation says that the letter is something else."""
     vols = closure(book.volumes, v.code)
     expand = book.notation.expand
     order = {(e.key, e.home): k for k, e in enumerate(qs.entries)}
     seen: set[tuple[str, str]] = set()
     out = []
+    without: dict[tuple[str, str], LeftOut] = {}
     for ch in v.chapters:
         place = f"{v.code}/{ch.folder}"
-        got: list[Entry] = [e for e in qs.entries if e.home == place]
+        new = {(e.key, e.home): e for e in qs.entries if e.home == place}
         scope = _Uses(qs, place, vols)
-        texs = dict.fromkeys(fm.tex.strip() for f in ch.files + ([ch.solutions] if ch.solutions else [])
-                             for fm in formulas(f.body, f.line0))
-        for tex in texs:
+        files = ch.files + ([ch.solutions] if ch.solutions else [])
+        bodies = [(f.source or f.rel, *_english(f)) for f in files]
+        texs: dict[str, tuple[str, int]] = {}
+        for rel, body, line0 in bodies:
+            for fm in formulas(body, line0):
+                texs.setdefault(fm.tex.strip(), (rel, fm.line))
+        text = "\n".join(body for _, body, _ in bodies).lower()
+        for tex, (rel, line) in texs.items():
             scope.faults, scope.picked = [], []
             full = expand(f"$${tex}$$")[2:-2]
             dims.read(full, scope)
-            got += [e for e in scope.picked if not _substance(e, full)]
-        text = "\n".join(_english(f) for f in ch.files + ([ch.solutions] if ch.solutions else [])).lower()
-        new = {}
-        for e in got:
-            if (e.key, e.home) not in seen and (e.home.split("/")[0] == v.code or _said(e.name, text)):
-                new[e.key, e.home] = e
+            for e in scope.picked:
+                k = (e.key, e.home)
+                if k in seen or k in new or _substance(e, full):
+                    continue
+                if e.home.split("/")[0] == v.code or _means(e, scope, full, text):
+                    new[k] = e
+                elif not scope._local(e.key):
+                    without.setdefault(k, LeftOut(e, place, rel, line))
         seen |= set(new)
         if new:
             out.append((ch, sorted(new.values(), key=lambda e: order[e.key, e.home])))
+    if left is not None:
+        left += [x for k, x in without.items() if k not in seen]
     return out
+
+
+_BLOCK = re.compile(r"^:{3,}[ \t]*quantities\b", re.M)
+
+
+def check_table(book, v: Volume, diags: Diags, qs: Quantities | None = None) -> None:
+    """U009 for each row that the table of the volume leaves out, so that no row goes without a word. The rows are the
+    same in each language, so only the check of the English volume gives it."""
+    qs = qs if qs is not None else getattr(book, "quantities", None)
+    if qs is None or getattr(book, "lang", None) is not None or not any(_BLOCK.search(f.body) for f in v.files):
+        return
+    left: list[LeftOut] = []
+    used(book, v, qs, left)
+    for x in left:
+        e = x.entry
+        diags.warn(x.rel, x.line, 1, "U009",
+                   f"the table of quantities has no row for {e.symbol} ({e.name}, {e.home}): no chapter with the "
+                   "letter says the name",
+                   f"say the name in the text; or give the meaning of the letter here in "
+                   f"notation/{shelf_of(v.code)}.yaml, with `volume: {x.place}` and `local: true`: with the name of "
+                   "the entry the table has the row, and with another meaning it has none and the warning ends")
 
 
 def _yaml(path: str):

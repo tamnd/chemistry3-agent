@@ -68,13 +68,13 @@ def test_a_translated_book_falls_back_to_english():
     v = book.volume("Z0")
     assert v.lang == "vi" and v.title == "Chẵn và lẻ"
     assert v.chapters[0].title == "Tính chẵn lẻ"
-    assert v.chapters[1].title == "Sums of odd numbers"                      # no chapter.yaml in Vietnamese
+    assert v.chapters[1].title == "Tổng của các số lẻ"
     home = v.chapters[0].sections[0]
     assert home.rel == HOME and home.source == "content/Z0-even-and-odd/01-parity/01-even-and-odd.md"
     assert not home.fallback
     adding = v.chapters[1].sections[1]
     assert adding.fallback and adding.rel == "content/Z0-even-and-odd/02-odd-sums/02-adding-odd-numbers.md"
-    assert v.translation["draft"] == 15 and v.translation["missing"] == 8 and v.translation["total"] == 23
+    assert v.translation["draft"] == 16 and v.translation["missing"] == 7 and v.translation["total"] == 23
     assert out_name(v, "1.0.0") == "Z0-even-and-odd-1.0.0-vi"
     assert out_name(Book(ROOT).volume("Z0"), "1.0.0") == "Z0-even-and-odd-1.0.0"
     md = book.markdown(v)[0]
@@ -124,6 +124,19 @@ def test_i001_a_kept_key_of_a_chapter_yaml_behind_english(copy):
     en, rel = "content/Z0-even-and-odd/01-parity/chapter.yaml", f"{VI}/01-parity/chapter.yaml"
     edit(copy, en, "budget: 10", "budget: 12")
     assert ("I001", rel) in warnings(copy) and ("I001", rel) not in faults(copy)
+
+
+def test_i001_a_chapter_with_text_and_no_chapter_yaml(copy):
+    """I2 of the handbook had five such chapters: the Vietnamese book printed their titles in English."""
+    rel = f"{VI}/02-odd-sums/chapter.yaml"
+    assert ("I001", rel) not in faults(copy)
+    os.remove(os.path.join(copy, rel))
+    assert ("I001", rel) in faults(copy)
+    assert Book(copy, "vi").volume("Z0").chapters[1].title == "Sums of odd numbers"
+    # a chapter with no translated text yet needs none
+    for name in os.listdir(os.path.join(copy, VI, "02-odd-sums")):
+        os.remove(os.path.join(copy, VI, "02-odd-sums", name))
+    assert ("I001", rel) not in faults(copy)
 
 
 def test_i001_a_dropped_block(copy):

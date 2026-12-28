@@ -807,6 +807,7 @@ def run_checks(book: Book, codes: list[str] | None = None, web_pages: bool = Tru
         lean.check_volume(book, v, conv, out)
         blocks.check_volume(book, v, conv, out)
         quantities.check_volume(book, v, out, qs)
+        quantities.check_table(book, v, out, qs)
         constants.check_volume(book, v, out, consts)
         examples.check_volume(book, v, out, qs, tables)
         chem.check_volume(book, v, out)

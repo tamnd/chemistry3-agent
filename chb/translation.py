@@ -510,6 +510,16 @@ def files(root: str, lang: languages.Language):
             yield path, rel
 
 
+def chapters(root: str, lang: languages.Language, v, diags: Diags) -> None:
+    """I001 for a translated chapter with text and no chapter.yaml: the book prints its title in English."""
+    for ch in v.chapters:
+        rel = f"i18n/{lang.folder}/{v.dirname}/{ch.folder}"
+        d = os.path.join(root, rel)
+        if glob.glob(os.path.join(glob.escape(d), "*.md")) and not os.path.exists(os.path.join(d, "chapter.yaml")):
+            diags.fault(f"{rel}/chapter.yaml", 0, 0, "I001", "the chapter has translated text and no chapter.yaml, so "
+                        "its title is in English", f"translate content/{v.dirname}/{ch.folder}/chapter.yaml")
+
+
 def check(book, lang: languages.Language, codes: list[str] | None, diags: Diags) -> None:
     """The checks of the translated files of the volumes `codes` (all when None)."""
     from . import style
@@ -518,6 +528,9 @@ def check(book, lang: languages.Language, codes: list[str] | None, diags: Diags)
     words = banned(root, lang)
     english = {f"i18n/{lang.folder}/{rel.removeprefix('content/')}": rel
                for v in book.volumes for rel in languages.sources(v)}
+    for v in book.volumes:
+        if codes is None or v.code in codes:
+            chapters(root, lang, v, diags)
     prefix = tuple(f"i18n/{lang.folder}/{v.dirname}/" for v in book.volumes
                    if codes is None or v.code in codes)
     figs = f"i18n/{lang.folder}/figs/"

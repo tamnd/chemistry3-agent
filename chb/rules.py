@@ -115,6 +115,8 @@ RULES = (
     Rule("U007", FAULT, "Each `\\const{key}` names a constant of `constants/`, with no option or a number of "
          "digits or `full`"),
     Rule("U008", FAULT, "A number typed by hand is not the value of a constant of `constants/`"),
+    Rule("U009", WARNING, "Each quantity of another volume whose letter stands in the formulas has a row in the table "
+         "of quantities, or the notation gives the letter another meaning there"),
 
     Rule("N001", FAULT, "Each printed result of an example or an estimate can be computed from the inputs of its "
          "block"),

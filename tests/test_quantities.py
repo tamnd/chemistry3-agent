@@ -374,6 +374,46 @@ p_std:
         scope = quantities.Scope(q, place, volumes)
         dims.read("p^\\circ = \\qty{1}{Pa}", scope)
         assert scope.faults == []
+        dims.read("p^\\circ = \\qty{1}{N}", scope)
+        assert [c for c, _ in scope.faults] == ["U003"]
+
+
+def test_a_standard_symbol_that_is_only_a_constant(tmp_path):
+    """The constant p° comes before the entry of p, also when no entry has the symbol p°."""
+    root = make(tmp_path, {"quantities.yaml": QUANTITIES.replace(
+        "{symbol: p, name: pressure, dim: M L^-1 T^-2, unit: Pa, home: Y1}",
+        "{symbol: p, name: momentum, dim: M L T^-1, unit: kg m/s, home: Y1}"), "constants.yaml": CONSTANTS + """
+p_std:
+  symbol: p^\\circ
+  name: standard pressure
+  value: "100000"
+  uncertainty: exact
+  unit: Pa
+  source: SI
+  version: "9th edition, 2019"
+"""})
+    assert faults("p^\\circ = \\qty{1}{Pa}", root=root) == []
+    assert faults("p_1^\\circ = \\qty{1}{Pa}", root=root) == []
+    assert faults("p = \\qty{1}{kg.m/s}", root=root) == []
+    assert faults("p^\\circ = \\qty{1}{N}", root=root) == ["U003"]
+
+
+def test_a_letter_of_another_shelf_does_not_win_over_a_constant(tmp_path):
+    """The g of handbook P6 is a number of states of a whole volume. In E2, on another shelf and with no P6 before it,
+    g is the constant."""
+    entry = "- {symbol: g, name: number of states of a level, dim: 1, unit: 1, home: X1}\n"
+    others = "\n".join(x for x in QUANTITIES.splitlines() if "symbol: g," not in x) + "\n"
+    root = make(tmp_path, {"quantities.yaml": others + entry, "constants.yaml": CONSTANTS})
+    q = quantities.load(root)
+    for volumes, unit in (({"Y1"}, "m/s^2"), ({"Y1", "X1"}, "1")):
+        scope = quantities.Scope(q, "Y1/02-other", volumes)
+        dims.read("g = 2" if unit == "1" else "g = \\qty{2}{m/s^2}", scope)
+        assert scope.faults == []
+    assert quantities.Scope(q, "X1/01-levels", {"X1"}).pick("g")[0].home == "X1"
+    # a meaning in the notation of the shelf names the entry of the other shelf
+    q.notes["Y"] = {"g": [quantities.Note("number of states of a level", "Y1", False)]}
+    scope = quantities.Scope(q, "Y1/02-other", {"Y1"})
+    assert [e.home for e in scope.pick("g", scope.meanings("g"))] == ["X1"]
 
 
 AMOUNTS = QUANTITIES + """
@@ -989,6 +1029,9 @@ def test_the_name_of_a_quantity_stands_in_the_text():
     assert quantities._said("thermodynamic temperature", text)
     assert quantities._said("mass; number of molecules", text)
     assert not quantities._said("distance from the nucleus", text) and not quantities._said("molar entropy", text)
+    assert quantities._said("half-life", "the half life of iodine") and quantities._said("half life", "a half-life")
+    assert quantities._said("Debye-Hückel constant", "the constant of debye-hückel")
+    assert not quantities._said("rate constant of a first-order step", "first, the rate constant; the order of a step")
 
 
 def test_an_entry_of_another_volume_needs_its_name(tmp_path):
@@ -1000,6 +1043,85 @@ def test_an_entry_of_another_volume_needs_its_name(tmp_path):
         book, qs = Book(root), quantities.load(root)
         assert [e.symbol for _, es in quantities.used(book, book.volume("Y2"), qs) for e in es] == want
         assert "m" in [e.symbol for _, es in quantities.used(book, book.volume("Y1"), qs) for e in es]
+
+
+SUMS = "content/Y2-adding/01-sums/01-two-sets.md"
+
+
+def rows(root: str, code: str = "Y2") -> tuple[list[str], list[quantities.LeftOut]]:
+    """The symbols of the table of a volume, and what it leaves out."""
+    book, left = Book(root), []
+    got = quantities.used(book, book.volume(code), quantities.load(root), left)
+    return [e.symbol for _, es in got for e in es], left
+
+
+@pytest.mark.parametrize("symbol, tex, there", [
+    ("H^\\circ", "H^\\circ = 2", True),
+    ("S_\\mathrm{m}", "S_\\mathrm{m} = 2", True),
+    ("S_\\mathrm{m}", "S_{\\mathrm{m}} = 2", True),
+    ("Z_\\mathrm{eff}", "Z_\\text{eff} = 2", True),
+    ("E_\\mathrm{i}", "E_i = 2", False),            # the energy of the state i is no ionization energy
+    ("r_0", "r_0 = 2", False),
+])
+def test_a_mark_is_as_good_as_the_name(tmp_path, symbol, tex, there):
+    entry = f"- {{symbol: '{symbol}', name: molar something, dim: 1, unit: 1, home: Y1}}\n"
+    root = make(str(tmp_path), {"quantities.yaml": APPENDIX_QUANTITIES + entry, SUMS: page(f"Here ${tex}$.\n")})
+    got, left = rows(root)
+    assert got == ([symbol] if there else []) and [x.entry.symbol for x in left] == ([] if there else [symbol])
+
+
+def test_the_number_of_a_state_is_no_imaginary_unit(tmp_path):
+    entry = "- {symbol: '\\mathrm{i}', name: imaginary unit, dim: 1, unit: 1, home: Y1}\n"
+    for n, (body, want) in enumerate([("The state $i = 2$.\n", []),
+                                      ("The imaginary unit is $\\mathrm{i}$.\n", ["\\mathrm{i}"])]):
+        root = make(str(tmp_path / str(n)), {"quantities.yaml": APPENDIX_QUANTITIES + entry, SUMS: page(body)})
+        assert rows(root) == (want, [])
+
+
+NOTE = """conventions: []
+symbols:
+  - latex: m
+    macro: ""
+    meaning: MEANING
+    concept: ""
+    volume: Y2/01-sums
+    local: true
+"""
+
+
+def test_a_row_that_the_table_leaves_out_gives_a_warning(tmp_path):
+    """U009, at the first formula with the letter, until the text says the name or the notation gives the meaning."""
+    back = "content/Y2-adding/99-back/01-quantities.md"
+    block = "---\ntitle: Quantities\n---\n\nThe quantities of the volume.\n\n::: quantities\n:::\n"
+
+    def u009(name: str, body: str, **files: str) -> tuple[list[str], list[tuple[str, int]]]:
+        root = make(str(tmp_path / name),
+                    {"quantities.yaml": APPENDIX_QUANTITIES, SUMS: page(body), back: block, **files})
+        return rows(root)[0], [(d.path, d.line) for d in check(Book(root)) if d.code == "U009"]
+
+    tries = "A line.\n\nThe number of tries is $m = 3$, and $m = 4$ later.\n"
+    line = page(tries).split("\n").index("The number of tries is $m = 3$, and $m = 4$ later.") + 1
+    assert u009("plain", tries) == ([], [(SUMS, line)])
+    assert u009("said", tries + "\nThe mass is not here.\n") == (["m"], [])
+    assert u009("same", tries, **{"notation/Y.yaml": NOTE.replace("MEANING", "mass")}) == (["m"], [])
+    assert u009("other", tries, **{"notation/Y.yaml": NOTE.replace("MEANING", "number of tries")}) == ([], [])
+    # a local meaning that is another one wins over the name in the text
+    assert u009("both", tries + "\nThe mass is not here.\n",
+                **{"notation/Y.yaml": NOTE.replace("MEANING", "number of tries")}) == ([], [])
+    # with no table there is nothing to leave out
+    assert u009("none", tries, **{back: "---\ntitle: Quantities\n---\n\nNo table.\n"}) == ([], [])
+
+
+def test_the_table_has_the_same_rows_in_each_language(tmp_path):
+    """K of handbook F5 came only into the Vietnamese table: the source of a translated file had its front matter."""
+    english = page("The number of tries is $m = 3$.\n").replace("title: Sets", "title: The mass of a set")
+    root = make(str(tmp_path), {"quantities.yaml": APPENDIX_QUANTITIES, SUMS: english,
+                                "i18n/vi/" + SUMS.removeprefix("content/"):
+                                "---\ntitle: Tập hợp\nsource: " + SUMS + "\n---\n\nSố lần thử là $m = 3$.\n"})
+    for lang in (None, "vi"):
+        book, left = Book(root, lang), []
+        assert quantities.used(book, book.volume("Y2"), quantities.load(root), left) == []
+        assert [x.entry.symbol for x in left] == ["m"]
 
 
 def test_an_upright_letter_of_a_reaction_is_no_quantity(tmp_path):
