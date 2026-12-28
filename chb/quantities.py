@@ -374,7 +374,7 @@ class Scope(dims.Ctx):
         for k in dict.fromkeys((key, base)):
             if f"{k}°" in self.qs.by_key:
                 q = self._entries(f"{k}°", self.meanings(f"{k}°"))
-                if q is None:       # an entry of another chapter that does not hide the constant here, as p° of T4 in P3
+                if q is None:       # an entry of another volume, as p° of T4 in P3: here it is the constant
                     q = self.qs.const_by_symbol[f"{k}°"].q
                 return dims.Q(q.dims, None)
         q = Scope.symbol(self, key, base, text)
