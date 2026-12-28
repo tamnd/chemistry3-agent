@@ -33,9 +33,11 @@ def add(root, rel, text):
 
 
 @pytest.fixture
-def pull(handbook, capsys):
+def pull(handbook, capsys, monkeypatch):
     """pull(base, change): the exit code and the lines of the check of a pull request, `change` on a main with
     `base`. Both take the root of the handbook."""
+    monkeypatch.setattr(redraw, "_USED", 0.0)       # the seconds of the tests before
+
     def run(base, change, *options):
         root = handbook()
         shutil.rmtree(os.path.join(root, ".git"), ignore_errors=True)      # of the call before
