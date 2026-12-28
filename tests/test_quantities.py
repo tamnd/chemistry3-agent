@@ -354,6 +354,28 @@ def test_a_standard_symbol_with_an_entry_of_its_own(tmp_path):
     assert faults("p = \\qty{1}{Pa}", root=root) == []
 
 
+def test_a_standard_symbol_of_another_volume_that_is_a_constant_too(tmp_path):
+    """p° of handbook T4 stopped the table of quantities of P3: the entry does not hold there, and p° is a constant."""
+    root = make(tmp_path, {"quantities.yaml": QUANTITIES +
+                           "- {symbol: 'p^\\circ', name: standard force, dim: M L T^-2, unit: N, home: X1/03-gas}\n",
+                           "constants.yaml": """
+p_std:
+  symbol: p^\\circ
+  name: standard pressure
+  value: "100000"
+  uncertainty: exact
+  unit: Pa
+  source: SI
+  version: "9th edition, 2019"
+"""})
+    q = quantities.load(root)
+    assert "p°" in q.const_by_symbol
+    for place, volumes in (("Y1/02-other", {"Y1"}), ("Y1/02-other", {"Y1", "X1"})):
+        scope = quantities.Scope(q, place, volumes)
+        dims.read("p^\\circ = \\qty{1}{Pa}", scope)
+        assert scope.faults == []
+
+
 AMOUNTS = QUANTITIES + """
 - {symbol: \\xi, name: extent, dim: N, unit: mol, home: Y1}
 - {symbol: \\kappa, name: rate constant of order one, dim: T^-1, unit: s^-1, home: Y1}
