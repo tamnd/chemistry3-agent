@@ -572,6 +572,15 @@ def _plain(tex: str) -> str:
     return re.sub(r"_\{(\\mathrm\{[^{}]*\})\}", r"_\1", re.sub(r"\s+", "", tex).replace("\\text{", "\\mathrm{"))
 
 
+_INDEX = re.compile(r"_(?:\\mathrm\{[^{}]*\}|\{(?:[^{}]|\{[^{}]*\})*\})")
+
+
+def _imaginary(tex: str) -> bool:
+    """Whether a formula has the imaginary unit \\mathrm{i}, not as an index. dims.py reads it as a number, so the scope
+    never sees it."""
+    return "\\mathrm{i}" in _INDEX.sub("", _plain(tex))
+
+
 def _substance(e: Entry, tex: str) -> bool:
     """Whether the capital letter of `e` stands in the formula only upright, as the name of a substance: in
     a\\mathrm{A} + b\\mathrm{B} -> d\\mathrm{D} the D is not the bond energy D. The other way round, the i of a state is
@@ -617,14 +626,22 @@ def _indexed(e: Entry, tex: str) -> bool:
     return "°" in e.key or "_\\mathrm{" in _plain(e.symbol) and _plain(e.symbol) in _plain(tex)
 
 
-def _means(e: Entry, scope: Scope, tex: str, text: str) -> bool:
-    """Whether the letter of `e`, an entry of another volume, has the meaning of `e` in a chapter. A local meaning in
-    the notation of the shelf decides. With none, the symbol has a mark (`_indexed`), or the text of the chapter says
-    the name of the entry: the r of A1 is a number of repeats, and not the distance from the nucleus of P1."""
+def _means(e: Entry, scope: Scope, tex: str, text: str) -> bool | None:
+    """Whether the letter of `e`, an entry of another volume, has the meaning of `e` in a chapter, or None when nothing
+    says it. A local meaning in the notation of the shelf decides (its part before a semicolon: "thermal conductivity;
+    no wavelength" is no wavelength), then a meaning that the volume itself gave the shelf, but the text may still say
+    the name of the entry. With none of these, the symbol has a mark (`_indexed`), or the text says the name: the r of
+    A1 is a number of repeats, and not the distance from the nucleus of P1."""
+    def names(meanings: list[str]) -> bool:
+        return any(notation.same_meaning(m.split(";")[0], e.name) for m in meanings)
     local = scope._local(e.key)
     if local:
-        return any(notation.same_meaning(m, e.name) for m in local)
-    return _indexed(e, tex) or _said(e.name, text)
+        return names(local)
+    volume = scope.place.split("/")[0]
+    own = [n.meaning for n in scope._notes(e.key, False) if n.scope.split("/")[0] == volume and not n.local]
+    if own:
+        return names(own) or _said(e.name, text)
+    return _indexed(e, tex) or _said(e.name, text) or None
 
 
 @dataclass
@@ -639,7 +656,7 @@ class LeftOut:
 def used(book, v: Volume, qs: Quantities, left: list[LeftOut] | None = None) -> list[tuple[object, list[Entry]]]:
     """The chapters of `v` with the entries of quantities.yaml that each one brings in. An entry of another volume comes
     in at the first chapter where its letter has its meaning (`_means`). An entry with no such chapter goes to `left`,
-    except where a local meaning of the notation says that the letter is something else."""
+    except where the notation says that the letter is something else."""
     vols = closure(book.volumes, v.code)
     expand = book.notation.expand
     order = {(e.key, e.home): k for k, e in enumerate(qs.entries)}
@@ -661,13 +678,16 @@ def used(book, v: Volume, qs: Quantities, left: list[LeftOut] | None = None) -> 
             scope.faults, scope.picked = [], []
             full = expand(f"$${tex}$$")[2:-2]
             dims.read(full, scope)
+            if _imaginary(full):
+                scope.picked += [e for e in qs.by_key.get("i", ()) if e.symbol == "\\mathrm{i}" and e.home in vols]
             for e in scope.picked:
                 k = (e.key, e.home)
                 if k in seen or k in new or _substance(e, full):
                     continue
-                if e.home.split("/")[0] == v.code or _means(e, scope, full, text):
+                means = e.home.split("/")[0] == v.code or _means(e, scope, full, text)
+                if means:
                     new[k] = e
-                elif not scope._local(e.key):
+                elif means is None:
                     without.setdefault(k, LeftOut(e, place, rel, line))
         seen |= set(new)
         if new:

@@ -1073,9 +1073,11 @@ def test_a_mark_is_as_good_as_the_name(tmp_path, symbol, tex, there):
 def test_the_number_of_a_state_is_no_imaginary_unit(tmp_path):
     entry = "- {symbol: '\\mathrm{i}', name: imaginary unit, dim: 1, unit: 1, home: Y1}\n"
     for n, (body, want) in enumerate([("The state $i = 2$.\n", []),
-                                      ("The imaginary unit is $\\mathrm{i}$.\n", ["\\mathrm{i}"])]):
+                                      ("The imaginary unit, and $E_\\mathrm{i} = 2$.\n", []),
+                                      ("The imaginary unit in $\\mathrm{e}^{\\mathrm{i}x}$.\n", ["\\mathrm{i}"])]):
         root = make(str(tmp_path / str(n)), {"quantities.yaml": APPENDIX_QUANTITIES + entry, SUMS: page(body)})
-        assert rows(root) == (want, [])
+        got, left = rows(root)
+        assert [x for x in got if x == "\\mathrm{i}"] == want and "\\mathrm{i}" not in [x.entry.symbol for x in left]
 
 
 NOTE = """conventions: []
@@ -1108,6 +1110,14 @@ def test_a_row_that_the_table_leaves_out_gives_a_warning(tmp_path):
     # a local meaning that is another one wins over the name in the text
     assert u009("both", tries + "\nThe mass is not here.\n",
                 **{"notation/Y.yaml": NOTE.replace("MEANING", "number of tries")}) == ([], [])
+    # so does the local meaning for a whole volume; what stands behind a semicolon is no meaning
+    volume = NOTE.replace("Y2/01-sums", "Y2").replace("MEANING", "number of tries; no mass here")
+    assert u009("volume", tries, **{"notation/Y.yaml": volume}) == ([], [])
+    # a meaning that Y2 gave its whole shelf ends the warning too, and the name in the text still brings the row
+    shelf = NOTE.replace("local: true", "local: false").replace("MEANING", "number of tries")
+    assert u009("shelf", tries, **{"notation/Y.yaml": shelf}) == ([], [])
+    assert u009("shelf-said", tries + "\nThe mass is not here.\n", **{"notation/Y.yaml": shelf}) == (["m"], [])
+    assert u009("else", tries, **{"notation/Y.yaml": shelf.replace("Y2/01-sums", "Y1")}) == ([], [(SUMS, line)])
     # with no table there is nothing to leave out
     assert u009("none", tries, **{back: "---\ntitle: Quantities\n---\n\nNo table.\n"}) == ([], [])
 
