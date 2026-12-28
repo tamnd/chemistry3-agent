@@ -21,7 +21,7 @@ from . import budget, codestyle
 from .book import Book
 from .content import Volume
 from .cover import cover_png, level_name
-from .fonts import Fallback
+from .fonts import Fallback, cmap
 from .paths import asset
 from .util import book_accent, tex
 
@@ -268,6 +268,40 @@ _TT = re.compile(r"\\texttt\{((?:[^{}]|\{\})*)\}")
 def _breaks(t: str) -> str:
     t = re.sub(r"(\\_|\.|/)(?=.)", r"\1\\allowbreak{}", t)
     return re.sub(r"(?<=[a-z0-9])(?=[A-Z])", r"\\allowbreak{}", t)   # CamelCase file names
+
+
+_CODE = re.compile(r"\\texttt(?=\{)|\\begin\{(Highlighting|chbverbatim)\}")
+_WRAPPED = re.compile(r"(\\chbfb\{\w\}\{[^{}]*\})|([^\x00-\x7f])")
+
+
+def code_letters(tex: str) -> str:
+    """Give each letter in code that the font for code does not have, as the Vietnamese ố, to DejaVu Sans. The text
+    fonts have all letters of a language (LANG_LETTERS), so Fallback leaves them alone, and DejaVu Sans Mono printed an
+    empty box."""
+    mono, sans = cmap("DejaVuSansMono.ttf"), cmap("DejaVuSans.ttf")
+
+    def letter(m: re.Match) -> str:
+        c = m[2]
+        return m[0] if m[1] or ord(c) in mono or ord(c) not in sans else f"\\chbfb{{H}}{{{c}}}"
+
+    out, i = [], 0
+    while m := _CODE.search(tex, i):
+        end = tex.find(f"\\end{{{m[1]}}}", m.end()) if m[1] else _argument_end(tex, m.end())
+        if end < 0:
+            break
+        out += [tex[i:m.end()], _WRAPPED.sub(letter, tex[m.end():end])]
+        i = end
+    return "".join(out) + tex[i:]
+
+
+def _argument_end(tex: str, i: int) -> int:
+    """The index after the brace that closes the group opened at tex[i], or -1; `\\{` and `\\}` are letters."""
+    depth = 0
+    for m in re.finditer(r"\\.|[{}]", tex[i:], re.S):
+        depth += {"{": 1, "}": -1}.get(m[0], 0)
+        if depth == 0:
+            return i + m.end()
+    return -1
 
 
 _HREF = re.compile(r"(\\href\{(?:[^{}]|\\[{}])*\})\{((?:[^{}\\]|\\[#_&%])*)\}")
@@ -520,6 +554,7 @@ def prepare(book: Book, vol: Volume, md: str, outdir: str, version: str, date: s
     body = fb.apply(body)
     body = brace_scripts(body)
     body = break_names(body)
+    body = code_letters(body)
     # ⧺ (concatenation) is absent from Libertinus Math; in mathematics it is drawn as two overlapping plus signs
     body = re.sub(r"(?<!\}\{)⧺", lambda m: r"\mathbin{+\mkern-10mu+}", body)
     # the outer joins ⟕ ⟖ ⟗ are absent from Libertinus Math; in mathematics they come from STIX Two Math

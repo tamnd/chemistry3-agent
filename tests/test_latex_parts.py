@@ -223,3 +223,14 @@ def test_a_broken_letter_is_found():
     assert latex.broken_words("Hydrogen dời nh\ufffd\n") == ["Hydrogen dời nh\ufffd"]
     assert latex.broken_words("Hydrogen dời nhà") == []
     assert latex.broken_words("the sign \ufffd", source="the sign `\ufffd`") == []         # the page shows it
+
+
+def test_a_letter_in_code_that_the_font_for_code_does_not_have():
+    """The Vietnamese PDF of a volume stopped at the letter ố between backticks."""
+    if not latex.cmap("DejaVuSans.ttf"):
+        pytest.skip("the fonts of tectonic are not here")
+    before, after = r"chữ \texttt{số ê\}ẻ} trong số", r"chữ \texttt{s\chbfb{H}{ố} ê\}\chbfb{H}{ẻ}} trong số"
+    assert latex.code_letters(before) == after
+    block = "\\begin{Highlighting}[]\n\\CommentTok{\\# tấm}\n\\end{Highlighting} tấm"
+    assert latex.code_letters(block) == block.replace("tấm}", r"t\chbfb{H}{ấ}m}")
+    assert latex.code_letters(r"\texttt{\chbfb{A}{⌊}}") == r"\texttt{\chbfb{A}{⌊}}"
