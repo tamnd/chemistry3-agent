@@ -53,7 +53,8 @@ def volume_of(path: str, codes: set[str]) -> str:
 
 # What a new drawing said of an old picture (F003, check._old_picture). It hangs on the run and not on the picture: on
 # the seconds that are left for drawings, or on the name of a temporary folder.
-_DRAWN = re.compile(r"\. (?:Drawn again now, the picture is another one|chb could not draw it again to compare): .*", re.S)
+_DRAWN = re.compile(r"\. (?:Drawn again now, the picture is another one"
+                    r"|chb could not draw it again to compare): .*", re.S)
 
 
 def _key(d: Diag, root: str) -> tuple[str, str, str]:
