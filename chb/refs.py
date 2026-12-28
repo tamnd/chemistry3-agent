@@ -69,8 +69,16 @@ def _strings(s=None):
 _ENGLISH = None
 
 
+_SUFFIX = re.compile(r"(?<= )(?P<name>\S+?)(?:,? (?:Jr|Sr|II|III|IV)| V)\.?$")
+_BODY = re.compile(r"\b(?:Agency|Administration|Association|Authority|Bureau|Commission|Committee|Consortium|Council|"
+                   r"Department|Foundation|Institute|Laboratory|Ministry|Organi[sz]ation|Program|Society|Survey|"
+                   r"University)\b")
+
+
 def _last(name: str) -> str:
-    name = name.strip()
+    """The last name of an author as the short form has it: Porco of John A. Porco Jr., and the whole name of an
+    organisation, as U.S. Geological Survey. An entry with another last name gives last_names."""
+    name = _SUFFIX.sub(r"\g<name>", name.strip())
     if "," in name:
         return name.split(",")[0].strip()
     parts = name.split()
@@ -78,6 +86,8 @@ def _last(name: str) -> str:
     for i, p in enumerate(parts[:-1]):
         if p in ("de", "van", "von", "der", "do", "da", "di", "le", "la") and i > 0:
             return " ".join(parts[i:])
+    if _BODY.search(name):
+        return name
     return parts[-1] if parts else name
 
 
@@ -90,6 +100,7 @@ PRINTED = ("authors", "last_names", "title", "edition", "publisher", "school", "
            "volume", "number", "pages", "note", "uses")
 _USE = re.compile(r"[A-Z]\d{0,2}/\d\d")                     # the key of uses: a volume and a chapter, P1/08
 _ONE_CHAPTER = re.compile(r"\b(?:[Ff]or|[Ii]n) [A-Z]\d{1,2}, Chapters? \d+")
+_KEY = re.compile(r"\b[a-z][a-z-]+\d{4}[a-z]*\b")
 _DASH = re.compile("-{2,}|[\u2013\u2014]")
 
 
@@ -226,6 +237,13 @@ class Refs:
                 out.append((line, f"{r.key}: {k} in uses is not a volume and a chapter with two digits, as P1/08"))
             elif not isinstance(v, str) or not v.strip():
                 out.append((line, f"{r.key}: uses has no sentence for {k}"))
+        for k in ("note", "uses"):
+            texts = [r.get(k)] if k == "note" else [str(v) for v in uses.values()] if isinstance(uses, dict) else []
+            for key in dict.fromkeys(w for t in texts for w in _KEY.findall(t) if w in self.refs):
+                head = next((n for n, ln in enumerate(lines, 1) if ln.startswith(f"{k}:")), 1)
+                line = next((n for n, ln in enumerate(lines, 1) if n >= head and key in ln), head)
+                out.append((line, f"{r.key}: the {k} prints the key {key} as it stands; write "
+                                  f"{self.refs[key].short}"))
         m = _ONE_CHAPTER.search(r.get("note"))
         if m:
             line = next((n for n, ln in enumerate(lines, 1) if ln.startswith("note:")), 1)
