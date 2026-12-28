@@ -1,0 +1,1 @@
+- Fixed: An entry of quantities.yaml for a standard value that is a constant too, as `p^\circ`, no longer stops `chb check` in the volumes where the entry does not hold.
