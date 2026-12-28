@@ -1142,7 +1142,7 @@ def test_a_constant_is_a_constant_of_something(tmp_path, name, meaning, there):
 def test_a_symbol_of_two_letters_is_no_product(tmp_path):
     """The linking number Lk of B3 has no L and no k in it."""
     note = NOTE.replace("latex: m", "latex: Tm").replace("MEANING", "number of tries").replace("true", "false")
-    for n, (body, want) in enumerate([("Here $Tm = 3$ and $Tm_0 = 2$.\n", []), ("Here $T m = 3$.\n", ["m"])]):
+    for n, (body, want) in enumerate([("Here $Tm = 3$ and $Tm_0 = 2$.\n", []), ("Here $T m = 3$.\n", ["T", "m"])]):
         root = make(str(tmp_path / str(n)), {"quantities.yaml": APPENDIX_QUANTITIES, SUMS: page(body),
                                              "notation/Y.yaml": note})
         got, left = rows(root)
@@ -1155,7 +1155,7 @@ def test_the_table_has_the_same_rows_in_each_language(tmp_path):
     root = make(str(tmp_path), {"quantities.yaml": APPENDIX_QUANTITIES, SUMS: english,
                                 "i18n/vi/" + SUMS.removeprefix("content/"):
                                 "---\ntitle: Tập hợp\nsource: " + SUMS + "\n---\n\nSố lần thử là $m = 3$.\n"})
-    for lang in (None, "vi"):
+    for lang in ("en", "vi"):
         book, left = Book(root, lang), []
         assert quantities.used(book, book.volume("Y2"), quantities.load(root), left) == []
         assert [x.entry.symbol for x in left] == ["m"]

@@ -87,7 +87,7 @@ def test_the_copyright_page_of_a_draft_translation():
     book = Book(ROOT, "vi")
     lines = latex.copyright_text(book, book.volume("Z0"), "1.0.0", "2026-12-15")
     assert "Bản dịch này là bản nháp. Người duyệt chưa đọc lại bản dịch." in lines
-    assert any("8 trong 23 tệp" in ln for ln in lines)
+    assert any("7 trong 23 tệp" in ln for ln in lines)
     english = Book(ROOT)
     assert not any("dịch" in ln or "translat" in ln for ln in latex.copyright_text(
         english, english.volume("Z0"), "1.0.0", "2026-12-15"))
