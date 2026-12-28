@@ -126,6 +126,9 @@ def _symbols_of(latex: str) -> list[str]:
     return [x.strip() for x in out + [cur] if x.strip()]
 
 
+_LONG = re.compile(r"[A-Za-z]{2,}")     # the linking number Lk; its key in the notes is Lk()
+
+
 def load_notes(root: str) -> dict[str, dict[str, list[Note]]]:
     """The meanings of the symbols of each notation/<shelf>.yaml (a file named by the letters of a shelf, as M.yaml),
     by the key of the symbol. A file that does not read gives nothing here."""
@@ -151,6 +154,8 @@ def load_notes(root: str) -> dict[str, dict[str, list[Note]]]:
                 try:
                     key = dims.symbol_key(sym)[0]
                 except ValueError:
+                    if _LONG.fullmatch(sym):
+                        notes.setdefault(sym + "()", []).append(note)
                     continue
                 notes.setdefault(bold_key(key) if is_bold(sym) else key, []).append(note)
     return out
@@ -608,6 +613,13 @@ def _english(f) -> tuple[str, int]:
         return f.body, f.line0
 
 
+def _long(qs: Quantities, shelf: str) -> re.Pattern | None:
+    """The symbols of a shelf with more than one plain letter, as Lk for the linking number: they are one symbol, and
+    not a product of an L and a k."""
+    keys = sorted((k[:-2] for k in qs.notes.get(shelf, {}) if k.endswith("()")), key=len, reverse=True)
+    return re.compile(rf"(?<![A-Za-z\\])(?<!\\mathrm{{)(?<!\\text{{)({'|'.join(keys)})(?![A-Za-z])") if keys else None
+
+
 def _said(name: str, text: str) -> bool:
     """Whether an English text in lower case has the words of the name of a quantity, or of a part of it between
     semicolons, by the first letters of each word: `nucle` for nucleus and nuclei. The words of a name with a hyphen
@@ -626,6 +638,23 @@ def _indexed(e: Entry, tex: str) -> bool:
     return "°" in e.key or "_\\mathrm{" in _plain(e.symbol) and _plain(e.symbol) in _plain(tex)
 
 
+def _constant(meaning: str) -> str | None:
+    """The words of a meaning whose head word is "constant" without this word, or None for another meaning."""
+    if notation._head(meaning) != notation._stem("constant"):
+        return None
+    return re.sub(r"\bconstants?\b", " ", meaning, flags=re.I)
+
+
+def _same(meaning: str, name: str) -> bool:
+    """notation.same_meaning, but the word "constant" alone is not enough: a force constant is not a rate constant."""
+    if not notation.same_meaning(meaning, name):
+        return False
+    a, b = _constant(meaning), _constant(name)
+    if a is None or b is None:
+        return True
+    return bool(notation.words(a)) and notation.same_meaning(a, b)
+
+
 def _means(e: Entry, scope: Scope, tex: str, text: str) -> bool | None:
     """Whether the letter of `e`, an entry of another volume, has the meaning of `e` in a chapter, or None when nothing
     says it. A local meaning in the notation of the shelf decides (its part before a semicolon: "thermal conductivity;
@@ -633,7 +662,7 @@ def _means(e: Entry, scope: Scope, tex: str, text: str) -> bool | None:
     the name of the entry. With none of these, the symbol has a mark (`_indexed`), or the text says the name: the r of
     A1 is a number of repeats, and not the distance from the nucleus of P1."""
     def names(meanings: list[str]) -> bool:
-        return any(notation.same_meaning(m.split(";")[0], e.name) for m in meanings)
+        return any(_same(m.split(";")[0], e.name) for m in meanings)
     local = scope._local(e.key)
     if local:
         return names(local)
@@ -660,6 +689,7 @@ def used(book, v: Volume, qs: Quantities, left: list[LeftOut] | None = None) -> 
     vols = closure(book.volumes, v.code)
     expand = book.notation.expand
     order = {(e.key, e.home): k for k, e in enumerate(qs.entries)}
+    long = _long(qs, shelf_of(v.code))
     seen: set[tuple[str, str]] = set()
     out = []
     without: dict[tuple[str, str], LeftOut] = {}
@@ -677,6 +707,8 @@ def used(book, v: Volume, qs: Quantities, left: list[LeftOut] | None = None) -> 
         for tex, (rel, line) in texs.items():
             scope.faults, scope.picked = [], []
             full = expand(f"$${tex}$$")[2:-2]
+            if long:
+                full = long.sub(r"\\mathrm{\1}", full)
             dims.read(full, scope)
             if _imaginary(full):
                 scope.picked += [e for e in qs.by_key.get("i", ()) if e.symbol == "\\mathrm{i}" and e.home in vols]

@@ -1122,6 +1122,33 @@ def test_a_row_that_the_table_leaves_out_gives_a_warning(tmp_path):
     assert u009("none", tries, **{back: "---\ntitle: Quantities\n---\n\nNo table.\n"}) == ([], [])
 
 
+@pytest.mark.parametrize("name, meaning, there", [
+    ("rate constant of a first-order reaction", "rate constant of the step", True),
+    ("rate constant of a first-order reaction", "force constant", False),
+    ("rate constant of a first-order reaction", "constant", False),
+    ("rate constant of a first-order reaction", "a rate", True),
+    ("Boltzmann constant", "Boltzmann constant", True),
+    ("equilibrium constant", "constant of the equilibrium", True),
+])
+def test_a_constant_is_a_constant_of_something(tmp_path, name, meaning, there):
+    """k is a force constant in a chapter of Q1, and the table had the rate constant for it."""
+    entry = f"- {{symbol: k, name: {name}, dim: 1, unit: 1, home: Y1}}\n"
+    note = NOTE.replace("latex: m", "latex: k").replace("MEANING", meaning)
+    root = make(str(tmp_path), {"quantities.yaml": APPENDIX_QUANTITIES + entry, SUMS: page("Here $k = 3$.\n"),
+                                "notation/Y.yaml": note})
+    assert rows(root) == (["k"] if there else [], [])
+
+
+def test_a_symbol_of_two_letters_is_no_product(tmp_path):
+    """The linking number Lk of B3 has no L and no k in it."""
+    note = NOTE.replace("latex: m", "latex: Tm").replace("MEANING", "number of tries").replace("true", "false")
+    for n, (body, want) in enumerate([("Here $Tm = 3$ and $Tm_0 = 2$.\n", []), ("Here $T m = 3$.\n", ["m"])]):
+        root = make(str(tmp_path / str(n)), {"quantities.yaml": APPENDIX_QUANTITIES, SUMS: page(body),
+                                             "notation/Y.yaml": note})
+        got, left = rows(root)
+        assert got == [] and [x.entry.symbol for x in left] == want
+
+
 def test_the_table_has_the_same_rows_in_each_language(tmp_path):
     """K of handbook F5 came only into the Vietnamese table: the source of a translated file had its front matter."""
     english = page("The number of tries is $m = 3$.\n").replace("title: Sets", "title: The mass of a set")
