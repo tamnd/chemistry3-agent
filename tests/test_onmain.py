@@ -10,7 +10,7 @@ import pytest
 
 from chb import check, onmain, redraw
 from chb.__main__ import main
-from chb.diag import Diags
+from chb.diag import Diag, Diags
 
 pytestmark = pytest.mark.skipif(not shutil.which("git"), reason="git is not installed")
 DOTS, ROWS = "figs/Y1/y1-dots.py", "figs/Y2/y2-rows.py"
