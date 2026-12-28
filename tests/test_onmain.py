@@ -8,7 +8,9 @@ import subprocess
 
 import pytest
 
+from chb import check, onmain, redraw
 from chb.__main__ import main
+from chb.diag import Diags
 
 pytestmark = pytest.mark.skipif(not shutil.which("git"), reason="git is not installed")
 DOTS, ROWS = "figs/Y1/y1-dots.py", "figs/Y2/y2-rows.py"
@@ -118,6 +120,22 @@ def test_a_changed_shared_file_stops_it(pull):
 def test_a_new_edition_counts_each_fault(pull):
     code, out, _ = pull(old_dots, lambda r: add(r, "EDITION", "python: \"3.14\"\n"))
     assert code == 1 and f"{DOTS}:1:1: F003 fault: " in out
+
+
+def test_an_old_picture_is_one_fault_whatever_its_new_drawing_says():
+    """The check of main runs in a process of its own. When one of the two checks has no seconds left for drawings, its
+    message ends in another way, and the old fault of main counted as a new one."""
+    def fault(end: str) -> Diag:
+        found = redraw.Found("figs/P2/a.svg", {}, {}, **end)
+        diags = Diags()
+        check._old_picture(diags, "content/P2-x/a.md", 3, "the picture is older than its program", found, "P2")
+        return diags[0]
+
+    one, two, three = (fault(e) for e in ({"other": "a label is red"}, {"unknown": "the 60 seconds are over"},
+                                          {"unknown": "no file /tmp/chb-x1/a.svg"}))
+    assert len({one.msg, two.msg, three.msg}) == 3
+    assert onmain._key(one, "/r") == onmain._key(two, "/r") == onmain._key(three, "/r")
+    assert onmain._key(one, "/r")[2].endswith("older than its program")
 
 
 def test_an_unknown_base_is_an_error(handbook):

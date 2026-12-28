@@ -23,6 +23,7 @@ from __future__ import annotations
 import dataclasses
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -50,9 +51,16 @@ def volume_of(path: str, codes: set[str]) -> str:
     return ""
 
 
+# What a new drawing said of an old picture (F003, check._old_picture). It hangs on the run and not on the picture: on
+# the seconds that are left for drawings, or on the name of a temporary folder.
+_DRAWN = re.compile(r"\. (?:Drawn again now, the picture is another one|chb could not draw it again to compare): .*", re.S)
+
+
 def _key(d: Diag, root: str) -> tuple[str, str, str]:
-    """What makes two faults the same: not the line, which moves when the text before it changes."""
-    return d.path, d.code, d.msg.replace(os.path.realpath(root), "").replace(root, "")
+    """What makes two faults the same: not the line, which moves when the text before it changes, and not what a new
+    drawing said of an old picture."""
+    msg = _DRAWN.sub("", d.msg) if d.code == "F003" else d.msg
+    return d.path, d.code, msg.replace(os.path.realpath(root), "").replace(root, "")
 
 
 def faults_of(root: str, base: str, volumes: str, options: list[str]) -> set[tuple[str, str, str]]:
