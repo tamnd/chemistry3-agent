@@ -256,7 +256,7 @@ def controls(fig: Figure, lang: str, ident: str, help_text: str, reset: str) -> 
     cells = []
     for x in fig.readout:
         unit = say(x["unit"])
-        unit = unit if not unit or unit.startswith("°") else f" {unit}"
+        unit = unit if not unit or (unit[0] == "°" and unit[1:2] not in ("C", "F")) else f" {unit}"     # 30°, 400 °C
         cells.append(f'<span class="ro-eq">{say(x["label"])} = <span class="ro-v" data-key="{x["key"]}" '
                      f'data-digits="{x["digits"]}"></span>{unit}</span>')
     says = "".join(f' data-say-{k}="{html.escape(say(v))}"' for k, v in fig.say.items())

@@ -6,6 +6,7 @@ attribute interactive= of a figure, the controls in a page of the reader, and th
 
 from __future__ import annotations
 
+import dataclasses
 import importlib.util
 import json
 import os
@@ -214,6 +215,32 @@ process.stdout.write(JSON.stringify(out));
                        capture_output=True, text=True, check=True)
     assert json.loads(r.stdout) == ["\u22121.73", "\u22121,73", "\u221212", "2,5", "0.00", "0", "∞",
                                     "E = \u22121,73 J", "E = \u22121.73 J", "300 K, 1.5, {x}"]
+
+
+@needs_node
+def test_a_large_number_of_the_readout_has_groups():
+    """A number from 10,000 on has a mark between the groups of three, as in the books: a comma in English and a narrow
+    space in Vietnamese. The readout of M1 wrote 100000. num(), which writes the labels in a drawing, stays as it is."""
+    script = """
+const rt = require(process.argv[1]);
+const f = (x, d, vi) => rt.fill("{n}", {n: x}, {}, {n: d}, vi);
+process.stdout.write(JSON.stringify([f(100000, 0, false), f(100000, 0, true), f(1234567.25, 2, false),
+    f(1234567.25, 2, true), f(-10000, 0, false), f(9999, 0, false), f(0.12345, 5, false), rt.num(100000, 0, false)]));
+"""
+    r = subprocess.run([NODE, "-e", script, os.path.join(interactive.shipped(), "figures.js")],
+                       capture_output=True, text=True, check=True)
+    assert json.loads(r.stdout) == ["100,000", "100\u202f000", "1,234,567.25", "1\u202f234\u202f567,25", "\u221210,000",
+                                    "9999", "0.12345", "100000"]
+
+
+def test_a_unit_of_the_readout_has_its_space():
+    """400 °C has a space before its unit, and an angle of 30° has none (style book: units)."""
+    figs, _ = interactive.registry(None)
+    fig = figs["titration"]
+    for unit, shown in (("°C", "</span> °C</span>"), ("°", "</span>°</span>"), ("mL", "</span> mL</span>"),
+                        ("", "</span></span>")):
+        one = dataclasses.replace(fig, readout=[{**fig.readout[0], "unit": {"en": unit}}])
+        assert shown in interactive.controls(one, "en", "a", "help", "reset")
 
 
 def test_the_controls_of_a_figure():

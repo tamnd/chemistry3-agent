@@ -24,6 +24,15 @@
     return comma ? s.replace(".", ",") : s;
   }
 
+  // A number of the readout or of a sentence below the figure, with a mark between the groups of three from 10,000 on, as
+  // in the books: a comma in English, a narrow space in Vietnamese. The labels in a drawing keep num(), which a figure
+  // may group by itself.
+  function say(x, digits, comma) {
+    return num(x, digits, comma).replace(/^(\u2212?)(\d{5,})/, function (all, sign, n) {
+      return sign + n.replace(/\B(?=(\d{3})+$)/g, comma ? "\u202f" : ",");
+    });
+  }
+
   // A coordinate of the SVG, with two decimals.
   function f2(x) { return Number(x).toFixed(2); }
 
@@ -33,7 +42,7 @@
       if (!(key in m) && !(key in v)) return all;
       var x = key in m ? m[key] : v[key];
       if (typeof x !== "number") return String(x);
-      return num(x, key in digits ? digits[key] : Number.isInteger(x) ? 0 : 2, comma);
+      return say(x, key in digits ? digits[key] : Number.isInteger(x) ? 0 : 2, comma);
     });
   }
 
@@ -119,7 +128,7 @@
       svg.innerHTML = spec.draw(v, m, tools);
       cells.forEach(function (c) {
         var key = c.getAttribute("data-key");
-        c.textContent = num(m[key], digits[key], comma);
+        c.textContent = say(m[key], digits[key], comma);
       });
       if (say) {
         var text = m.say ? say.getAttribute("data-say-" + m.say) : null;
